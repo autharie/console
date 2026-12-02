@@ -1,23 +1,16 @@
 import { createRoute, redirect, type AnyRoute } from '@tanstack/react-router'
 import { PlatformLayout } from '@/components/layout/platform-layout'
 import { platformPath } from '@/lib/paths'
-import { PlatformDataplaneDetailPage } from '@/pages/platform/dataplane-detail'
-import { PlatformDataplaneUpgradesPage } from '@/pages/platform/dataplane-upgrades'
-import { PlatformDataplanesPage } from '@/pages/platform/dataplanes'
-import { PlatformEstatePage } from '@/pages/platform/estate'
-import { PlatformFeaturesPage } from '@/pages/platform/features'
-import { PlatformOrganisationDetailPage } from '@/pages/platform/organisation-detail'
-import { PlatformOrganisationsPage } from '@/pages/platform/organisations'
-import { PlatformOverviewPage } from '@/pages/platform/overview'
-import { PlatformReleasesPage } from '@/pages/platform/releases'
-import { PlatformTrailPage } from '@/pages/platform/trail'
-
-/**
- * The `/platform` section, mirroring the console's router.
- *
- * Outside any organisation, because a data plane hosts several of them and
- * the catalogue is offered to all of them.
- */
+import PageDataplaneDetailFeature from '@/domain/dataplanes/pages/feature/page-dataplane-detail-feature'
+import PageDataplanesFeature from '@/domain/dataplanes/pages/feature/page-dataplanes-feature'
+import PageFeaturesFeature from '@/domain/features/pages/feature/page-features-feature'
+import PageDataplaneUpgradesFeature from '@/domain/platform/pages/feature/page-dataplane-upgrades-feature'
+import PageEstateFeature from '@/domain/platform/pages/feature/page-estate-feature'
+import PageFleetTrailFeature from '@/domain/platform/pages/feature/page-fleet-trail-feature'
+import PageOrganisationsFeature from '@/domain/platform/pages/feature/page-organisations-feature'
+import PageOverviewFeature from '@/domain/platform/pages/feature/page-overview-feature'
+import PageTenantDetailFeature from '@/domain/platform/pages/feature/page-tenant-detail-feature'
+import PageReleasesFeature from '@/domain/releases/pages/feature/page-releases-feature'
 export function platformRoutes(rootRoute: AnyRoute): AnyRoute {
   const layout = createRoute({
     getParentRoute: () => rootRoute,
@@ -25,7 +18,6 @@ export function platformRoutes(rootRoute: AnyRoute): AnyRoute {
     component: PlatformLayout,
   })
 
-  // `/platform` on its own has no page: it is a section, not a screen.
   const index = createRoute({
     getParentRoute: () => layout,
     path: '/',
@@ -37,39 +29,37 @@ export function platformRoutes(rootRoute: AnyRoute): AnyRoute {
   const overview = createRoute({
     getParentRoute: () => layout,
     path: '/overview',
-    component: PlatformOverviewPage,
+    component: PageOverviewFeature,
   })
 
   const dataplanes = createRoute({
     getParentRoute: () => layout,
     path: '/dataplanes',
-    component: PlatformDataplanesPage,
+    component: PageDataplanesFeature,
   })
 
   const dataplaneDetail = createRoute({
     getParentRoute: () => layout,
     path: '/dataplanes/$dataplaneId',
-    component: PlatformDataplaneDetailPage,
+    component: PageDataplaneDetailFeature,
   })
 
   const dataplaneUpgrades = createRoute({
     getParentRoute: () => layout,
     path: '/dataplane-upgrades',
-    component: PlatformDataplaneUpgradesPage,
+    component: PageDataplaneUpgradesFeature,
   })
 
   const releases = createRoute({
     getParentRoute: () => layout,
     path: '/releases',
-    component: PlatformReleasesPage,
+    component: PageReleasesFeature,
   })
 
   const deployments = createRoute({
     getParentRoute: () => layout,
     path: '/deployments',
-    component: PlatformEstatePage,
-    // Narrowing to one organisation is a link somebody follows, so it lives
-    // in the URL rather than in component state.
+    component: PageEstateFeature,
     validateSearch: (search: Record<string, unknown>) => ({
       organisation_id:
         typeof search.organisation_id === 'string' ? search.organisation_id : undefined,
@@ -79,25 +69,25 @@ export function platformRoutes(rootRoute: AnyRoute): AnyRoute {
   const trail = createRoute({
     getParentRoute: () => layout,
     path: '/trail',
-    component: PlatformTrailPage,
+    component: PageFleetTrailFeature,
   })
 
   const features = createRoute({
     getParentRoute: () => layout,
     path: '/features',
-    component: PlatformFeaturesPage,
+    component: PageFeaturesFeature,
   })
 
   const organisations = createRoute({
     getParentRoute: () => layout,
     path: '/organisations',
-    component: PlatformOrganisationsPage,
+    component: PageOrganisationsFeature,
   })
 
   const organisationDetail = createRoute({
     getParentRoute: () => layout,
     path: '/organisations/$organisationId',
-    component: PlatformOrganisationDetailPage,
+    component: PageTenantDetailFeature,
   })
 
   return layout.addChildren([

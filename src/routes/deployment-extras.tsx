@@ -3,16 +3,16 @@ import { DeploymentBrandingLayout } from '@/components/layout/deployment-brandin
 import { DeploymentSettingsLayout } from '@/components/layout/deployment-settings-layout'
 import { DeploymentTabLayout } from '@/components/layout/deployment-tab-layout'
 import { deploymentPath } from '@/data/ids'
-import { AgentsPage } from '@/pages/deployment-extras/agents'
-import { BrandingPage } from '@/pages/deployment-extras/branding'
-import { SettingsAutomaticUpgradesPage } from '@/pages/deployment-extras/settings-automatic-upgrades'
-import { SettingsDangerPage } from '@/pages/deployment-extras/settings-danger'
-import { SettingsGeneralPage } from '@/pages/deployment-extras/settings-general'
-import { SettingsResourcesPage } from '@/pages/deployment-extras/settings-resources'
-import { SettingsVersionPage } from '@/pages/deployment-extras/settings-version'
-import { WebhookDetailPage } from '@/pages/deployment-extras/webhook-detail'
-import { WebhookFormPage } from '@/pages/deployment-extras/webhook-form'
-import { WebhooksPage } from '@/pages/deployment-extras/webhooks'
+import PageAgentsFeature from '@/domain/agents/pages/feature/page-agents-feature'
+import PageBrandingFeature from '@/domain/deployments/pages/feature/page-branding-feature'
+import PageDeploymentDangerFeature from '@/domain/deployments/pages/feature/page-deployment-danger-feature'
+import PageDeploymentGeneralFeature from '@/domain/deployments/pages/feature/page-deployment-general-feature'
+import PageDeploymentResourcesFeature from '@/domain/deployments/pages/feature/page-deployment-resources-feature'
+import PageAutomaticUpgradesFeature from '@/domain/upgrades/pages/feature/page-automatic-upgrades-feature'
+import PageVersionFeature from '@/domain/upgrades/pages/feature/page-version-feature'
+import PageWebhookDetailFeature from '@/domain/webhooks/pages/feature/page-webhook-detail-feature'
+import PageWebhookFormFeature from '@/domain/webhooks/pages/feature/page-webhook-form-feature'
+import PageWebhooksFeature from '@/domain/webhooks/pages/feature/page-webhooks-feature'
 
 type Params = { deploymentId: string }
 
@@ -41,7 +41,7 @@ export function deploymentExtrasRoutes(deploymentRoute: AnyRoute): AnyRoute[] {
     path: '/',
     beforeLoad: redirectTo('/branding/universal-login'),
   })
-  const universalLogin = route('/universal-login', brandingLayout, BrandingPage)
+  const universalLogin = route('/universal-login', brandingLayout, PageBrandingFeature)
 
   // "Customization" was this tab's name before it grew into Branding.
   const customization = createRoute({
@@ -56,11 +56,11 @@ export function deploymentExtrasRoutes(deploymentRoute: AnyRoute): AnyRoute[] {
     id: 'deployment-extras-tab',
     component: DeploymentTabLayout,
   })
-  const webhooks = route('/webhooks', tabLayout, WebhooksPage)
-  const webhookNew = route('/webhooks/new', tabLayout, WebhookFormPage)
-  const webhookDetail = route('/webhooks/$webhookId', tabLayout, WebhookDetailPage)
-  const webhookEdit = route('/webhooks/$webhookId/edit', tabLayout, WebhookFormPage)
-  const agents = route('/agents', tabLayout, AgentsPage)
+  const webhooks = route('/webhooks', tabLayout, PageWebhooksFeature)
+  const webhookNew = route('/webhooks/new', tabLayout, PageWebhookFormFeature)
+  const webhookDetail = route('/webhooks/$webhookId', tabLayout, PageWebhookDetailFeature)
+  const webhookEdit = route('/webhooks/$webhookId/edit', tabLayout, PageWebhookFormFeature)
+  const agents = route('/agents', tabLayout, PageAgentsFeature)
 
   const settingsLayout = createRoute({
     getParentRoute: () => deploymentRoute,
@@ -68,11 +68,11 @@ export function deploymentExtrasRoutes(deploymentRoute: AnyRoute): AnyRoute[] {
     component: DeploymentSettingsLayout,
   })
   const settingsRoutes = [
-    route('/', settingsLayout, SettingsGeneralPage),
-    route('/resources', settingsLayout, SettingsResourcesPage),
-    route('/version', settingsLayout, SettingsVersionPage),
-    route('/automatic-upgrades', settingsLayout, SettingsAutomaticUpgradesPage),
-    route('/danger', settingsLayout, SettingsDangerPage),
+    route('/', settingsLayout, PageDeploymentGeneralFeature),
+    route('/resources', settingsLayout, PageDeploymentResourcesFeature),
+    route('/version', settingsLayout, PageVersionFeature),
+    route('/automatic-upgrades', settingsLayout, PageAutomaticUpgradesFeature),
+    route('/danger', settingsLayout, PageDeploymentDangerFeature),
     ...(
       [
         ['/network-access', '/security'],

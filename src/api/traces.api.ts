@@ -1,18 +1,32 @@
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import type { Schemas } from '@/api/api.client'
-import { traceById } from '@/data/observability/traces'
+import type { TraceQuery } from '@/data/observability/traces'
+import { respond } from './mock/respond'
+import { tracesDb } from './mock/traces.db'
 
-/**
- * Every span of one trace, for the waterfall.
- *
- * The console's version is a react-query hook; this one answers at once from
- * the fixtures, with the two fields `TraceTable` reads off the query.
- */
+export const traceKeys = {
+  search: (deploymentId: string, query: TraceQuery) =>
+    ['traces', 'search', deploymentId, query] as const,
+  detail: (traceId: string | null) => ['traces', 'detail', traceId] as const,
+}
+
+export const useSearchTraces = (deploymentId: string, query: TraceQuery) =>
+  useQuery({
+    queryKey: traceKeys.search(deploymentId, query),
+    queryFn: () => respond(tracesDb.search(deploymentId, query)),
+    placeholderData: keepPreviousData,
+  })
+
 export function useGetTrace(
   _organisationId: string | null,
   traceId: string | null,
   enabled: boolean
 ): { isLoading: boolean; data: Schemas.TraceDetail | undefined } {
-  if (!enabled || !traceId) return { isLoading: false, data: undefined }
+  const query = useQuery({
+    queryKey: traceKeys.detail(traceId),
+    queryFn: () => respond({ trace_id: traceId ?? '', spans: tracesDb.spansOf(traceId ?? '') }),
+    enabled: enabled && traceId !== null,
+  })
 
-  return { isLoading: false, data: { trace_id: traceId, spans: traceById(traceId) } }
+  return { isLoading: query.isLoading, data: query.data }
 }
