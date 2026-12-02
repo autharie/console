@@ -9,18 +9,18 @@ import { DeploymentLayout } from '@/components/layout/deployment-layout'
 import { OnboardingLayout } from '@/components/layout/onboarding-layout'
 import { OrganisationLayout } from '@/components/layout/organisation-layout'
 import { organisationPath } from '@/data/ids'
-import { BillingPage } from '@/pages/billing'
+import PageBillingFeature from '@/domain/billing/pages/feature/page-billing-feature'
+import PageDashboardFeature from '@/domain/dashboard/pages/feature/page-dashboard-feature'
+import PageMembersFeature from '@/domain/organisations/pages/feature/page-members-feature'
+import PageRolesFeature from '@/domain/organisations/pages/feature/page-roles-feature'
+import PageOrganisationSettingsFeature from '@/domain/organisations/pages/feature/page-organisation-settings-feature'
 import { CloudAccountsPage } from '@/pages/cloud-accounts'
 import { DeploymentOverviewPage } from '@/pages/deployment-overview'
 import { DeploymentsPage } from '@/pages/deployments'
-import { MembersPage } from '@/pages/members'
 import { NewDeploymentPage } from '@/pages/new-deployment'
 import { NotInMockupPage } from '@/pages/not-in-mockup'
 import { AcceptInvitationPage } from '@/pages/onboarding/accept-invitation'
 import { CreateOrganisationPage } from '@/pages/onboarding/create-organisation'
-import { OverviewPage } from '@/pages/overview'
-import { RolesPage } from '@/pages/roles'
-import { SettingsPage } from '@/pages/settings'
 import { deploymentExtrasRoutes } from '@/routes/deployment-extras'
 import { observabilityRoutes } from '@/routes/observability'
 import { platformRoutes } from '@/routes/platform'
@@ -45,14 +45,14 @@ const organisationRoute = createRoute({
 })
 
 const organisationChildren = [
-  ['/', OverviewPage],
+  ['/', PageDashboardFeature],
   ['/deployments', DeploymentsPage],
   ['/deployments/create', NewDeploymentPage],
   ['/cloud-accounts', CloudAccountsPage],
-  ['/members', MembersPage],
-  ['/roles', RolesPage],
-  ['/billing', BillingPage],
-  ['/settings', SettingsPage],
+  ['/members', PageMembersFeature],
+  ['/roles', PageRolesFeature],
+  ['/billing', PageBillingFeature],
+  ['/settings', PageOrganisationSettingsFeature],
 ] as const
 
 /* ------------------------------------------------------------- deployment */

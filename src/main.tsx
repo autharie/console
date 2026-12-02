@@ -6,7 +6,11 @@ import { router } from './router'
 import './index.css'
 import { ThemeProvider } from './components/theme-provider'
 
-const queryClient = new QueryClient()
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: { retry: false, staleTime: Infinity, refetchOnWindowFocus: false },
+  },
+})
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <StrictMode>
