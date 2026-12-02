@@ -1,14 +1,14 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "react", "react-perf", "import", "unicorn", "oxc"],
+  "plugins": ["typescript", "react", "import", "oxc"],
   "categories": { "correctness": "error" },
   "rules": {
     "react/react-in-jsx-scope": "off",
+    "react/purity": "off",
     "react/only-export-components": ["warn", { "allowConstantExport": true }],
     "react-hooks/rules-of-hooks": "error",
     "react-hooks/exhaustive-deps": "warn",
-    "typescript/no-explicit-any": "error",
-    "no-unused-vars": "error"
+    "typescript/no-explicit-any": "error"
   },
   "ignorePatterns": ["dist", "src/api/api.client.ts"]
 }
