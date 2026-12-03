@@ -67,7 +67,7 @@ export function RootLayout() {
     content = <HomePage />
   } else if (!signedIn || !isSpaceRoute(route)) {
     content = <SignInPage />
-  } else if (route.screen === 'funnel' || route.screen === 'builder') {
+  } else if (route.screen === 'builder') {
     content = <Outlet />
   } else {
     const narrow =

@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { Box, Callout, Field, Icon, Logo, RowList } from '@/components/mockup'
-import { openNotes } from '@/components/mockup/layer'
+import { Box, Callout, Field, Icon, RowList } from '@/components/mockup'
 import { NavLink } from '@/components/shell/nav-link'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -180,36 +179,13 @@ export function FunnelView(props: FunnelViewProps) {
   const copy = STEPS[step]
   return (
     <div className='flex min-h-full flex-col'>
-      <div className='flex items-center gap-3 border-b border-border bg-surface px-4 py-3'>
-        <NavLink
-          dest={orgPath(orgId, 'overview')}
-          aria-label='Autharie'
-          className='flex size-7 text-brand [&_svg]:size-7'
-        >
-          <Logo />
-        </NavLink>
-        <h1 className='m-0 flex-1 text-sm font-medium'>Create deployment</h1>
-        <button
-          type='button'
-          title='Notes de maquette'
-          onClick={openNotes}
-          className='mr-2 h-7 cursor-pointer rounded-md border border-dashed border-border-strong bg-transparent px-2.5 text-xs font-medium whitespace-nowrap text-subtle hover:border-brand-container hover:text-brand'
-        >
-          Notes
-        </button>
-        <Button size='sm-icon' variant='ghost' asChild>
-          <NavLink dest={orgPath(orgId, 'deployments')} aria-label='Close'>
-            <Icon name='x' />
-          </NavLink>
-        </Button>
-      </div>
       <div className='h-[3px] bg-secondary'>
         <i
           className='block h-full bg-brand transition-[width] duration-200'
           style={{ width: `${(step / 3) * 100}%` }}
         />
       </div>
-      <div className='flex-1 px-4 pt-10 pb-[120px]'>
+      <div className='flex-1 px-4 pt-8 pb-[120px]'>
         <div key={step} className='mx-auto max-w-[712px] animate-page-in'>
           <div className='mb-1.5 font-mono text-xs text-subtle'>
             Step {step} of 3 · {copy.label}
