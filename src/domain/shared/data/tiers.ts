@@ -9,6 +9,8 @@ export const TIERS: Tier[] = [
     blurb: '1,000 MAU included, shared data plane',
     dataPlane: 'Shared',
     backups: 'Daily',
+    sla: '99.5%',
+    regions: ['fr-par', 'nl-ams'],
   },
   {
     name: 'Business',
@@ -18,6 +20,8 @@ export const TIERS: Tier[] = [
     blurb: '25,000 MAU included, verified daily backups',
     dataPlane: 'Shared',
     backups: 'Verified daily',
+    sla: '99.9%',
+    regions: ['fr-par', 'nl-ams', 'pl-waw'],
   },
   {
     name: 'Enterprise',
@@ -27,5 +31,7 @@ export const TIERS: Tier[] = [
     blurb: 'Dedicated data plane in your cloud',
     dataPlane: 'Dedicated, in your cloud',
     backups: 'Verified daily',
+    sla: '99.99%',
+    regions: ['fr-par', 'nl-ams', 'pl-waw'],
   },
 ]

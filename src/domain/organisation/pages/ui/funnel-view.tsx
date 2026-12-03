@@ -8,7 +8,7 @@ import { orgPath } from '@/lib/nav'
 import { fmt } from '@/lib/seeded'
 import type { Region, Tier } from '@/domain/shared/types'
 
-import { estimateCost } from '../../adapters/funnel'
+import { effectiveRegion, estimateCost, isRegionAvailable } from '../../adapters/funnel'
 import type { FunnelDraft } from '../../types'
 import { OptionCards } from './form-parts'
 import { PlanColumns } from './plan-columns'
@@ -91,13 +91,19 @@ function PlanStep({ draft, tiers, regions, onTier, onMau, onRegion }: FunnelView
         <Field label='Region'>
           {regions.length ? (
             <OptionCards
-              options={regions.map((r) => ({
-                value: r.key,
-                title: r.city,
-                hint: `Data stored in ${r.country}`,
-                mono: r.dataPlane,
-              }))}
-              value={draft.region || regions[0].key}
+              options={regions.map((r) => {
+                const open = isRegionAvailable(tier, tiers, r.key)
+                return {
+                  value: r.key,
+                  title: r.city,
+                  hint: open
+                    ? `Data stored in ${r.country}`
+                    : `Not available with ${tier.name} (SLA ${tier.sla})`,
+                  mono: r.dataPlane,
+                  disabled: !open,
+                }
+              })}
+              value={effectiveRegion(tier, tiers, regions, draft.region)?.key ?? ''}
               onValueChange={onRegion}
             />
           ) : (
@@ -138,8 +144,9 @@ function PlanStep({ draft, tiers, regions, onTier, onMau, onRegion }: FunnelView
   )
 }
 
-function SummaryStep({ draft, regions, version }: FunnelViewProps) {
-  const region = regions.find((r) => r.key === draft.region) ?? regions[0]
+function SummaryStep({ draft, tiers, regions, version }: FunnelViewProps) {
+  const tier = tiers.find((t) => t.name === draft.tier) ?? tiers[0]
+  const region = effectiveRegion(tier, tiers, regions, draft.region)
   const placement = region ? `${region.city} (${region.dataPlane})` : 'Chosen by Autharie'
   return (
     <Box>

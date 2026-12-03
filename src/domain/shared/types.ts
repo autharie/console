@@ -162,6 +162,8 @@ export type Tier = {
   blurb: string
   dataPlane: string
   backups: string
+  sla: string
+  regions: ReadonlyArray<string>
 }
 
 export type NotesGroup = {
