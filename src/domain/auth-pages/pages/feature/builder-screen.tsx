@@ -387,14 +387,14 @@ export function BuilderScreen({ pageType, initial, theme, ids, search }: Builder
       {drag.view ? (
         <>
           <div
-            className='pointer-events-none fixed z-[80] max-w-[220px] truncate rounded-md border border-brand bg-background px-2.5 py-1 text-[12.5px] font-medium text-brand shadow-[0_8px_24px_rgba(0,0,0,0.18)]'
+            className='pointer-events-none fixed z-[80] max-w-[220px] truncate rounded-md border border-brand bg-background px-2.5 py-1 text-[12.5px] font-medium text-brand shadow-pop'
             style={{ left: drag.view.x + 12, top: drag.view.y + 12 }}
           >
             {drag.view.label}
           </div>
           {drag.view.indicator ? (
             <div
-              className='pointer-events-none fixed z-[79] rounded-xs bg-brand shadow-[0_0_0_2px_var(--brand-soft)]'
+              className='pointer-events-none fixed z-[79] rounded-xs bg-brand shadow-[0_0_0_2px_var(--color-brand-soft)]'
               style={{
                 left: drag.view.indicator.x,
                 top: drag.view.indicator.y,

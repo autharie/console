@@ -5,7 +5,7 @@ import { paginate } from '@/components/mockup'
 import { toast } from '@/components/mockup/layer'
 
 import { AuditView, ALL_DEPLOYMENTS } from '../ui/audit-view'
-import { useOpenSheet, useSheetFromUrl } from './use-sheet-param'
+import { useOpenSheet, useSheetFromUrl } from '@/lib/sheet-param'
 import { pageNumber, pageSizeOf, useOrgPage } from './use-org-page'
 import { AUDIT_ACTORS } from '../../data/audit'
 

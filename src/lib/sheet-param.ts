@@ -3,7 +3,7 @@ import { useRouter, useSearch } from '@tanstack/react-router'
 
 import { closeLayer, openSheetByKey } from '@/components/mockup/layer'
 
-import { parseOrgSearch } from '../../search'
+import { parseListSearch } from '@/lib/search'
 
 type AppRouter = ReturnType<typeof useRouter>
 
@@ -63,7 +63,7 @@ export function useOpenSheet() {
 }
 
 export function useSheetFromUrl(allowed: ReadonlyArray<string>) {
-  const search = parseOrgSearch(useSearch({ strict: false }))
+  const search = parseListSearch(useSearch({ strict: false }))
   const previous = useRef<string | undefined>(undefined)
   useEffect(() => {
     const wasOpen = previous.current

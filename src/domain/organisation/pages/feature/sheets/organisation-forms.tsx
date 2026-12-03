@@ -13,7 +13,7 @@ import { initialsOf, slug } from '../../../lib/org-math'
 import { toChoices } from '../../../lib/choices'
 import { FormInput, OptionCards, SelectInput } from '../../ui/form-parts'
 import { SheetFooter } from '../../ui/sheet-footer'
-import { sheetKey, useClearSheetOnClose } from '../use-sheet-param'
+import { sheetKey, useClearSheetOnClose } from '@/lib/sheet-param'
 
 const PLANS = [
   { value: 'Starter', title: 'Starter', hint: '€49 per deployment' },

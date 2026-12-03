@@ -149,7 +149,7 @@ export function ImportCsvSheet() {
       {file ? (
         <>
           <div className='flex items-center gap-3 rounded-lg border border-dashed border-border-strong px-4 py-3 text-[13px] text-muted-foreground'>
-            <span className='grid size-9 place-items-center rounded-lg bg-ok text-[11px] font-medium text-white'>
+            <span className='grid size-9 place-items-center rounded-lg bg-ok text-[11px] font-medium text-background'>
               CSV
             </span>
             <span>

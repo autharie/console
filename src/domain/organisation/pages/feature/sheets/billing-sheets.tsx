@@ -6,7 +6,7 @@ import { SheetFrame, closeLayer, toast } from '@/components/mockup/layer'
 
 import { FormInput, OptionCards } from '../../ui/form-parts'
 import { CloseOnlyFooter, SheetFooter } from '../../ui/sheet-footer'
-import { sheetKey, useClearSheetOnClose } from '../use-sheet-param'
+import { sheetKey, useClearSheetOnClose } from '@/lib/sheet-param'
 
 const PLANS = [
   {

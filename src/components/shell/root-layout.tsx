@@ -4,6 +4,7 @@ import { Outlet, useRouterState } from '@tanstack/react-router'
 import { LayerHost } from '@/components/mockup/layer'
 import { useTheme } from '@/components/theme-provider'
 import { isSpaceRoute, SUB, useRoute } from '@/lib/nav'
+import { useSheetFromUrl } from '@/lib/sheet-param'
 import { useSession } from '@/store/session'
 
 import { AppHeader } from './app-header'
@@ -18,6 +19,13 @@ function ThemeSync() {
   useEffect(() => {
     if (mode !== theme) setTheme(mode)
   }, [mode, theme, setTheme])
+  return null
+}
+
+const GLOBAL_SHEETS = ['profile', 'neworg']
+
+function GlobalSheets() {
+  useSheetFromUrl(GLOBAL_SHEETS)
   return null
 }
 
@@ -96,6 +104,7 @@ export function RootLayout() {
   return (
     <>
       <ThemeSync />
+      <GlobalSheets />
       <div ref={scroller} id='app' className='h-dvh overflow-y-auto'>
         {content}
       </div>

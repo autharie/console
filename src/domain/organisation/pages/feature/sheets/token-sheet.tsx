@@ -8,7 +8,7 @@ import { TOKEN_EXPIRY_LABELS } from '../../../data/org-fixtures'
 import type { TokenExpiry } from '../../../types'
 import { FormInput, FormSelect, OptionCards } from '../../ui/form-parts'
 import { SheetFooter } from '../../ui/sheet-footer'
-import { sheetKey, useClearSheetOnClose } from '../use-sheet-param'
+import { sheetKey, useClearSheetOnClose } from '@/lib/sheet-param'
 
 const ROLES = ['Admin', 'Developer', 'Viewer'].map((r) => ({ value: r, title: r }))
 
