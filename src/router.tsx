@@ -1,9 +1,10 @@
 import { createRootRoute, createRoute, createRouter, redirect } from '@tanstack/react-router'
 
+import { HomePage } from '@/components/shell/home-page'
 import { NotInMockupPage } from '@/components/shell/not-in-mockup-page'
 import { RootLayout } from '@/components/shell/root-layout'
 import { SignInPage } from '@/components/shell/sign-in-page'
-import { ID } from '@/domain/shared/data/ids'
+import { ensureOrganisations } from '@/api/shared.api'
 import { authReady, handleCallback, isSignedIn, safeReturnTo } from '@/lib/auth'
 import { bindNavigator, targetHref } from '@/lib/nav'
 import { brandingRoutes } from '@/routes/branding'
@@ -28,7 +29,7 @@ export const rootRoute = createRootRoute({
     if (location.pathname === '/signin') {
       if (!signedIn) return
       const target = safeReturnTo(new URLSearchParams(location.searchStr).get('redirect'))
-      throw redirect({ href: target ?? `/o/${ID.org.acmeSante}/overview` })
+      throw redirect({ href: target ?? '/' })
     }
     if (!signedIn) throw redirect({ href: signInHref(location.href) })
   },
@@ -50,7 +51,6 @@ const dep = (p: Record<string, string>) => `${org(p)}/deployments/${p.deployment
 const realm = (p: Record<string, string>) => `${dep(p)}/realms/${p.realmId}`
 
 const redirects = [
-  redirectTo('/', () => `/o/${ID.org.acmeSante}/overview`),
   redirectTo('/o/$orgId', (p) => `${org(p)}/overview`),
   redirectTo('/o/$orgId/settings', (p) => `${org(p)}/settings/general`),
   redirectTo('/o/$orgId/deployments/$deploymentId', (p) => `${dep(p)}/overview`),
@@ -66,6 +66,17 @@ const redirects = [
   ),
   redirectTo('/platform', () => '/platform/overview'),
 ]
+
+const homeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/',
+  beforeLoad: async () => {
+    const organisations = await ensureOrganisations().catch(() => [])
+    const first = organisations[0]
+    if (first) throw redirect({ href: `/o/${first.id}/overview` })
+  },
+  component: HomePage,
+})
 
 const signInRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -90,6 +101,7 @@ const callbackRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   ...redirects,
+  homeRoute,
   signInRoute,
   callbackRoute,
   ...orgRoutes,

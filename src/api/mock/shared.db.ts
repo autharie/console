@@ -1,12 +1,9 @@
 import { APPLICATIONS } from '@/domain/shared/data/applications'
-import { DATA_PLANES } from '@/domain/shared/data/data-planes'
-import { DEPLOYMENTS, FLEET_DEPLOYMENTS } from '@/domain/shared/data/deployments'
+import { FLEET_DEPLOYMENTS } from '@/domain/shared/data/deployments'
 import { ENDPOINTS } from '@/domain/shared/data/endpoints'
 import { EXIT_REASON_COUNTS, EXIT_REASON_LABEL } from '@/domain/shared/data/exit-reasons'
-import { MEMBERS } from '@/domain/shared/data/members'
-import { ORGANISATIONS } from '@/domain/shared/data/organisations'
 import { POLICIES } from '@/domain/shared/data/policies'
-import { REALMS, ISSUER } from '@/domain/shared/data/realms'
+import { ISSUER } from '@/domain/shared/data/realms'
 import { REGIONS } from '@/domain/shared/data/regions'
 import { RELEASES } from '@/domain/shared/data/releases'
 import { SUPPORT_WAITING } from '@/domain/shared/data/support'
@@ -27,18 +24,18 @@ import type {
   User,
 } from '@/domain/shared/types'
 
+import { cachedDeployments, cachedOrganisations, cachedRealms } from '../shared.cache'
 import { respond } from './respond'
 
 const db = {
-  organisations: structuredClone(ORGANISATIONS),
-  deployments: structuredClone([...DEPLOYMENTS, ...FLEET_DEPLOYMENTS]),
-  realms: structuredClone(REALMS),
+  organisations: [] as Organisation[],
+  deployments: structuredClone(FLEET_DEPLOYMENTS),
+  realms: [] as Realm[],
   applications: structuredClone(APPLICATIONS),
   users: structuredClone(USERS),
-  members: structuredClone(MEMBERS),
   policies: structuredClone(POLICIES),
   webhooks: structuredClone(ENDPOINTS),
-  dataPlanes: structuredClone(DATA_PLANES),
+  dataPlanes: [] as DataPlane[],
   tenants: structuredClone(TENANTS),
   releases: structuredClone(RELEASES),
   regions: structuredClone(REGIONS),
@@ -54,7 +51,6 @@ export type Family =
   | 'realms'
   | 'applications'
   | 'users'
-  | 'members'
   | 'policies'
   | 'webhooks'
   | 'dataPlanes'
@@ -75,12 +71,14 @@ export function subscribe(listener: (family: Family) => void) {
 const emit = (...families: Family[]) =>
   families.forEach((family) => listeners.forEach((l) => l(family)))
 
+const allDeployments = () => [...cachedDeployments(), ...db.deployments]
+
 export const peek = {
-  organisations: () => db.organisations,
-  deployments: () => db.deployments,
-  deployment: (id: string) => db.deployments.find((d) => d.id === id),
-  deploymentByName: (name: string) => db.deployments.find((d) => d.name === name),
-  realms: () => db.realms,
+  organisations: () => [...cachedOrganisations(), ...db.organisations],
+  deployments: allDeployments,
+  deployment: (id: string) => allDeployments().find((d) => d.id === id),
+  deploymentByName: (name: string) => allDeployments().find((d) => d.name === name),
+  realms: () => [...cachedRealms(), ...db.realms],
   applications: () => db.applications,
   application: (id: string) => db.applications.find((a) => a.id === id),
   users: () => db.users,
@@ -97,16 +95,15 @@ export const peek = {
   release: (version: string) => db.releases.find((r) => r.version === version),
 }
 
-export const listOrganisations = () => respond(db.organisations)
-export const listDeployments = () => respond(db.deployments)
-export const listRealms = () => respond(db.realms)
+export const listFleetDeployments = () => respond(db.deployments)
+export const listMockRealms = () => respond(db.realms)
 export const getIssuer = () => respond(ISSUER)
 export const listApplications = () => respond(db.applications)
 export const listUsers = () => respond(db.users)
-export const listMembers = () => respond(db.members)
 export const listPolicies = () => respond(db.policies)
 export const listWebhooks = () => respond(db.webhooks)
-export const listDataPlanes = () => respond(db.dataPlanes)
+export const listMockDataPlanes = () => respond(db.dataPlanes)
+export const mockDataPlanes = () => db.dataPlanes
 export const listTenants = () => respond(db.tenants)
 export const listReleases = () => respond(db.releases)
 export const listRegions = () => respond(db.regions)
@@ -114,6 +111,8 @@ export const listTiers = () => respond(db.tiers)
 export const listExitSurveys = () => respond({ reasons: db.exitReasons, answers: db.exitAnswers })
 export const getSupportWaiting = (organisation: string) =>
   respond(db.supportWaiting[organisation] ?? 0)
+
+export const mockOrganisations = () => db.organisations
 
 export function addOrganisation(organisation: Organisation) {
   db.organisations.push(organisation)
@@ -125,12 +124,6 @@ export function removeOrganisation(id: string) {
   db.organisations = db.organisations.filter((o) => o.id !== id)
   emit('organisations')
   return respond(id)
-}
-
-export function addDeployment(deployment: Deployment) {
-  db.deployments.push(deployment)
-  emit('deployments')
-  return respond(deployment)
 }
 
 export function addRealm(realm: Realm) {
@@ -149,13 +142,6 @@ export function addUser(user: User) {
   db.users.unshift(user)
   emit('users')
   return respond(user)
-}
-
-export function setMemberRole(email: string, role: string) {
-  const member = db.members.find((m) => m.email === email)
-  if (member) member.role = role
-  emit('members')
-  return respond(member ?? null)
 }
 
 export function setSupportWaiting(organisation: string, count: number) {
