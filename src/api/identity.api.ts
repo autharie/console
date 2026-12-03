@@ -9,14 +9,19 @@ import {
 } from '@tanstack/react-query'
 
 import { applicationType, toApplication } from '@/domain/identity/adapters/application'
-import { toUser } from '@/domain/identity/adapters/user'
+import { toUser, toUserView } from '@/domain/identity/adapters/user'
 import { toDecisionRow } from '@/domain/identity/adapters/decision'
 import { mergeDeliveries, toDelivery } from '@/domain/identity/adapters/delivery'
 import {
   parseApplicationDetail,
   parseApplicationPage,
+  parsePasswordReset,
   parseJson,
+  parseRevoked,
+  parseUserCreated,
+  parseUserDetail,
   parseUserPage,
+  parseUserRef,
 } from '@/domain/identity/adapters/iam-result'
 import {
   hasPendingPolicy,
@@ -34,7 +39,7 @@ import {
   toWebhookRequest,
 } from '@/domain/identity/adapters/webhook'
 import type { EndpointDraft, IdentityOrg, ReplaySummary, SsoState } from '@/domain/identity/types'
-import type { Application, Policy, Realm, User } from '@/domain/shared/types'
+import type { Application, Policy, Realm } from '@/domain/shared/types'
 import {
   CREDENTIAL_TIMEOUT_MS,
   IAM_TIMEOUT_MS,
@@ -79,6 +84,8 @@ export const identityKeys = {
     ['identity', 'applications', deploymentId, realm, 'detail', id] as const,
   userPages: (deploymentId: string, realm: string) =>
     ['identity', 'users', deploymentId, realm] as const,
+  user: (deploymentId: string, realm: string, id: string) =>
+    ['identity', 'users', deploymentId, realm, 'detail', id] as const,
   userPage: (deploymentId: string, realm: string, page: number, limit: number, search: string) =>
     ['identity', 'users', deploymentId, realm, 'page', page, limit, search] as const,
   policies: (deploymentId: string) => ['identity', 'policies', deploymentId] as const,
@@ -283,14 +290,132 @@ export function useIdentityUsersPage(page: number, limit: number, search: string
   }
 }
 
-export function useListedUser(id: string): User | undefined {
+export function useIdentityUser(id: string) {
   const scope = useScope()
   const realm = useRealmName()
-  const client = useQueryClient()
-  const pages = client.getQueriesData<{ rows: User[] }>({
-    queryKey: identityKeys.userPages(scope.deploymentId, realm.name ?? ''),
+  return useQuery({
+    queryKey: identityKeys.user(scope.deploymentId, realm.name ?? '', id),
+    queryFn: async ({ signal }) =>
+      toUserView(
+        await runIam(scope, realm.name ?? '', { type: 'users.get', id }, parseUserDetail, signal)
+      ),
+    enabled: Boolean(id && scope.orgId && scope.deploymentId && realm.name),
+    staleTime: IAM_STALE_MS,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retry: false,
   })
-  return pages.flatMap(([, data]) => data?.rows ?? []).find((user) => user.id === id)
+}
+
+export type NewUserDraft = { email: string; first: string; last: string }
+
+export function useCreateIdentityUser() {
+  const client = useQueryClient()
+  const scope = useScope()
+  const realm = useRealmName()
+  return useMutation({
+    mutationFn: (draft: NewUserDraft) =>
+      runIam(
+        scope,
+        requireRealm(realm.name),
+        {
+          type: 'users.create',
+          email: draft.email.trim(),
+          ...(draft.first.trim() ? { firstname: draft.first.trim() } : {}),
+          ...(draft.last.trim() ? { lastname: draft.last.trim() } : {}),
+        },
+        parseUserCreated
+      ),
+    onSuccess: () =>
+      client.invalidateQueries({
+        queryKey: identityKeys.userPages(scope.deploymentId, realm.name ?? ''),
+      }),
+  })
+}
+
+export function useSetUserEnabled() {
+  const client = useQueryClient()
+  const scope = useScope()
+  const realm = useRealmName()
+  return useMutation({
+    mutationFn: (v: { id: string; enabled: boolean }) =>
+      runIam(
+        scope,
+        requireRealm(realm.name),
+        { type: 'users.set_enabled', id: v.id, enabled: v.enabled },
+        parseUserRef
+      ),
+    onSuccess: () =>
+      client.invalidateQueries({
+        queryKey: identityKeys.userPages(scope.deploymentId, realm.name ?? ''),
+      }),
+  })
+}
+
+export function useResetUserPassword() {
+  const client = useQueryClient()
+  const scope = useScope()
+  const realm = useRealmName()
+  return useMutation({
+    mutationFn: (v: { id: string }) =>
+      runIam(
+        scope,
+        requireRealm(realm.name),
+        { type: 'users.reset_password', id: v.id },
+        parsePasswordReset
+      ),
+    onSuccess: () =>
+      client.invalidateQueries({
+        queryKey: identityKeys.userPages(scope.deploymentId, realm.name ?? ''),
+      }),
+  })
+}
+
+export function useUnlockUser() {
+  const client = useQueryClient()
+  const scope = useScope()
+  const realm = useRealmName()
+  return useMutation({
+    mutationFn: (v: { id: string }) =>
+      runIam(scope, requireRealm(realm.name), { type: 'users.unlock', id: v.id }, parseUserRef),
+    onSuccess: () =>
+      client.invalidateQueries({
+        queryKey: identityKeys.userPages(scope.deploymentId, realm.name ?? ''),
+      }),
+  })
+}
+
+export function useRevokeUserSessions() {
+  const client = useQueryClient()
+  const scope = useScope()
+  const realm = useRealmName()
+  return useMutation({
+    mutationFn: (v: { id: string }) =>
+      runIam(
+        scope,
+        requireRealm(realm.name),
+        { type: 'users.revoke_sessions', id: v.id },
+        parseRevoked
+      ),
+    onSuccess: () =>
+      client.invalidateQueries({
+        queryKey: identityKeys.userPages(scope.deploymentId, realm.name ?? ''),
+      }),
+  })
+}
+
+export function useDeleteIdentityUser() {
+  const client = useQueryClient()
+  const scope = useScope()
+  const realm = useRealmName()
+  return useMutation({
+    mutationFn: (v: { id: string }) =>
+      runIam(scope, requireRealm(realm.name), { type: 'users.delete', id: v.id }, parseUserRef),
+    onSuccess: () =>
+      client.invalidateQueries({
+        queryKey: identityKeys.userPages(scope.deploymentId, realm.name ?? ''),
+      }),
+  })
 }
 
 export function useCreatedApplication(id: string) {
@@ -808,22 +933,10 @@ export const createApplication = async (input: db.NewApplication) => {
   return created
 }
 
-export const createUser = async (input: db.NewUser) => {
-  const created = await db.createUser(input)
-  await invalidate(sharedKeys.users)
-  return created
-}
-
 export const importUsers = async (rows: Parameters<typeof db.importUsers>[0], invite: boolean) => {
   const created = await db.importUsers(rows, invite)
   await invalidate(sharedKeys.users)
   return created
-}
-
-export const setUserStatus = async (id: string, status: User['status'], label: string) => {
-  const updated = await db.setUserStatus(id, status, label)
-  await invalidate(sharedKeys.users)
-  return updated
 }
 
 export const createOrg = async (input: Parameters<typeof db.createOrg>[0]) => {

@@ -726,6 +726,19 @@ export namespace Schemas {
         search?: (string | null) | undefined;
         type: "users.list";
       }
+    | { id: string; type: "users.get" }
+    | {
+        email: string;
+        firstname?: (string | null) | undefined;
+        lastname?: (string | null) | undefined;
+        type: "users.create";
+        username?: (string | null) | undefined;
+      }
+    | { enabled: boolean; id: string; type: "users.set_enabled" }
+    | { id: string; type: "users.reset_password" }
+    | { id: string; type: "users.unlock" }
+    | { id: string; type: "users.revoke_sessions" }
+    | { id: string; type: "users.delete" }
     | { type: "admin_access.issue" }
     | { type: "admin_user.issue" };
   export type IamPending = { status: string };

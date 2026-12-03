@@ -70,8 +70,6 @@ export function createApplication(input: NewApplication) {
   return respond(application)
 }
 
-export type NewUser = { email: string; first: string; last: string; invite: boolean }
-
 function makeUser(name: string, email: string, invite: boolean): User {
   return {
     id: crypto.randomUUID(),
@@ -85,21 +83,10 @@ function makeUser(name: string, email: string, invite: boolean): User {
   }
 }
 
-export function createUser(input: NewUser) {
-  const email = input.email.trim()
-  const name = [input.first, input.last].join(' ').trim() || email.split('@')[0]
-  const user = makeUser(name, email, input.invite)
-  return shared.addUser(user)
-}
-
 export function importUsers(rows: ReadonlyArray<{ name: string; email: string }>, invite: boolean) {
   const created = [...rows].reverse().map((r) => makeUser(r.name, r.email, invite))
   created.forEach((user) => void shared.addUser(user))
   return respond(created.length)
-}
-
-export function setUserStatus(id: string, status: User['status'], statusLabel: string) {
-  return shared.updateUser(id, { status, statusLabel })
 }
 
 export function createOrg(input: { name: string; domain: string; sso: SsoState }) {

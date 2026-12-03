@@ -1,11 +1,14 @@
 import { useRef, useState } from 'react'
 
 import {
-  createUser,
   importUsers,
-  setUserStatus,
-  useIdentityRoles,
-  useListedUser,
+  useCreateIdentityUser,
+  useDeleteIdentityUser,
+  useIdentityUser,
+  useResetUserPassword,
+  useRevokeUserSessions,
+  useSetUserEnabled,
+  useUnlockUser,
 } from '@/api/identity.api'
 import {
   Box,
@@ -17,7 +20,7 @@ import {
   Tag,
   CopyButton,
 } from '@/components/mockup'
-import { closeLayer, confirmByKey, toast } from '@/components/mockup/layer'
+import { closeLayer, confirmDialog, toast } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
 import {
   Select,
@@ -29,19 +32,9 @@ import {
 
 import { IMPORT_COLUMNS, IMPORT_FIELDS, IMPORT_SAMPLE } from '../../../data/constants'
 import { isEmail } from '../../../lib/text'
-import {
-  ChipPicker,
-  CodeKey,
-  FieldRow,
-  Mono,
-  Muted,
-  Spacer,
-  SwitchBox,
-  SwitchRow,
-  TextField,
-} from '../../ui/form'
+import { FieldRow, Mono, Muted, Spacer, SwitchBox, SwitchRow, TextField } from '../../ui/form'
 import { checkRules, reportErrors, useFields } from '../form-state'
-import { SheetShell, SubmitFooter } from '../sheet-kit'
+import { CloseFooter, SheetShell, SubmitFooter } from '../sheet-kit'
 import { parseUsers } from '../search'
 import { useOnPage, useSearchState } from '../url'
 
@@ -54,32 +47,41 @@ function useResetUserList() {
 }
 
 export function NewUserSheet() {
-  const roles = useIdentityRoles().data
   const resetList = useResetUserList()
-  const { values, set, errors, setErrors } = useFields({
-    email: '',
-    first: '',
-    last: '',
-    roles: ['patient'],
-    invite: true,
-  })
+  const create = useCreateIdentityUser()
+  const [created, setCreated] = useState<{ email: string; password: string } | null>(null)
+  const { values, set, errors, setErrors } = useFields({ email: '', first: '', last: '' })
 
   const submit = async () => {
     const found = checkRules([
       { key: 'email', value: values.email, message: 'Enter a valid email', test: isEmail },
     ])
     if (reportErrors(found, setErrors)) return
-    const user = await createUser(values)
-    resetList()
-    closeLayer()
-    toast(values.invite ? `Invitation sent to ${user.email}` : `${user.name} created`)
+    try {
+      const user = await create.mutateAsync(values)
+      resetList()
+      setCreated({ email: values.email.trim(), password: user.temporaryPassword })
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'The user could not be created')
+    }
+  }
+
+  if (created) {
+    return (
+      <SheetShell sheetKey='newuser' title='User created' footer={<CloseFooter />}>
+        <TemporaryPassword
+          intro={`${created.email} can sign in with this temporary password. They are asked to change it at their first sign-in.`}
+          password={created.password}
+        />
+      </SheetShell>
+    )
   }
 
   return (
     <SheetShell
       sheetKey='newuser'
       title='Create user'
-      footer={<SubmitFooter label='Create user' onSubmit={submit} />}
+      footer={<SubmitFooter label='Create user' onSubmit={submit} disabled={create.isPending} />}
     >
       <TextField
         label='Email'
@@ -93,22 +95,29 @@ export function NewUserSheet() {
         <TextField label='First name' value={values.first} onChange={(v) => set('first', v)} />
         <TextField label='Last name' value={values.last} onChange={(v) => set('last', v)} />
       </FieldRow>
-      <ChipPicker
-        label='Roles'
-        options={(roles ?? []).map((r) => r.name)}
-        value={values.roles}
-        hint='Default roles are pre-selected.'
-        onChange={(v) => set('roles', v)}
-      />
-      <SwitchBox>
-        <SwitchRow
-          label='Send an invitation email'
-          sub='The user picks a password or a passkey from the link.'
-          checked={values.invite}
-          onChange={(v) => set('invite', v)}
-        />
-      </SwitchBox>
+      <Muted>
+        A temporary password is generated for them. You see it once, after the user is created.
+      </Muted>
     </SheetShell>
+  )
+}
+
+function TemporaryPassword({ intro, password }: { intro: string; password: string }) {
+  return (
+    <div className='mb-4 flex flex-col gap-2'>
+      <Muted>{intro}</Muted>
+      <Box>
+        <RowList
+          rows={[
+            {
+              label: 'Temporary password',
+              value: <CopyButton value={password} strong onCopied={() => toast('Copied')} />,
+            },
+          ]}
+        />
+      </Box>
+      <Muted>It is not stored anywhere and cannot be shown again.</Muted>
+    </div>
   )
 }
 
@@ -244,9 +253,39 @@ export function ImportCsvSheet() {
 }
 
 export function UserSheet({ id }: { id: string }) {
-  const user = useListedUser(id)
-  if (!user) return null
+  const query = useIdentityUser(id)
+  const setEnabled = useSetUserEnabled()
+  const reset = useResetUserPassword()
+  const unlock = useUnlockUser()
+  const revoke = useRevokeUserSessions()
+  const remove = useDeleteIdentityUser()
+  const [password, setPassword] = useState<string | null>(null)
+  const view = query.data
+
+  if (!view) {
+    return (
+      <SheetShell sheetKey={`user:${id}`} title='User' footer={<CloseFooter />}>
+        <Muted>{query.error ? query.error.message : 'Asking the data plane for this user…'}</Muted>
+        {query.error ? (
+          <Button size='sm' onClick={() => void query.refetch()}>
+            Retry
+          </Button>
+        ) : null}
+      </SheetShell>
+    )
+  }
+
+  const { user, sessions } = view
   const disabled = user.statusLabel === 'Disabled'
+  const run = async (work: () => Promise<unknown>, done: string) => {
+    try {
+      await work()
+      toast(done)
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'The data plane refused the request')
+    }
+  }
+
   return (
     <SheetShell
       sheetKey={`user:${id}`}
@@ -255,33 +294,111 @@ export function UserSheet({ id }: { id: string }) {
         <>
           {disabled ? (
             <Button
-              onClick={async () => {
-                await setUserStatus(id, 'ok', 'Active')
-                toast(`${user.name} enabled`)
-              }}
+              disabled={setEnabled.isPending}
+              onClick={() =>
+                void run(
+                  () => setEnabled.mutateAsync({ id, enabled: true }),
+                  `${user.name} enabled`
+                )
+              }
             >
               Enable user
             </Button>
           ) : (
-            <Button variant='outlineDanger' onClick={() => confirmByKey(`disable:${id}`)}>
+            <Button
+              variant='outlineDanger'
+              onClick={() =>
+                confirmDialog({
+                  title: `Disable ${user.name}?`,
+                  body: 'They cannot sign in again until you enable them.',
+                  confirmLabel: 'Disable user',
+                  danger: true,
+                  onConfirm: () =>
+                    void run(
+                      () => setEnabled.mutateAsync({ id, enabled: false }),
+                      `${user.name} disabled`
+                    ),
+                })
+              }
+            >
               Disable user…
             </Button>
           )}
+          <Button
+            variant='outlineDanger'
+            onClick={() =>
+              confirmDialog({
+                title: `Delete ${user.name}?`,
+                body: 'The account and its sessions are removed from the realm. This cannot be undone.',
+                typeToConfirm: user.email === '—' ? user.name : user.email,
+                confirmLabel: 'Delete user',
+                danger: true,
+                onConfirm: () =>
+                  void run(async () => {
+                    await remove.mutateAsync({ id })
+                    closeLayer()
+                  }, `${user.name} deleted`),
+              })
+            }
+          >
+            Delete…
+          </Button>
           <Spacer />
-          <Button onClick={() => confirmByKey(`revokeall:${id}`)}>Revoke all sessions…</Button>
+          <Button
+            disabled={sessions.length === 0}
+            onClick={() =>
+              confirmDialog({
+                title: 'Sign out of every device?',
+                body: `${user.name} is signed out of ${sessions.length} session${sessions.length === 1 ? '' : 's'} and must sign in again.`,
+                confirmLabel: 'Revoke all sessions',
+                onConfirm: () =>
+                  void run(async () => {
+                    const done = await revoke.mutateAsync({ id })
+                    toast(`${done.revoked} session${done.revoked === 1 ? '' : 's'} revoked`)
+                  }, `All sessions of ${user.name} revoked`),
+              })
+            }
+          >
+            Revoke all sessions…
+          </Button>
           <Button
             variant='pri'
-            onClick={() => toast(user.status === 'er' ? 'Account unlocked' : 'Reset email sent')}
+            disabled={reset.isPending}
+            onClick={() =>
+              confirmDialog({
+                title: `Reset the password of ${user.name}?`,
+                body: 'A new temporary password replaces the current one. You see it once.',
+                confirmLabel: 'Reset password',
+                onConfirm: () =>
+                  void run(async () => {
+                    const done = await reset.mutateAsync({ id })
+                    setPassword(done.temporaryPassword)
+                  }, 'Password reset'),
+              })
+            }
           >
-            {user.status === 'er' ? 'Unlock' : 'Send password reset'}
+            Reset password
           </Button>
         </>
       }
     >
-      <div className='mb-4 flex flex-wrap gap-2'>
+      <div className='mb-4 flex flex-wrap items-center gap-2'>
         <StatusDot tone={user.status}>{user.statusLabel}</StatusDot>
-        {user.mfa !== '—' ? <Tag tone='ok'>MFA: {user.mfa}</Tag> : null}
+        {view.requiredActions.includes('update_password') ? (
+          <Tag tone='wa'>must change password</Tag>
+        ) : null}
+        <Button
+          size='sm'
+          variant='ghost'
+          disabled={unlock.isPending}
+          onClick={() => void run(() => unlock.mutateAsync({ id }), 'Account unlocked')}
+        >
+          Unlock account
+        </Button>
       </div>
+      {password ? (
+        <TemporaryPassword intro={`New password for ${user.name}.`} password={password} />
+      ) : null}
       <Box>
         <RowList
           rows={[
@@ -305,40 +422,29 @@ export function UserSheet({ id }: { id: string }) {
             },
             { label: 'Created', value: user.created },
             { label: 'Last sign-in', value: user.lastSignIn },
-            { label: 'Roles', value: <CodeKey>patient</CodeKey> },
-            { label: 'Organisation', value: '—' },
           ]}
         />
       </Box>
       <SectionTitle title='Sessions' />
       <Box>
-        <DataTable
-          rows={[
-            { device: 'Safari on iPhone', seen: user.lastSignIn },
-            { device: 'Chrome on Windows', seen: '3 days ago' },
-          ]}
-          rowKey={(s) => s.device}
-          columns={[
-            { key: 'device', header: 'Device', cell: (s) => s.device },
-            {
-              key: 'location',
-              header: 'Location',
-              hideOnMobile: true,
-              cell: () => <Muted>Lyon, FR</Muted>,
-            },
-            { key: 'seen', header: 'Last seen', cell: (s) => <Muted>{s.seen}</Muted> },
-            {
-              key: 'revoke',
-              header: '',
-              shrink: true,
-              cell: () => (
-                <Button size='sm' variant='ghost' onClick={() => toast('Session revoked')}>
-                  Revoke
-                </Button>
-              ),
-            },
-          ]}
-        />
+        {sessions.length === 0 ? (
+          <Muted>No active session.</Muted>
+        ) : (
+          <DataTable
+            rows={sessions}
+            rowKey={(s) => s.id}
+            columns={[
+              { key: 'device', header: 'Device', cell: (s) => s.device },
+              {
+                key: 'address',
+                header: 'Address',
+                hideOnMobile: true,
+                cell: (s) => <Muted>{s.address}</Muted>,
+              },
+              { key: 'seen', header: 'Last seen', cell: (s) => <Muted>{s.lastSeen}</Muted> },
+            ]}
+          />
+        )}
       </Box>
     </SheetShell>
   )
