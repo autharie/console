@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { useBindIdentityClient, useIdentityUsers, useRealm } from '@/api/identity.api'
+import { useIdentityUsers, useRealm } from '@/api/identity.api'
 import { fmt } from '@/lib/seeded'
 
 import { filterUsers, realmUserCount } from '../../lib/users'
@@ -10,7 +10,6 @@ import { USERS_PAGE_SIZE, parseUsers } from './search'
 import { useSearchState, useSheetFromUrl } from './url'
 
 export function UsersFeature() {
-  useBindIdentityClient()
   const { realmId } = useRealmIds()
   const [search, update] = useSearchState(parseUsers)
   useSheetFromUrl(search.sheet)

@@ -1,13 +1,17 @@
-import { useState } from 'react'
-
-import { createPolicy, useIdentityPolicies } from '@/api/identity.api'
+import {
+  useAgentSettings,
+  useCreateAutonomousAgent,
+  useCreatePolicy,
+  useIdentityPolicies,
+} from '@/api/identity.api'
 import { Callout, CopyButton, Field, SectionTitle, Tag } from '@/components/mockup'
-import { closeLayer, confirmByKey, openSheetByKey, toast } from '@/components/mockup/layer'
+import { closeLayer, openSheetByKey, toast } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
 
-import { AGENT_TOOLS, MCP_ENDPOINT, POLICY_AGENTS } from '../../../data/constants'
+import { AGENT_TOOLS, POLICY_AGENTS } from '../../../data/constants'
+import { messageOf } from '../../../lib/errors'
 import { cedarOf, policySegments } from '../../../lib/policy'
-import { isAgentName, randomToken } from '../../../lib/text'
+import { isAgentName } from '../../../lib/text'
 import type { PolicyEntry } from '../../../types'
 import {
   ChipPicker,
@@ -19,6 +23,7 @@ import {
   TextField,
 } from '../../ui/form'
 import { PolicySentence } from '../../ui/policy-sentence'
+import { usePolicyActions } from '../confirms'
 import { checkRules, reportErrors, useFields } from '../form-state'
 import { CloseFooter, SheetShell, SubmitFooter } from '../sheet-kit'
 
@@ -34,6 +39,7 @@ const WHEN_OPTIONS = [
 
 export function NewPolicySheet() {
   const count = useIdentityPolicies().data?.length ?? 0
+  const create = useCreatePolicy()
   const { values, set, errors, setErrors } = useFields({
     effect: 'permit' as PolicyEntry['effect'],
     agent: 'support-bot',
@@ -48,11 +54,15 @@ export function NewPolicySheet() {
       { key: 'tools', value: values.tools.join(','), message: 'Pick at least one tool' },
     ])
     if (reportErrors(found, setErrors)) return
-    await createPolicy({
-      effect: values.effect,
-      segments,
-      match: values.when === 'wk' ? match : { agent: values.agent, tools: values.tools },
-    })
+    try {
+      await create.mutateAsync({
+        effect: values.effect,
+        match: values.when === 'wk' ? match : { agent: values.agent, tools: values.tools },
+      })
+    } catch (error) {
+      toast(messageOf(error))
+      return
+    }
     closeLayer()
     toast(`Policy #${count + 1} added`)
   }
@@ -61,7 +71,7 @@ export function NewPolicySheet() {
     <SheetShell
       sheetKey='newpolicy'
       title='New policy'
-      footer={<SubmitFooter label='Add policy' onSubmit={submit} />}
+      footer={<SubmitFooter label='Add policy' onSubmit={submit} disabled={create.isPending} />}
     >
       <OptionCards
         label='Effect'
@@ -110,6 +120,9 @@ export function CedarSheet({ id }: { id: string }) {
   const policies = useIdentityPolicies().data
   const index = policies?.findIndex((p) => p.id === id) ?? -1
   const policy = policies?.[index]
+  const actions = usePolicyActions(
+    (policyId) => policies?.findIndex((p) => p.id === policyId) ?? -1
+  )
   if (!policy) return null
   return (
     <SheetShell
@@ -123,7 +136,7 @@ export function CedarSheet({ id }: { id: string }) {
       footer={
         <CloseFooter
           left={
-            <Button variant='outlineDanger' onClick={() => confirmByKey(`delpol:${id}`)}>
+            <Button variant='outlineDanger' onClick={() => actions.confirmDelete(policy)}>
               Delete policy
             </Button>
           }
@@ -141,9 +154,10 @@ export function CedarSheet({ id }: { id: string }) {
 
 export function ConnectAgentSheet() {
   const { values, set, errors, setErrors } = useFields({ name: '', origin: 'any' })
-  const [key, setKey] = useState('')
+  const settings = useAgentSettings()
+  const create = useCreateAutonomousAgent()
 
-  const submit = () => {
+  const submit = async () => {
     const found = checkRules([
       {
         key: 'name',
@@ -153,24 +167,36 @@ export function ConnectAgentSheet() {
       },
     ])
     if (reportErrors(found, setErrors)) return
-    setKey(`mcp_${randomToken(24)}`)
-    toast(`Key created for ${values.name}`)
+    try {
+      await create.mutateAsync({ name: values.name })
+      toast(`Key created for ${values.name}`)
+    } catch (error) {
+      toast(messageOf(error))
+    }
   }
 
+  const mcpUrl = settings.data?.mcp_url
   const endpoint = (
     <Field label='MCP endpoint' hint='The agent talks to this URL over MCP.'>
       <div>
-        <CopyButton value={MCP_ENDPOINT} strong onCopied={() => toast('Copied')} />
+        {mcpUrl ? (
+          <CopyButton value={mcpUrl} strong onCopied={() => toast('Copied')} />
+        ) : (
+          <Subtle>
+            {settings.isLoading ? 'Loading…' : 'Not available until agents are enabled.'}
+          </Subtle>
+        )}
       </div>
     </Field>
   )
 
+  const created = create.data
   return (
     <SheetShell
       sheetKey='connectagent'
       title='Connect an agent'
       footer={
-        key ? (
+        created ? (
           <>
             <Spacer />
             <Button variant='pri' onClick={closeLayer}>
@@ -178,33 +204,34 @@ export function ConnectAgentSheet() {
             </Button>
           </>
         ) : (
-          <SubmitFooter label='Create key' onSubmit={submit} />
+          <SubmitFooter
+            label={create.isPending ? 'Creating…' : 'Create key'}
+            onSubmit={submit}
+            disabled={create.isPending}
+          />
         )
       }
     >
       {endpoint}
-      {key ? (
+      {created ? (
         <>
           <Callout tone='ok' icon='okc' className='mb-6'>
-            <b className='font-medium'>{values.name}</b> can connect. Copy the key now: it is shown
-            once.
+            <b className='font-medium'>{values.name}</b> can connect. Copy the secret now: it is
+            shown once.
           </Callout>
-          <Field label='Agent key'>
+          <Field label='Client ID'>
             <div>
-              <CopyButton value={key} strong onCopied={() => toast('Copied')} />
+              <CopyButton value={created.clientId} strong onCopied={() => toast('Copied')} />
             </div>
           </Field>
-          <Field label='Client configuration'>
+          <Field label='Client secret'>
+            <div>
+              <CopyButton value={created.secret} strong onCopied={() => toast('Copied')} />
+            </div>
+          </Field>
+          <Field label='Request a token'>
             <CodeBlock>
-              {JSON.stringify(
-                {
-                  mcpServers: {
-                    autharie: { url: MCP_ENDPOINT, headers: { Authorization: `Bearer ${key}` } },
-                  },
-                },
-                null,
-                2
-              )}
+              {`curl ${created.tokenUrl} \\\n  -d grant_type=client_credentials \\\n  -d client_id=${created.clientId} \\\n  -d client_secret=$CLIENT_SECRET`}
             </CodeBlock>
           </Field>
           <Callout

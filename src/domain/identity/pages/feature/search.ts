@@ -6,7 +6,7 @@ import { METRICS, SIM_AGENTS, SIM_TOOLS } from '../../data/constants'
 
 export type Raw = Record<string, unknown>
 
-const SHEET_KEY = /^[a-z]+(:[0-9a-f-]{36})?$/
+const SHEET_KEY = /^[a-z]+(:[A-Za-z0-9._~:-]{1,200})?$/
 
 export const DEFAULT_PAGE_SIZE = 10
 

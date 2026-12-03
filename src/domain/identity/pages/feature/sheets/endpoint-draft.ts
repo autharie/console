@@ -1,5 +1,3 @@
-import type { EndpointDraft } from '@/api/mock/identity.db'
-
 import { isHttpsUrl } from '../../../lib/text'
 import {
   headerError,
@@ -9,7 +7,7 @@ import {
   type HeaderDraft,
   type RetryDraft,
 } from '../../../lib/webhooks'
-import type { Endpoint } from '../../../types'
+import type { Endpoint, EndpointDraft } from '../../../types'
 import { checkRules, useFields, type Errors } from '../form-state'
 
 export type EndpointFormValues = {

@@ -1,4 +1,9 @@
+import { useEffect } from 'react'
 import { useParams } from '@tanstack/react-router'
+
+import { toast } from '@/components/mockup/layer'
+
+import { messageOf } from '../../lib/errors'
 
 import { DEFAULT_PAGE_SIZE, type PageSearch } from './search'
 
@@ -31,4 +36,10 @@ export function paging<T>(
     onPageSize: (size: number) =>
       update({ pageSize: size === defaultSize ? undefined : size, page: undefined }),
   }
+}
+
+export function useToastOnError(error: Error | null) {
+  useEffect(() => {
+    if (error) toast(messageOf(error))
+  }, [error])
 }

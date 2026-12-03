@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 import type { Delivery, Endpoint } from '../../types'
-import { deliveryLabel, endpointName, relativeTime, type Health } from '../../lib/webhooks'
+import { clockOf, deliveryLabel, endpointName, relativeTime, type Health } from '../../lib/webhooks'
 import { Muted, Subtle } from './form'
 import { EndpointCell } from './webhooks-head'
 
@@ -104,7 +104,11 @@ export function EndpointsPage({
                 align: 'right',
                 hideOnMobile: true,
                 cell: (r) =>
-                  r.last ? <Muted>{relativeTime(r.last.at)}</Muted> : <Subtle>Never</Subtle>,
+                  r.last ? (
+                    <Muted>{relativeTime(r.last.at, clockOf(r.last))}</Muted>
+                  ) : (
+                    <Subtle>Never</Subtle>
+                  ),
               },
               {
                 key: 'actions',

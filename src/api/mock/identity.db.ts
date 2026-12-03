@@ -1,5 +1,5 @@
 import { USERS } from '@/domain/shared/data/users'
-import type { Application, Endpoint, Policy, Realm, User } from '@/domain/shared/types'
+import type { Application, Endpoint, Realm, User } from '@/domain/shared/types'
 import { APPLICATION_KINDS } from '@/domain/identity/data/constants'
 import {
   DEFAULT_ROLE_NAMES,
@@ -11,6 +11,7 @@ import { slug } from '@/domain/identity/lib/text'
 import type {
   ApplicationKind,
   Delivery,
+  EndpointOverlay,
   IdentityOrg,
   IdentityRole,
   ReplaySummary,
@@ -26,31 +27,28 @@ const db = {
   roles: structuredClone(IDENTITY_ROLES),
   defaultRoles: [...DEFAULT_ROLE_NAMES],
   deliveries: buildDeliveries(USERS.length),
+  createdApplications: [] as Application[],
+  overlays: {} as Record<string, EndpointOverlay>,
   tick: 0,
 }
 
 export const peek = {
-  users: shared.peek.users,
   user: shared.peek.user,
-  applications: shared.peek.applications,
-  application: shared.peek.application,
-  orgs: () => db.orgs,
   org: (id: string) => db.orgs.find((o) => o.id === id),
-  roles: () => db.roles,
   role: (id: string) => db.roles.find((r) => r.id === id),
-  defaultRoles: () => db.defaultRoles,
-  policies: shared.peek.policies,
-  policy: shared.peek.policy,
-  endpoints: shared.peek.webhooks,
-  endpoint: shared.peek.webhook,
-  deliveries: () => db.deliveries,
-  delivery: (id: string) => db.deliveries.find((d) => d.id === id),
 }
 
 export const listOrgs = () => respond(db.orgs)
 export const listRoles = () => respond(db.roles)
 export const listDefaultRoles = () => respond(db.defaultRoles)
-export const listDeliveries = () => respond(db.deliveries)
+export const listMockDeliveries = () => respond(db.deliveries)
+export const listCreatedApplications = () => respond(db.createdApplications)
+export const listEndpointOverlays = () => respond(db.overlays)
+
+export const setEndpointOverlay = (id: string, patch: EndpointOverlay) => {
+  db.overlays[id] = { ...db.overlays[id], ...patch }
+  return respond(db.overlays[id])
+}
 
 export type NewApplication = { name: string; kind: ApplicationKind; uri: string }
 
@@ -67,7 +65,9 @@ export function createApplication(input: NewApplication) {
     usageUnit: machine ? 'tokens' : 'sign-ins',
     redirectUris: machine ? [] : [input.uri.trim()],
   }
-  return shared.addApplication(application)
+  db.createdApplications.push(application)
+  void shared.addApplication(application)
+  return respond(application)
 }
 
 export type NewUser = { email: string; first: string; last: string; invite: boolean }
@@ -168,31 +168,10 @@ export function removeDefaultRole(name: string) {
   return respond(name)
 }
 
-export function createPolicy(policy: Omit<Policy, 'id' | 'note'>) {
-  return shared.addPolicy({ ...policy, id: crypto.randomUUID(), note: 'No calls yet' })
-}
-
-export const removePolicy = shared.removePolicy
-
-export type EndpointDraft = Omit<Endpoint, 'id' | 'broken'>
-
-export function createEndpoint(draft: EndpointDraft) {
-  return shared.addWebhook({ ...draft, id: crypto.randomUUID(), broken: false })
-}
-
-export function updateEndpoint(id: string, draft: EndpointDraft) {
-  const endpoint = shared.peek.webhook(id)
-  const broken = Boolean(endpoint?.broken) && endpoint?.url === draft.url
-  return shared.updateWebhook(id, { ...draft, broken })
-}
-
-export function setEndpointEnabled(id: string, enabled: boolean) {
-  return shared.updateWebhook(id, { enabled })
-}
-
-export function removeEndpoint(id: string) {
+export function dropEndpointRecords(id: string) {
   db.deliveries = db.deliveries.filter((d) => d.endpointId !== id)
-  return shared.removeWebhook(id)
+  delete db.overlays[id]
+  return respond(id)
 }
 
 function appendDelivery(endpoint: Endpoint, event: string, from?: Delivery): Delivery {
@@ -214,15 +193,14 @@ function appendDelivery(endpoint: Endpoint, event: string, from?: Delivery): Del
   return delivery
 }
 
-export function sendTestEvent(endpointId: string) {
-  const endpoint = shared.peek.webhook(endpointId)
-  if (!endpoint || !endpoint.enabled) return respond(null)
+export function sendTestEvent(endpoint: Endpoint) {
+  if (!endpoint.enabled) return respond(null)
   return respond(appendDelivery(endpoint, endpoint.events[0]))
 }
 
-function replayOne(delivery: Delivery): Delivery | null {
-  const endpoint = shared.peek.webhook(delivery.endpointId)
-  if (!endpoint) return null
+export const isMockDelivery = (id: string) => db.deliveries.some((d) => d.id === id)
+
+function replayOne(delivery: Delivery, endpoint: Endpoint): Delivery {
   const created = appendDelivery(endpoint, delivery.event, delivery)
   created.replayOf = delivery.id
   delivery.replays += 1
@@ -230,26 +208,29 @@ function replayOne(delivery: Delivery): Delivery | null {
   return created
 }
 
-export function replayDelivery(id: string): Promise<Delivery | 'disabled' | null> {
+export function replayMockDelivery(
+  id: string,
+  endpoint: Endpoint
+): Promise<Delivery | 'disabled' | null> {
   const delivery = db.deliveries.find((d) => d.id === id)
-  const endpoint = delivery && shared.peek.webhook(delivery.endpointId)
-  if (!delivery || !endpoint) return respond(null)
+  if (!delivery) return respond(null)
   if (!endpoint.enabled) return respond('disabled')
-  return respond(replayOne(delivery))
+  return respond(replayOne(delivery, endpoint))
 }
 
-export function replayDeliveries(ids: readonly string[]) {
+export function replayMockDeliveries(
+  items: ReadonlyArray<{ id: string; endpoint: Endpoint }>
+): Promise<ReplaySummary> {
   const summary: ReplaySummary = { ok: 0, er: 0, skip: 0 }
-  ids.forEach((id) => {
+  items.forEach(({ id, endpoint }) => {
     const delivery = db.deliveries.find((d) => d.id === id)
-    const endpoint = delivery && shared.peek.webhook(delivery.endpointId)
-    if (!delivery || !endpoint) return
+    if (!delivery) return
     if (!endpoint.enabled) {
       summary.skip += 1
       return
     }
-    const created = replayOne(delivery)
-    if (created?.status === 'ok') summary.ok += 1
+    const created = replayOne(delivery, endpoint)
+    if (created.status === 'ok') summary.ok += 1
     else summary.er += 1
   })
   return respond(summary)

@@ -1,21 +1,51 @@
-import { useBindIdentityClient, useIdentityApplications } from '@/api/identity.api'
+import { useIdentityApplications, useSlowWait } from '@/api/identity.api'
 
+import { pagedTotal } from '../../adapters/application'
 import { ApplicationsPage } from '../ui/applications-page'
-import { paging } from './hooks'
-import { parseApplications } from './search'
+import { DEFAULT_PAGE_SIZE, parseApplications } from './search'
+import { QueryGate } from './query-state'
 import { useSearchState, useSheetFromUrl } from './url'
 
+const SLOW_AFTER_MS = 20_000
+
 export function ApplicationsFeature() {
-  useBindIdentityClient()
   const [search, update] = useSearchState(parseApplications)
   useSheetFromUrl(search.sheet)
-  const applications = useIdentityApplications().data ?? []
-  const page = paging(applications, search, update)
+  const pageSize = search.pageSize ?? DEFAULT_PAGE_SIZE
+  const page = search.page ?? 1
+  const query = useIdentityApplications(page, pageSize)
+  const slow = useSlowWait(query.isLoading, SLOW_AFTER_MS)
+  const data = query.data
+
   return (
-    <ApplicationsPage
-      {...page}
-      onOpen={(a) => update({ sheet: `app:${a.id}` })}
-      onNew={() => update({ sheet: 'newapp' })}
-    />
+    <QueryGate
+      title='Applications'
+      isLoading={query.isLoading || !data}
+      error={query.error}
+      retry={() => void query.refetch()}
+      hint={
+        slow
+          ? 'The data plane is slow to answer. Still waiting…'
+          : 'Asking the data plane for the applications…'
+      }
+    >
+      {data ? (
+        <ApplicationsPage
+          rows={[...data.rows, ...(data.hasMore ? [] : data.created)]}
+          total={
+            pagedTotal(page, pageSize, data.rows.length, data.hasMore) +
+            (data.hasMore ? 0 : data.created.length)
+          }
+          page={page}
+          pageSize={pageSize}
+          onPage={(next) => update({ page: next === 1 ? undefined : next })}
+          onPageSize={(size) =>
+            update({ pageSize: size === DEFAULT_PAGE_SIZE ? undefined : size, page: undefined })
+          }
+          onOpen={(a) => update({ sheet: `app:${a.id}` })}
+          onNew={() => update({ sheet: 'newapp' })}
+        />
+      ) : null}
+    </QueryGate>
   )
 }

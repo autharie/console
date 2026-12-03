@@ -3,6 +3,7 @@ import { NOW, fD, fH } from '@/lib/seeded'
 
 import { RETENTION_DAYS } from '../data/webhooks'
 import type {
+  ApiEndpoint,
   Delivery,
   DeliveryRange,
   Endpoint,
@@ -59,8 +60,11 @@ export const deliveryMinute = (at: number) => `${fD(new Date(at))}, ${fH(new Dat
 
 export const deliveryDate = (at: number) => `${fD(new Date(at))}, ${deliveryTime(at)}`
 
-export function relativeTime(at: number): string {
-  const m = Math.round((NOW.getTime() - at) / 6e4)
+export const clockOf = (delivery?: Pick<Delivery, 'api'>) =>
+  delivery?.api ? Date.now() : NOW.getTime()
+
+export function relativeTime(at: number, now: number = NOW.getTime()): string {
+  const m = Math.round((now - at) / 6e4)
   if (m < 1) return 'just now'
   if (m < 60) return `${m} min ago`
   if (m < 1440) return `${Math.round(m / 60)} h ago`
@@ -68,11 +72,16 @@ export function relativeTime(at: number): string {
 }
 
 export const formatDuration = (ms: number) =>
-  ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms} ms`
+  ms <= 0 ? '—' : ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms} ms`
 
 export type Health = { tone: 'ok' | 'er' | 'wa' | 'neutral'; label: string }
 
-export function endpointHealth(endpoint: Endpoint, deliveries: readonly Delivery[]): Health {
+export function endpointHealth(
+  endpoint: Endpoint & Pick<ApiEndpoint, 'phase'>,
+  deliveries: readonly Delivery[]
+): Health {
+  if (endpoint.phase === 'Pending') return { tone: 'wa', label: 'Applying' }
+  if (endpoint.phase === 'Failed') return { tone: 'er', label: 'Failed' }
   if (!endpoint.enabled) return { tone: 'neutral', label: 'Disabled' }
   const recent = deliveries.filter((d) => d.endpointId === endpoint.id).slice(0, 10)
   if (!recent.length) return { tone: 'neutral', label: 'No deliveries yet' }
@@ -82,9 +91,8 @@ export function endpointHealth(endpoint: Endpoint, deliveries: readonly Delivery
 }
 
 export function successRate(endpoint: Endpoint, deliveries: readonly Delivery[]): number | null {
-  const cut = NOW.getTime() - DAY
   const rows = deliveries.filter(
-    (d) => d.endpointId === endpoint.id && d.at >= cut && d.status !== 'wa'
+    (d) => d.endpointId === endpoint.id && d.at >= clockOf(d) - DAY && d.status !== 'wa'
   )
   if (!rows.length) return null
   return Math.round((rows.filter((d) => d.status === 'ok').length / rows.length) * 100)
@@ -94,7 +102,7 @@ export const lastDelivery = (endpointId: string, deliveries: readonly Delivery[]
   deliveries.find((d) => d.endpointId === endpointId)
 
 export const withinRetention = (deliveries: readonly Delivery[]) =>
-  deliveries.filter((d) => d.at >= NOW.getTime() - RETENTION_DAYS * DAY)
+  deliveries.filter((d) => d.at >= clockOf(d) - RETENTION_DAYS * DAY)
 
 export const replayTargets = (deliveries: readonly Delivery[]) =>
   deliveries.filter(
@@ -250,3 +258,6 @@ export const retryToDraft = (retry: RetryPolicy | null): RetryDraft => {
 
 export const secretTail = (endpointId: string) =>
   Object.entries(ID.hook).find(([, id]) => id === endpointId)?.[0] ?? endpointId.slice(-4)
+
+export const summarizeRetryRequests = (ok: number, refused: number) =>
+  `${ok} ${ok === 1 ? 'retry' : 'retries'} requested${refused ? `, ${refused} refused` : ''}`

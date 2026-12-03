@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 
-import { useBindIdentityClient, useRealm } from '@/api/identity.api'
+import { useActiveUsers, useRealm } from '@/api/identity.api'
 import { useIssuer } from '@/api/shared.api'
 import { EmptyState } from '@/components/mockup'
 import { openSheetByKey, toast } from '@/components/mockup/layer'
@@ -25,11 +25,11 @@ import { parseOverview } from './search'
 import { useSearchState, useSheetFromUrl } from './url'
 
 export function OverviewFeature() {
-  useBindIdentityClient()
   const { orgId, deploymentId, realmId } = useRealmIds()
   const [search, update] = useSearchState(parseOverview)
   useSheetFromUrl(search.sheet)
   const realm = useRealm(realmId)
+  const activeUsers = useActiveUsers()
   const issuer = useIssuer().data ?? ''
   const range: OverviewRange = search.range ?? '30d'
   const metric = metricOf(search.metric)
@@ -54,7 +54,7 @@ export function OverviewFeature() {
   return (
     <OverviewPage
       realmName={realm.name}
-      mau={realm.mau}
+      mau={realm.mau || activeUsers.data || 0}
       issuer={issuer}
       tiles={{
         mauSeries: tiles.mau,

@@ -1,0 +1,116 @@
+export type ApplicationSummary = {
+  id: string
+  clientId: string
+  name: string
+  enabled: boolean
+  clientType: string
+  publicClient: boolean
+  serviceAccountEnabled: boolean
+  protocol: string
+  registrationSource: string
+  createdAt: string
+}
+
+export type ApplicationDetail = ApplicationSummary & {
+  directAccessGrantsEnabled: boolean
+  requirePkce: boolean
+  tokenExchangeEnabled: boolean
+  consentRequired: boolean
+  redirectUris: string[]
+  accessTokenLifetime: number | null
+  refreshTokenLifetime: number | null
+  idTokenLifetime: number | null
+  updatedAt: string | null
+}
+
+export type ApplicationPage = { items: ApplicationSummary[]; nextPage: number | null }
+
+export type AdminAccess = { clientId: string; clientSecret: string }
+
+type Record_ = Record<string, unknown>
+
+const MALFORMED = 'The data plane answered with data this console does not understand.'
+
+function record(value: unknown): Record_ {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new Error(MALFORMED)
+  }
+  return value as Record_
+}
+
+function text(source: Record_, key: string): string {
+  const value = source[key]
+  if (typeof value !== 'string') throw new Error(MALFORMED)
+  return value
+}
+
+function flag(source: Record_, key: string): boolean {
+  const value = source[key]
+  if (typeof value !== 'boolean') throw new Error(MALFORMED)
+  return value
+}
+
+function optionalNumber(source: Record_, key: string): number | null {
+  const value = source[key]
+  return typeof value === 'number' ? value : null
+}
+
+function summary(source: Record_): ApplicationSummary {
+  return {
+    id: text(source, 'id'),
+    clientId: text(source, 'client_id'),
+    name: text(source, 'name'),
+    enabled: flag(source, 'enabled'),
+    clientType: text(source, 'client_type'),
+    publicClient: flag(source, 'public_client'),
+    serviceAccountEnabled: flag(source, 'service_account_enabled'),
+    protocol: text(source, 'protocol'),
+    registrationSource: text(source, 'registration_source'),
+    createdAt: text(source, 'created_at'),
+  }
+}
+
+export function parseApplicationPage(value: unknown): ApplicationPage {
+  const source = record(value)
+  const items = source.items
+  if (!Array.isArray(items)) throw new Error(MALFORMED)
+  return { items: items.map((item) => summary(record(item))), nextPage: nextPageOf(source) }
+}
+
+function nextPageOf(source: Record_): number | null {
+  const next = source.next_page
+  return typeof next === 'number' && Number.isInteger(next) && next >= 1 ? next : null
+}
+
+export function parseApplicationDetail(value: unknown): ApplicationDetail {
+  const source = record(value)
+  const uris = source.redirect_uris
+  if (!Array.isArray(uris) || uris.some((uri) => typeof uri !== 'string')) {
+    throw new Error(MALFORMED)
+  }
+  return {
+    ...summary(source),
+    directAccessGrantsEnabled: flag(source, 'direct_access_grants_enabled'),
+    requirePkce: flag(source, 'require_pkce'),
+    tokenExchangeEnabled: flag(source, 'token_exchange_enabled'),
+    consentRequired: flag(source, 'consent_required'),
+    redirectUris: uris as string[],
+    accessTokenLifetime: optionalNumber(source, 'access_token_lifetime'),
+    refreshTokenLifetime: optionalNumber(source, 'refresh_token_lifetime'),
+    idTokenLifetime: optionalNumber(source, 'id_token_lifetime'),
+    updatedAt: typeof source.updated_at === 'string' ? source.updated_at : null,
+  }
+}
+
+export function parseAdminAccess(value: unknown): AdminAccess {
+  const source = record(value)
+  return { clientId: text(source, 'client_id'), clientSecret: text(source, 'client_secret') }
+}
+
+export function parseJson(raw: string): unknown {
+  try {
+    return JSON.parse(raw)
+  } catch {
+    throw new Error(MALFORMED)
+  }
+}

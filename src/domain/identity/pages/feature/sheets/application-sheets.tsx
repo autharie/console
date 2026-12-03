@@ -1,15 +1,22 @@
 import { useState } from 'react'
 
-import { createApplication, useIdentityApplications } from '@/api/identity.api'
+import { createApplication, useApplicationDetail, useCreatedApplication } from '@/api/identity.api'
 import { Callout, CopyButton, Field, Tag } from '@/components/mockup'
-import { closeLayer, confirmByKey, openSheetByKey, toast } from '@/components/mockup/layer'
+import {
+  closeLayer,
+  confirmDialog,
+  infoDialog,
+  openSheetByKey,
+  toast,
+} from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
 import { useIssuer } from '@/api/shared.api'
 
 import { APPLICATION_KIND_OPTIONS } from '../../../data/constants'
-import { isRedirectUri } from '../../../lib/text'
+import { isRedirectUri, randomToken } from '../../../lib/text'
 import type { ApplicationKind } from '../../../types'
-import { CodeBlock, OptionCards, Spacer, TextField } from '../../ui/form'
+import { CodeBlock, OptionCards, Spacer, Subtle, TextField } from '../../ui/form'
+import { ErrorNotice, SkeletonRows } from '../query-state'
 import { checkRules, reportErrors, useFields } from '../form-state'
 import { SheetShell, SubmitFooter } from '../sheet-kit'
 import { useOnPage, useSearchState } from '../url'
@@ -91,6 +98,15 @@ export function NewApplicationSheet() {
   )
 }
 
+function CloseOnly() {
+  return (
+    <>
+      <Spacer />
+      <Button onClick={closeLayer}>Close</Button>
+    </>
+  )
+}
+
 type Segment = string | { k: string } | { s: string }
 
 const quickstart = (
@@ -135,14 +151,44 @@ const CODE_TABS = [
 ] as const
 
 export function ApplicationSheet({ id }: { id: string }) {
-  const applications = useIdentityApplications().data
+  const { application: created, ready } = useCreatedApplication(id)
+  const detail = useApplicationDetail(ready && !created ? id : '')
   const issuer = useIssuer().data ?? ''
   const [search, update] = useSearchState(parseApplications)
-  const application = applications?.find((a) => a.id === id)
+  const application = created ?? detail.data?.application
   const onApplications = useOnPage('applications')
   const [localTab, setLocalTab] = useState(search.code ?? 'js')
   const tab = onApplications ? (search.code ?? 'js') : localTab
-  if (!application) return null
+  if (!application) {
+    return (
+      <SheetShell sheetKey={`app:${id}`} title='Application' footer={<CloseOnly />}>
+        {detail.error ? (
+          <ErrorNotice error={detail.error} retry={() => void detail.refetch()} />
+        ) : (
+          <>
+            <SkeletonRows />
+            <Subtle>Asking the data plane for this application…</Subtle>
+          </>
+        )}
+      </SheetShell>
+    )
+  }
+  const rotate = () => {
+    if (!created) {
+      toast('Rotating the secret is not available for this application yet.')
+      return
+    }
+    confirmDialog({
+      title: 'Rotate the client secret?',
+      body: `A new secret is created for ${application.name}. The old one keeps working for 24 hours, so you have time to deploy the new one.`,
+      confirmLabel: 'Rotate secret',
+      onConfirm: () =>
+        infoDialog(
+          'New client secret',
+          <SecretNotice name={application.name} secret={`cs_${randomToken(32)}`} />
+        ),
+    })
+  }
   const code = quickstart(issuer, application.clientId)[tab]
   return (
     <SheetShell
@@ -154,7 +200,7 @@ export function ApplicationSheet({ id }: { id: string }) {
       }
       footer={
         <>
-          <Button variant='ghost' onClick={() => confirmByKey(`rotate:${id}`)}>
+          <Button variant='ghost' onClick={rotate}>
             Rotate secret…
           </Button>
           <Spacer />
