@@ -12,19 +12,25 @@ export class ApiError extends Error {
 
 type ErrorBody = { code?: unknown; message?: unknown }
 
+const MAX_MESSAGE = 300
+
+function parseBody(text: string): ErrorBody {
+  try {
+    const value: unknown = JSON.parse(text)
+    return typeof value === 'object' && value !== null ? (value as ErrorBody) : {}
+  } catch {
+    return {}
+  }
+}
+
 export async function parseApiError(response: Response): Promise<ApiError> {
   const text = await response.text().catch(() => '')
-  let body: ErrorBody = {}
-  try {
-    body = JSON.parse(text) as ErrorBody
-  } catch {
-    body = {}
-  }
-  const code = typeof body.code === 'string' ? body.code : `E_HTTP_${response.status}`
+  const body = parseBody(text)
+  const code = typeof body.code === 'string' ? body.code.slice(0, 100) : `E_HTTP_${response.status}`
   const message =
     typeof body.message === 'string' && body.message
-      ? body.message
-      : text || response.statusText || `Request failed with status ${response.status}`
+      ? body.message.slice(0, MAX_MESSAGE)
+      : `Request failed (${response.status})`
   return new ApiError(response.status, code, message)
 }
 

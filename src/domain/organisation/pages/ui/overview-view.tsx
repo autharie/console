@@ -8,12 +8,13 @@ import { Box } from '@/components/mockup'
 import type { MenuEntry } from '@/components/mockup/layer'
 import type { Deployment, Member } from '@/domain/shared/types'
 
-import type { AttentionItem } from '../../types'
+import type { AttentionItem, AvailabilitySummary, BillingSummary } from '../../types'
 import { AttentionBox } from './attention-box'
 import { DeploymentsTable } from './deployments-table'
 import { OrgGlance } from './glance-tiles'
 import {
   ActivityBox,
+  type ActivityItem,
   ForecastBox,
   OnboardingBox,
   type OnboardingTargets,
@@ -27,6 +28,12 @@ export type OverviewViewProps = {
   pendingEmails: ReadonlyArray<string>
   attention: ReadonlyArray<AttentionItem>
   targets: OnboardingTargets
+  maxUsers: number
+  latestVersion: string | null
+  availability: AvailabilitySummary | null
+  bill: BillingSummary | null
+  activity: ReadonlyArray<ActivityItem> | null
+  canCreate?: boolean
   onOpenDeployment: (deployment: Deployment) => void
   onRetry: (deployment: Deployment) => void
   onUpgrade: (deploymentId: string) => void
@@ -34,7 +41,21 @@ export type OverviewViewProps = {
   menuFor: (deployment: Deployment) => ReadonlyArray<MenuEntry>
 }
 
-export function NewDeploymentButton({ orgId }: { orgId: string }): ReactNode {
+export function NewDeploymentButton({
+  orgId,
+  disabled,
+}: {
+  orgId: string
+  disabled?: boolean
+}): ReactNode {
+  if (disabled) {
+    return (
+      <Button variant='pri' disabled>
+        <Icon name='plus' />
+        New deployment
+      </Button>
+    )
+  }
   return (
     <Button variant='pri' asChild>
       <NavLink dest={orgPath(orgId, 'deployments/new')}>
@@ -52,13 +73,16 @@ export function OverviewView(props: OverviewViewProps) {
       <PageHeader
         title='Overview'
         description={`${props.orgName} · ${deployments.length ? `${deployments.length} deployments` : 'No deployment yet'}`}
-        actions={<NewDeploymentButton orgId={orgId} />}
+        actions={<NewDeploymentButton orgId={orgId} disabled={props.canCreate === false} />}
       />
       <OrgGlance
         deployments={deployments}
         members={props.members}
         pendingEmails={props.pendingEmails}
         orgId={orgId}
+        maxUsers={props.maxUsers}
+        availability={props.availability}
+        bill={props.bill}
       />
       <div className='mt-6'>
         <AttentionBox
@@ -88,17 +112,23 @@ export function OverviewView(props: OverviewViewProps) {
             <DeploymentsTable
               compact
               deployments={deployments}
+              latestVersion={props.latestVersion}
               onOpen={props.onOpenDeployment}
               menuFor={props.menuFor}
               onRetry={props.onRetry}
               onContactSupport={props.onContactSupport}
             />
           </Box>
-          <OnboardingBox orgId={orgId} seatsUsed={props.members.length} targets={props.targets} />
+          <OnboardingBox
+            orgId={orgId}
+            seatsUsed={props.members.length}
+            maxUsers={props.maxUsers}
+            targets={props.targets}
+          />
         </div>
         <div className='grid content-start gap-6'>
           <ForecastBox deployments={deployments} />
-          <ActivityBox orgId={orgId} />
+          <ActivityBox orgId={orgId} items={props.activity} />
         </div>
       </div>
     </>

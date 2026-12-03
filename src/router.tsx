@@ -6,6 +6,7 @@ import { RootLayout } from '@/components/shell/root-layout'
 import { SignInPage } from '@/components/shell/sign-in-page'
 import { ensureOrganisations } from '@/api/shared.api'
 import { authReady, handleCallback, isSignedIn, safeReturnTo } from '@/lib/auth'
+import { signInErrorHref } from '@/lib/auth/sign-in-error'
 import { bindNavigator, targetHref } from '@/lib/nav'
 import { brandingRoutes } from '@/routes/branding'
 import { identityRoutes } from '@/routes/identity'
@@ -18,8 +19,6 @@ import { supportRoutes } from '@/routes/support'
 
 const signInHref = (returnTo: string) =>
   returnTo === '/' ? '/signin' : `/signin?redirect=${encodeURIComponent(returnTo)}`
-
-const errorHref = (message: string) => `/signin?error=${encodeURIComponent(message)}`
 
 export const rootRoute = createRootRoute({
   beforeLoad: async ({ location }) => {
@@ -91,9 +90,8 @@ const callbackRoute = createRoute({
     let href: string
     try {
       href = await handleCallback()
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Sign-in failed'
-      throw redirect({ href: errorHref(message) })
+    } catch {
+      throw redirect({ href: signInErrorHref('callback_failed') })
     }
     throw redirect({ href })
   },

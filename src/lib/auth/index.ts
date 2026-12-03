@@ -2,7 +2,8 @@ import type { User } from 'oidc-client-ts'
 
 import { getSession, type SessionUser } from '@/store/session'
 
-import { CALLBACK_PATH, userManager } from './user-manager'
+import { parseReturnTo } from './return-to'
+import { userManager } from './user-manager'
 
 const SIGN_IN_PATH = '/signin'
 
@@ -48,10 +49,23 @@ export const authReady: Promise<void> = restore()
 
 export const isSignedIn = (): boolean => getSession().signedIn
 
-export function safeReturnTo(value: string | null | undefined): string | null {
-  if (!value || !value.startsWith('/') || value.startsWith('//')) return null
-  if (value.startsWith(SIGN_IN_PATH) || value.startsWith(CALLBACK_PATH)) return null
-  return value
+export const safeReturnTo = (value: string | null | undefined): string | null =>
+  parseReturnTo(value, window.location.origin)
+
+let renewing: Promise<boolean> | null = null
+
+export function renewSession(): Promise<boolean> {
+  renewing ??= userManager
+    .signinSilent()
+    .then((user) => {
+      publish(user)
+      return Boolean(user)
+    })
+    .catch(() => false)
+    .finally(() => {
+      renewing = null
+    })
+  return renewing
 }
 
 export async function signIn(returnTo: string | null) {

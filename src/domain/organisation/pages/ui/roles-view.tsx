@@ -16,6 +16,7 @@ import type { CustomRole, PermissionRow } from '../../types'
 type RolesViewProps = {
   roles: ReadonlyArray<CustomRole>
   total: number
+  canManage?: boolean
   page: number
   pageSize: number
   onNewRole: () => void
@@ -44,7 +45,7 @@ export function RolesView(props: RolesViewProps) {
         title='Roles'
         description='What each role allows. Built-in roles cannot be changed; create a custom role for anything else.'
         actions={
-          <Button variant='pri' onClick={props.onNewRole}>
+          <Button variant='pri' disabled={props.canManage === false} onClick={props.onNewRole}>
             <Icon name='plus' />
             New role
           </Button>
@@ -81,7 +82,7 @@ export function RolesView(props: RolesViewProps) {
                   </span>
                 ),
               },
-              { key: 'members', header: 'Members', align: 'right', cell: () => '0' },
+              { key: 'members', header: 'Members', align: 'right', cell: (r) => String(r.members) },
               {
                 key: 'actions',
                 header: '',
@@ -110,7 +111,7 @@ export function RolesView(props: RolesViewProps) {
         ) : (
           <EmptyState>
             No custom role yet.{' '}
-            <Button size='sm' onClick={props.onNewRole}>
+            <Button size='sm' disabled={props.canManage === false} onClick={props.onNewRole}>
               <Icon name='plus' />
               New role
             </Button>

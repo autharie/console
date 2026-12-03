@@ -654,6 +654,7 @@ export type MenuEntry =
       pick?: string
       onSelect?: () => void
       danger?: boolean
+      disabled?: boolean
     }
 
 export function Menu({
@@ -686,6 +687,7 @@ export function Menu({
             <DropdownMenuItem
               key={i}
               variant={entry.danger ? 'destructive' : 'default'}
+              disabled={entry.disabled}
               onSelect={() => {
                 entry.onSelect?.()
                 if (entry.pick) runPick(entry.pick)

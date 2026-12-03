@@ -23,6 +23,8 @@ export const PROVIDERS: Provider[] = [
 
 export const CLOUD_FIELDS: Record<ProviderKey, CloudField[]> = {
   SCW: [
+    { key: 'label', label: 'Label', placeholder: 'acme-identity' },
+    { key: 'oid', label: 'Organization ID', placeholder: '3f2b9c1e-…' },
     { key: 'pid', label: 'Project ID', placeholder: '7d1c4e2a-…' },
     { key: 'ak', label: 'Access key', placeholder: 'SCW…' },
     { key: 'sk', label: 'Secret key', secret: true },

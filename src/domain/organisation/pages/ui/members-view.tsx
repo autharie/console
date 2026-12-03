@@ -9,11 +9,10 @@ import {
 } from '@/components/mockup'
 import { Menu, type MenuEntry } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
+import type { Choice } from '../../lib/choices'
 import type { Member } from '@/domain/shared/types'
 
-import { ASSIGNABLE_ROLES } from '../../data/org-fixtures'
 import type { Invitation } from '../../types'
-import { toChoices } from '../../lib/choices'
 import { SelectInput } from './form-parts'
 import { ListRow, ListRows, RowText } from './list-row'
 
@@ -23,6 +22,9 @@ type MembersViewProps = {
   page: number
   pageSize: number
   invitations: ReadonlyArray<Invitation>
+  roleChoices: ReadonlyArray<Choice>
+  canInvite?: boolean
+  canManageMembers?: boolean
   onInvite: () => void
   onRoleChange: (member: Member, role: string) => void
   menuFor: (member: Member) => ReadonlyArray<MenuEntry>
@@ -31,6 +33,11 @@ type MembersViewProps = {
   onPageChange: (page: number) => void
 }
 
+const choicesFor = (member: Member, choices: ReadonlyArray<Choice>) =>
+  choices.some((c) => c.value === member.role)
+    ? choices
+    : [...choices, { value: member.role, label: member.role }]
+
 export function MembersView(props: MembersViewProps) {
   return (
     <>
@@ -38,7 +45,7 @@ export function MembersView(props: MembersViewProps) {
         title='Members'
         description='People who can sign in to this organisation and what each role lets them do.'
         actions={
-          <Button variant='pri' onClick={props.onInvite}>
+          <Button variant='pri' disabled={props.canInvite === false} onClick={props.onInvite}>
             <Icon name='plus' />
             Invite member
           </Button>
@@ -67,8 +74,8 @@ export function MembersView(props: MembersViewProps) {
                   <SelectInput
                     label={`Role of ${m.name}`}
                     value={m.role}
-                    choices={toChoices(ASSIGNABLE_ROLES)}
-                    disabled={m.role === 'Owner'}
+                    choices={choicesFor(m, props.roleChoices)}
+                    disabled={m.role === 'Owner' || props.canManageMembers === false}
                     onValueChange={(role) => props.onRoleChange(m, role)}
                   />
                 </div>
@@ -117,7 +124,12 @@ export function MembersView(props: MembersViewProps) {
                 <Button size='sm' variant='ghost' onClick={() => props.onResend(v)}>
                   Resend
                 </Button>
-                <Button size='sm' variant='ghost' onClick={() => props.onRevoke(v)}>
+                <Button
+                  size='sm'
+                  variant='ghost'
+                  disabled={props.canInvite === false}
+                  onClick={() => props.onRevoke(v)}
+                >
                   Revoke
                 </Button>
               </ListRow>

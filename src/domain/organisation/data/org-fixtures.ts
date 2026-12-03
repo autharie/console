@@ -1,14 +1,4 @@
-import type { ApiToken, Billing, Credential, Invitation, Invoice, PermissionRow } from '../types'
-
-export const INVITATIONS: Invitation[] = [
-  {
-    id: 'c4b2d6e1-2a3f-4b7c-9d81-0e1f2a3b4c01',
-    email: 'tom.durand@acme-sante.fr',
-    role: 'Developer',
-    sent: 'Nov 29',
-    expires: 'Dec 6',
-  },
-]
+import type { ApiToken, PermissionRow } from '../types'
 
 export const API_TOKENS: ApiToken[] = [
   {
@@ -34,31 +24,7 @@ export const API_TOKENS: ApiToken[] = [
   },
 ]
 
-export const CREDENTIALS: Credential[] = [
-  {
-    id: 'e6d4f8a3-4c5b-4d9e-9fa3-2a3b4c5d6e01',
-    name: 'acme-identity',
-    provider: 'SCW',
-    region: 'fr-par',
-    lastChecked: '5 min ago',
-  },
-]
-
-export const BILLING: Billing = {
-  plan: 'Business pilot',
-  card: 'Visa •••• 4242',
-  cardExpiry: '08 / 2028',
-}
-
-export const INVOICES: Invoice[] = [
-  { period: 'November 2026', number: 'AUT-2026-1104', amount: '€0.00' },
-  { period: 'October 2026', number: 'AUT-2026-0987', amount: '€0.00' },
-  { period: 'September 2026', number: 'AUT-2026-0871', amount: '€0.00' },
-]
-
 export const ROLE_COLUMNS = ['Owner', 'Admin', 'Developer', 'Billing', 'Viewer'] as const
-
-export const ASSIGNABLE_ROLES = ['Owner', 'Admin', 'Developer', 'Billing', 'Viewer'] as const
 
 export const PERMISSION_MATRIX: PermissionRow[] = [
   { label: 'View deployments', grants: [true, true, true, true, true] },
@@ -134,5 +100,3 @@ export const TOKEN_EXPIRY_LABELS = [
   { value: '365', label: 'In 1 year', date: 'Dec 2, 2027' },
   { value: 'never', label: 'Never', date: 'Never' },
 ] as const
-
-export const SEATS = 5

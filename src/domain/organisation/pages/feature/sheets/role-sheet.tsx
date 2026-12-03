@@ -8,9 +8,13 @@ import { ORG_PERMISSIONS } from '../../../data/org-fixtures'
 import { FormInput, ToggleRow } from '../../ui/form-parts'
 import { SheetFooter } from '../../ui/sheet-footer'
 import { sheetKey, useClearSheetOnClose } from '@/lib/sheet-param'
+import { toastError } from '../toast-error'
+import { useOrgId } from '../use-org-id'
+import { maskOfLabels } from '../../../adapters/permissions'
 
 export function NewRoleSheet() {
   useClearSheetOnClose(sheetKey('neworole'))
+  const orgId = useOrgId()
   const add = useAddCustomRole()
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
@@ -23,6 +27,7 @@ export function NewRoleSheet() {
     )
 
   const submit = () => {
+    if (add.isPending) return
     const trimmed = name.trim()
     if (!trimmed) {
       setError('Give the role a name')
@@ -31,15 +36,16 @@ export function NewRoleSheet() {
     }
     add.mutate(
       {
+        orgId,
         name: trimmed,
-        description: description.trim(),
-        permissions: ORG_PERMISSIONS.filter((p) => granted.includes(p)),
+        mask: maskOfLabels(ORG_PERMISSIONS.filter((p) => granted.includes(p))),
       },
       {
         onSuccess: () => {
           closeLayer()
           toast(`Role ${trimmed} created`)
         },
+        onError: toastError,
       }
     )
   }
@@ -47,7 +53,7 @@ export function NewRoleSheet() {
   return (
     <SheetFrame
       title='New custom role'
-      footer={<SheetFooter confirmLabel='Create role' onConfirm={submit} />}
+      footer={<SheetFooter confirmLabel='Create role' pending={add.isPending} onConfirm={submit} />}
     >
       <FormInput
         label='Name'
