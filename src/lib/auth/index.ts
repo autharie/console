@@ -1,5 +1,6 @@
 import type { User } from 'oidc-client-ts'
 
+import { appConfig } from '@/lib/config'
 import { getSession, type SessionUser } from '@/store/session'
 
 import { parseReturnTo } from './return-to'
@@ -82,7 +83,7 @@ export async function handleCallback(): Promise<string> {
 async function endProviderSession(idToken: string | undefined) {
   const endpoint = await userManager.metadataService.getEndSessionEndpoint().catch(() => undefined)
   if (!endpoint) return
-  const body = new URLSearchParams({ client_id: import.meta.env.VITE_OIDC_CLIENT_ID })
+  const body = new URLSearchParams({ client_id: appConfig().oidcClientId })
   if (idToken) body.set('id_token_hint', idToken)
   await fetch(endpoint, { method: 'POST', body, credentials: 'include' }).catch(() => undefined)
 }
