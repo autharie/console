@@ -39,13 +39,14 @@ type StepCopy = { label: string; title: string; description: string }
 const STEPS: Record<FunnelStep, StepCopy> = {
   1: {
     label: 'General',
-    title: 'Name and region',
-    description: "Pick a name and where users' data is stored. Both are fixed after creation.",
+    title: 'Name',
+    description: 'Pick a name for the deployment. It is fixed after creation.',
   },
   2: {
     label: 'Plan',
-    title: 'Plan and volume',
-    description: 'You can change plan at any time. Extra users are billed only if they happen.',
+    title: 'Plan and region',
+    description:
+      "Choose a plan and where users' data is stored. The region is fixed after creation; you can change plan at any time.",
   },
   3: {
     label: 'Summary',
@@ -56,7 +57,7 @@ const STEPS: Record<FunnelStep, StepCopy> = {
 
 const STEP_LIST = [STEPS[1], STEPS[2], STEPS[3]].map((s) => ({ title: s.label }))
 
-function GeneralStep({ draft, regions, onName, onRegion }: FunnelViewProps) {
+function GeneralStep({ draft, onName }: FunnelViewProps) {
   return (
     <>
       <Field
@@ -75,29 +76,11 @@ function GeneralStep({ draft, regions, onName, onRegion }: FunnelViewProps) {
           onChange={(e) => onName(e.target.value)}
         />
       </Field>
-      <Field label='Region'>
-        {regions.length ? (
-          <OptionCards
-            options={regions.map((r) => ({
-              value: r.key,
-              title: r.city,
-              hint: `Data stored in ${r.country}`,
-              mono: r.dataPlane,
-            }))}
-            value={draft.region || regions[0].key}
-            onValueChange={onRegion}
-          />
-        ) : (
-          <Callout tone='in' icon='info'>
-            No region is served yet. Autharie places the deployment where there is room.
-          </Callout>
-        )}
-      </Field>
     </>
   )
 }
 
-function PlanStep({ draft, tiers, onTier, onMau }: FunnelViewProps) {
+function PlanStep({ draft, tiers, regions, onTier, onMau, onRegion }: FunnelViewProps) {
   const tier = tiers.find((t) => t.name === draft.tier) ?? tiers[0]
   const estimate = estimateCost(tier, draft.mau)
   return (
@@ -105,6 +88,24 @@ function PlanStep({ draft, tiers, onTier, onMau }: FunnelViewProps) {
       <div className='grid gap-5'>
         <UserScale mau={draft.mau} onChange={onMau} />
         <PlanColumns tiers={tiers} mau={draft.mau} value={draft.tier} onValueChange={onTier} />
+        <Field label='Region'>
+          {regions.length ? (
+            <OptionCards
+              options={regions.map((r) => ({
+                value: r.key,
+                title: r.city,
+                hint: `Data stored in ${r.country}`,
+                mono: r.dataPlane,
+              }))}
+              value={draft.region || regions[0].key}
+              onValueChange={onRegion}
+            />
+          ) : (
+            <Callout tone='in' icon='info'>
+              No region is served yet. Autharie places the deployment where there is room.
+            </Callout>
+          )}
+        </Field>
       </div>
       <aside
         aria-label='Estimated cost'
