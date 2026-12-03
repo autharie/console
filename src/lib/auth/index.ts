@@ -99,3 +99,11 @@ export async function getAccessToken(): Promise<string | null> {
   const user = await userManager.getUser()
   return user && !user.expired ? user.access_token : null
 }
+
+export async function recoverFromCallbackFailure(error: unknown) {
+  const detail = error instanceof Error ? `${error.name}: ${error.message}` : String(error)
+  console.error(`[auth] sign-in callback failed (${detail})`)
+  await userManager.removeUser().catch(() => undefined)
+  await userManager.clearStaleState().catch(() => undefined)
+  publish(null)
+}
