@@ -31,7 +31,9 @@ export function DeploymentHeader({
       title={name}
       description={
         <span className='mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5'>
-          <StatusBadge tone={status}>{statusLabel}</StatusBadge>
+          <StatusBadge tone={status} loading={status === 'in'}>
+            {statusLabel}
+          </StatusBadge>
           <span className='inline-flex items-center'>
             <FerrisKeyMark />
             FerrisKey

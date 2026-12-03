@@ -1,3 +1,4 @@
+import { Loader2Icon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Icon } from './icons'
 import { cn } from '@/lib/utils'
@@ -34,16 +35,19 @@ const BADGE: Record<StatusTone, string> = {
   in: 'border-brand-container bg-brand-soft text-brand',
 }
 
-export function StatusBadge({ tone, children }: { tone: StatusTone; children?: ReactNode }) {
+type StatusBadgeProps = { tone: StatusTone; loading?: boolean; children?: ReactNode }
+
+export function StatusBadge({ tone, loading, children }: StatusBadgeProps) {
   return (
     <span
       className={cn(
         'inline-flex h-6 items-center gap-1.5 rounded-[5px] border px-2 text-13 font-medium',
-        "after:size-[7px] after:rounded-full after:bg-current after:content-['']",
+        !loading && "after:size-[7px] after:rounded-full after:bg-current after:content-['']",
         BADGE[tone]
       )}
     >
       {children}
+      {loading ? <Loader2Icon aria-hidden className='size-3 animate-spin' /> : null}
     </span>
   )
 }
