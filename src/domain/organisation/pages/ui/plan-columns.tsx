@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
 
+import { Icon } from '@/components/mockup/icons'
 import { fmt } from '@/lib/seeded'
 import { cn } from '@/lib/utils'
+import type { Tier } from '@/domain/shared/types'
 
 import { estimateCost } from '../../adapters/funnel'
-import type { Tier } from '@/domain/shared/types'
 
 type PlanColumnsProps = {
   tiers: ReadonlyArray<Tier>
@@ -13,26 +14,14 @@ type PlanColumnsProps = {
   onValueChange: (name: string) => void
 }
 
-const priceOf = (t: Tier, mau: number): ReactNode => {
-  const estimate = estimateCost(t, mau)
-  if (estimate.custom) return 'Contact sales'
-  return (
-    <>
-      <b className='font-medium tabular-nums'>€{fmt(Math.round(estimate.total))} / month</b>
-      {estimate.extraMau ? (
-        <span className='block text-[12px] text-subtle'>
-          €{t.basePrice} + €{fmt(Math.round(estimate.extraCost))} extra users
-        </span>
-      ) : null}
-    </>
-  )
-}
+type Row = { label: string; value: (t: Tier) => ReactNode }
 
-const ROWS: ReadonlyArray<{ label: string; value: (t: Tier, mau: number) => ReactNode }> = [
-  { label: 'Price', value: priceOf },
+const FEATURES: ReadonlyArray<Row> = [
   {
     label: 'Included users',
-    value: (t) => (t.includedMau ? `${fmt(t.includedMau)} MAU` : 'Custom'),
+    value: (t) => (
+      <b className='font-medium'>{t.includedMau ? `${fmt(t.includedMau)} MAU` : 'Custom'}</b>
+    ),
   },
   {
     label: 'Extra users',
@@ -43,16 +32,66 @@ const ROWS: ReadonlyArray<{ label: string; value: (t: Tier, mau: number) => Reac
   { label: 'Backups', value: (t) => t.backups },
 ]
 
-const SPAN = ROWS.length + 1
+const SPAN = FEATURES.length + 2
+
+function Price({ tier, mau }: { tier: Tier; mau: number }) {
+  const estimate = estimateCost(tier, mau)
+  if (estimate.custom) return <span className='text-lg font-medium'>Contact sales</span>
+  return (
+    <>
+      <span className='flex items-baseline gap-1'>
+        <b className='text-[26px]/8 font-medium tabular-nums'>€{fmt(Math.round(estimate.total))}</b>
+        <span className='text-[13px] text-muted-foreground'>/ month</span>
+      </span>
+      <span className='min-h-4 text-[12px] text-subtle'>
+        {estimate.extraMau
+          ? `€${tier.basePrice} + €${fmt(Math.round(estimate.extraCost))} extra users`
+          : 'Within the included users'}
+      </span>
+    </>
+  )
+}
+
+function Indicator({ selected }: { selected: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'grid size-5 place-items-center rounded-full border transition-colors',
+        selected ? 'border-brand bg-brand text-on-brand' : 'border-border-strong bg-background'
+      )}
+    >
+      {selected ? <Icon name='check' className='size-3' /> : null}
+    </span>
+  )
+}
 
 export function PlanColumns({ tiers, mau, value, onValueChange }: PlanColumnsProps) {
   return (
     <div
       role='radiogroup'
       aria-label='Plan'
-      style={{ gridTemplateColumns: `repeat(${tiers.length}, minmax(0, 1fr))` }}
-      className='grid overflow-hidden rounded-md border border-border bg-background max-[640px]:!grid-cols-1'
+      style={{ gridTemplateColumns: `auto repeat(${tiers.length}, minmax(0, 1fr))` }}
+      className='grid overflow-hidden rounded-lg border border-border bg-background max-[720px]:!grid-cols-1'
     >
+      <div
+        aria-hidden
+        style={{ gridRow: `span ${SPAN}` }}
+        className='grid grid-rows-subgrid bg-surface max-[720px]:hidden'
+      >
+        <span />
+        <span className='flex items-center border-t border-border px-4 text-[12px] text-subtle'>
+          Monthly price
+        </span>
+        {FEATURES.map((row) => (
+          <span
+            key={row.label}
+            className='flex items-center border-t border-border px-4 text-[12px] text-subtle'
+          >
+            {row.label}
+          </span>
+        ))}
+      </div>
       {tiers.map((tier) => {
         const selected = tier.name === value
         return (
@@ -64,25 +103,33 @@ export function PlanColumns({ tiers, mau, value, onValueChange }: PlanColumnsPro
             onClick={() => onValueChange(tier.name)}
             style={{ gridRow: `span ${SPAN}` }}
             className={cn(
-              'relative grid cursor-pointer grid-rows-subgrid gap-y-0 border-0 bg-background p-0 text-left transition-colors outline-none',
-              'not-first:border-l not-first:border-border max-[640px]:not-first:border-t max-[640px]:not-first:border-l-0',
+              'relative grid cursor-pointer grid-rows-subgrid border-0 border-l border-border bg-background p-0 text-left transition-colors outline-none',
+              'max-[720px]:border-t max-[720px]:border-l-0',
               'focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-inset',
-              selected ? 'bg-brand-container ring-2 ring-brand ring-inset' : 'hover:bg-surface'
+              selected ? 'bg-brand-soft' : 'hover:bg-surface'
             )}
           >
-            <span className='flex items-center justify-between gap-2 px-3 pt-3 pb-2'>
-              <b className='text-[14px] font-medium'>{tier.name}</b>
+            <span
+              aria-hidden
+              className={cn(
+                'absolute inset-x-0 top-0 h-[3px] transition-colors',
+                selected ? 'bg-brand' : 'bg-transparent'
+              )}
+            />
+            <span className='flex items-center justify-between gap-2 px-4 pt-4 pb-1'>
+              <b className='text-[15px] font-medium'>{tier.name}</b>
+              <Indicator selected={selected} />
             </span>
-            {ROWS.map((row, i) => (
+            <span className='grid content-start gap-0.5 border-t border-transparent px-4 pb-4'>
+              <Price tier={tier} mau={mau} />
+            </span>
+            {FEATURES.map((row) => (
               <span
                 key={row.label}
-                className={cn(
-                  'grid content-center gap-0.5 px-3 py-2',
-                  i === 0 ? 'border-t-0' : 'border-t border-border'
-                )}
+                className='grid content-center gap-0.5 border-t border-border px-4 py-2.5'
               >
-                <span className='text-[11.5px] text-subtle'>{row.label}</span>
-                <span className='text-[13px] text-foreground'>{row.value(tier, mau)}</span>
+                <span className='text-[11.5px] text-subtle min-[721px]:hidden'>{row.label}</span>
+                <span className='text-[13.5px] text-foreground'>{row.value(tier)}</span>
               </span>
             ))}
           </button>
