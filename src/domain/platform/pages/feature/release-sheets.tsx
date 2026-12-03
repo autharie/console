@@ -16,6 +16,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Box } from '@/components/mockup'
 import { RiskTag } from '../ui/releases-page'
 import { Mono } from '../ui/cells'
+import { attempt } from '../../notify'
 import { SheetScope } from './sheet-scope'
 
 type Errors = { version?: string; notes?: string }
@@ -24,7 +25,7 @@ export function PublishReleaseSheet() {
   const [version, setVersion] = useState('')
   const [risk, setRisk] = useState<'none' | 'breaking'>('none')
   const [from, setFrom] = useState('')
-  const [operator, setOperator] = useState('1.4.0')
+  const [operator, setOperator] = useState('')
   const [notes, setNotes] = useState('')
   const [errors, setErrors] = useState<Errors>({})
 
@@ -37,15 +38,21 @@ export function PublishReleaseSheet() {
       toast('Check the highlighted fields')
       return
     }
-    await platformActions.publishRelease({
-      version: version.trim(),
-      risk,
-      upgradesFrom: from.trim(),
-      minOperator: operator.trim(),
-      notes: notes.trim(),
+    await attempt(async () => {
+      const { resumed } = await platformActions.publishRelease({
+        version: version.trim(),
+        risk,
+        upgradesFrom: from.trim(),
+        minOperator: operator.trim(),
+        notes: notes.trim(),
+      })
+      closeLayer()
+      toast(
+        resumed
+          ? `${version.trim()} was already created, now published`
+          : `${version.trim()} published`
+      )
     })
-    closeLayer()
-    toast(`${version.trim()} published`)
   }
 
   return (
@@ -99,6 +106,7 @@ export function PublishReleaseSheet() {
         <Field label='Minimum operator version'>
           <Input
             aria-label='Minimum operator version'
+            placeholder='1.4.0'
             value={operator}
             onChange={(e) => setOperator(e.target.value)}
           />

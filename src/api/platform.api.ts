@@ -1,117 +1,542 @@
 import { useEffect, useMemo } from 'react'
-import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import * as sharedDb from './mock/shared.db'
-import * as db from './mock/platform.db'
+import type { Schemas } from '@/api/api.client'
 import {
-  useDataPlanes,
-  useDeployments,
-  useExitSurveys,
-  useReleases,
-  useTenants,
-} from './shared.api'
-import { getSession } from '@/store/session'
+  collectAll,
+  flattenPages,
+  hasMorePages,
+  needsNextPage,
+  pagedTotal,
+} from '@/domain/platform/adapters/cursor'
+import {
+  fleetCounts,
+  placedOn,
+  toFleetVersions,
+  toPlatformDeployments,
+} from '@/domain/platform/adapters/deployment'
+import { refinePlane } from '@/domain/platform/adapters/dataplane'
+import {
+  applyDefault,
+  applyOverride,
+  overrideBody,
+  toFlags,
+  type TenantFeatures,
+} from '@/domain/platform/adapters/feature'
+import { changedLimits, parseLimit, toLimitRows } from '@/domain/platform/adapters/limits'
+import { offerWrites, toOfferSwitches } from '@/domain/platform/adapters/offer'
+import { toPublishRequest, toReleases } from '@/domain/platform/adapters/release'
+import { toSignal } from '@/domain/platform/adapters/signal'
+import { toStaffAction, toTrailEntry } from '@/domain/platform/adapters/trail'
+import { toTenant, toTenants } from '@/domain/platform/adapters/tenant'
+import { allAlreadyRequested, toUpgradeRequests } from '@/domain/platform/adapters/upgrade'
+import { toDataPlane } from '@/domain/shared/adapters/dataplane'
 import type {
+  Flag,
   FlagValue,
   NewDataPlane,
   NewFlag,
   NewRelease,
-  PlacedDeployment,
-  PlatformDeployment,
+  RegisteredCredential,
 } from '@/domain/platform/types'
-import type { Deployment, Organisation, Tenant } from '@/domain/shared/types'
+import type { DataPlane, Organisation, Tenant } from '@/domain/shared/types'
+import { getSession } from '@/store/session'
+
+import { createApi, isApiError } from './http'
+import * as sharedDb from './mock/shared.db'
+import * as db from './mock/platform.db'
+import { queryClient } from './query-client'
+import { useExitSurveys, useFleetDeployments } from './shared.api'
+import { sharedKeys } from './shared.keys'
 
 export const platformKeys = {
   all: ['platform'] as const,
+  rights: ['platform', 'rights'] as const,
+  tenants: ['platform', 'tenants'] as const,
+  tenant: (id: string) => ['platform', 'tenant', id] as const,
+  estate: ['platform', 'estate'] as const,
+  dataPlanes: ['platform', 'data-planes'] as const,
+  releases: ['platform', 'releases'] as const,
   upgrades: ['platform', 'upgrades'] as const,
   flags: ['platform', 'flags'] as const,
+  mockFlags: ['platform', 'mock-flags'] as const,
   trail: ['platform', 'trail'] as const,
+  staffActions: ['platform', 'staff-actions'] as const,
+  signals: ['platform', 'signals'] as const,
   offers: (tenantId: string) => ['platform', 'offers', tenantId] as const,
+  limits: (tenantId: string) => ['platform', 'limits', tenantId] as const,
 }
 
-export const usePlatformTenants = useTenants
-export const usePlatformDataPlanes = useDataPlanes
-export const usePlatformReleases = useReleases
+const PAGE_LIMIT = 200
+const TRAIL_PAGE_LIMIT = 50
+const SIGNALS_LIMIT = 100
+const STAFF_ACTIONS_LIMIT = 3
+const TENANT_FETCH_CONCURRENCY = 8
 
-const SIZING: Record<string, readonly [string, string]> = {
-  Starter: ['0.5', '1 GiB'],
-  Business: ['2', '4 GiB'],
-  Enterprise: ['4', '8 GiB'],
+const isForbidden = (error: unknown) => isApiError(error) && error.status === 403
+const isMissing = (error: unknown) => isApiError(error) && error.status === 404
+
+async function orEmpty<T>(run: () => Promise<T>, empty: T): Promise<T> {
+  try {
+    return await run()
+  } catch (error) {
+    if (isForbidden(error)) return empty
+    throw error
+  }
 }
 
-const toPlatformDeployment = (d: Deployment, organisation: string): PlatformDeployment => ({
-  id: d.id,
-  name: d.name,
-  organisationId: d.orgId,
-  organisation,
-  dataPlane: d.dataPlane,
-  offer: d.plan,
-  status: d.status,
-  label: d.label,
-  lastArchive: d.lastArchive ?? (d.failure ? '—' : 'Today 03:00'),
-})
+export const readCached = <T>(key: readonly unknown[]): T | undefined =>
+  queryClient.getQueryData<T>(key)
 
-const toPlaced = (d: Deployment, organisation: string): PlacedDeployment => {
-  const [cpu, memory] = d.status === 'er' ? ['—', '—'] : (SIZING[d.plan] ?? ['—', '—'])
-  return { id: d.id, name: d.name, organisation, cpu, memory, status: d.status, label: d.label }
+type PlanesData = {
+  planes: DataPlane[]
+  allocations: Record<string, Schemas.DataPlaneAllocation>
 }
+
+const EMPTY_PLANES: PlanesData = { planes: [], allocations: {} }
+
+const fetchTenants = (signal?: AbortSignal): Promise<Tenant[]> =>
+  orEmpty(
+    async () =>
+      toTenants(
+        await collectAll(
+          async (cursor) =>
+            await createApi(signal).get('/platform/organisations', {
+              query: { limit: PAGE_LIMIT, cursor },
+            })
+        )
+      ),
+    []
+  )
+
+const fetchEstate = (signal?: AbortSignal): Promise<Schemas.EstateDeployment[]> =>
+  orEmpty(
+    () =>
+      collectAll(
+        async (cursor) =>
+          await createApi(signal).get('/platform/deployments', {
+            query: { limit: PAGE_LIMIT, cursor },
+          })
+      ),
+    []
+  )
+
+async function fetchPlanes(signal?: AbortSignal): Promise<PlanesData> {
+  const loaded = await orEmpty(async () => {
+    const response = await createApi(signal).get('/dataplanes')
+    const now = Date.now()
+    return {
+      planes: response.data.map((plane) => toDataPlane(plane, now)),
+      allocations: Object.fromEntries(response.data.map((plane) => [plane.id, plane.allocation])),
+    }
+  }, EMPTY_PLANES)
+  return { ...loaded, planes: [...loaded.planes, ...sharedDb.mockDataPlanes()] }
+}
+
+async function fetchTenantFeatures(
+  tenants: ReadonlyArray<Tenant>,
+  signal?: AbortSignal
+): Promise<TenantFeatures[]> {
+  const out: TenantFeatures[] = []
+  const failures: string[] = []
+  for (let i = 0; i < tenants.length; i += TENANT_FETCH_CONCURRENCY) {
+    const batch = tenants.slice(i, i + TENANT_FETCH_CONCURRENCY)
+    const done = await Promise.all(
+      batch.map(async (tenant) => {
+        try {
+          const response = await createApi(signal).get(
+            '/platform/organisations/{organisation_id}/features',
+            { path: { organisation_id: tenant.id } }
+          )
+          return { tenantId: tenant.id, views: response.data }
+        } catch (error) {
+          signal?.throwIfAborted()
+          failures.push(`${tenant.name}: ${error instanceof Error ? error.message : 'failed'}`)
+          return { tenantId: tenant.id, views: [] }
+        }
+      })
+    )
+    out.push(...done)
+  }
+  if (failures.length) {
+    const more = failures.length > 1 ? ` (+${failures.length - 1} more)` : ''
+    throw new Error(`Flag overrides could not be loaded for ${failures[0]}${more}`)
+  }
+  return out
+}
+
+export const usePlatformRights = () =>
+  useQuery({
+    queryKey: platformKeys.rights,
+    queryFn: ({ signal }) =>
+      orEmpty<Schemas.PlatformRight[]>(
+        async () => (await createApi(signal).get('/platform/rights')).data,
+        []
+      ),
+  })
+
+export const usePlatformTenants = () =>
+  useQuery({ queryKey: platformKeys.tenants, queryFn: ({ signal }) => fetchTenants(signal) })
+
+export const useTenant = (id: string) =>
+  useQuery({
+    queryKey: platformKeys.tenant(id),
+    enabled: Boolean(id),
+    queryFn: async ({ signal }): Promise<Tenant | null> => {
+      try {
+        const response = await createApi(signal).get('/platform/organisations/{organisation_id}', {
+          path: { organisation_id: id },
+        })
+        return toTenant(response.data)
+      } catch (error) {
+        if (isForbidden(error) || isMissing(error)) return null
+        throw error
+      }
+    },
+  })
+
+const useEstate = () =>
+  useQuery({ queryKey: platformKeys.estate, queryFn: ({ signal }) => fetchEstate(signal) })
+
+const usePlanes = () => {
+  const client = useQueryClient()
+  useEffect(
+    () =>
+      sharedDb.subscribe((changed) => {
+        if (changed === 'dataPlanes')
+          void client.invalidateQueries({ queryKey: platformKeys.dataPlanes })
+      }),
+    [client]
+  )
+  return useQuery({
+    queryKey: platformKeys.dataPlanes,
+    queryFn: ({ signal }) => fetchPlanes(signal),
+  })
+}
+
+const planeNamer = (planes: PlanesData | undefined) => {
+  const names = new Map((planes?.planes ?? []).map((plane) => [plane.id, plane.name]))
+  return (id: string | null | undefined) => (id ? (names.get(id) ?? id.slice(0, 8)) : '—')
+}
+
+const firstError = (...errors: Array<Error | null>) => errors.find(Boolean) ?? null
 
 export function usePlatformDeployments() {
-  const deployments = useDeployments()
-  const tenants = useTenants()
-  const data = useMemo<PlatformDeployment[] | undefined>(
-    () =>
-      deployments.data && tenants.data
-        ? deployments.data.map((d) =>
-            toPlatformDeployment(d, tenants.data.find((t) => t.id === d.orgId)?.name ?? '')
-          )
-        : undefined,
-    [deployments.data, tenants.data]
-  )
-  return { data, isLoading: deployments.isLoading || tenants.isLoading }
+  const estate = useEstate()
+  const planes = usePlanes()
+  const tenants = usePlatformTenants()
+  const data = useMemo(() => {
+    if (!estate.data || !planes.data || !tenants.data) return undefined
+    const plans = new Map(tenants.data.map((t) => [t.id, t.plan]))
+    return toPlatformDeployments(estate.data, {
+      planeName: planeNamer(planes.data),
+      planOf: (id) => plans.get(id) ?? '—',
+    })
+  }, [estate.data, planes.data, tenants.data])
+  return {
+    data,
+    isLoading: estate.isLoading || planes.isLoading || tenants.isLoading,
+    error: firstError(estate.error, planes.error, tenants.error),
+    refetch: () => Promise.all([estate.refetch(), planes.refetch(), tenants.refetch()]),
+  }
+}
+
+export function usePlatformDataPlanes() {
+  const planes = usePlanes()
+  const estate = useEstate()
+  const tenants = usePlatformTenants()
+  const data = useMemo<DataPlane[] | undefined>(() => {
+    if (!planes.data || !estate.data) return undefined
+    const names = new Map((tenants.data ?? []).map((t) => [t.id, t.name]))
+    const { allocations } = planes.data
+    return planes.data.planes.map((plane) =>
+      plane.id in allocations
+        ? refinePlane(plane, allocations[plane.id], estate.data, names)
+        : plane
+    )
+  }, [planes.data, estate.data, tenants.data])
+  return {
+    data,
+    isLoading: planes.isLoading || estate.isLoading,
+    error: firstError(planes.error, estate.error),
+    refetch: () => Promise.all([planes.refetch(), estate.refetch()]),
+  }
 }
 
 export function usePlacedDeployments(dataPlaneId: string) {
-  const deployments = useDeployments()
-  const tenants = useTenants()
-  const planes = useDataPlanes()
-  const data = useMemo<PlacedDeployment[] | undefined>(() => {
-    const plane = planes.data?.find((p) => p.id === dataPlaneId)
-    if (!deployments.data || !tenants.data || !plane) return undefined
-    return deployments.data
-      .filter((d) => d.dataPlane === plane.name)
-      .map((d) => toPlaced(d, tenants.data.find((t) => t.id === d.orgId)?.name ?? ''))
-  }, [deployments.data, tenants.data, planes.data, dataPlaneId])
-  return { data, isLoading: deployments.isLoading || tenants.isLoading || planes.isLoading }
+  const estate = useEstate()
+  const planes = usePlanes()
+  const tenants = usePlatformTenants()
+  const fleet = useFleetDeployments()
+  const data = useMemo(() => {
+    if (!estate.data || !planes.data) return undefined
+    if (dataPlaneId in planes.data.allocations) return placedOn(estate.data, dataPlaneId)
+    const plane = planes.data.planes.find((p) => p.id === dataPlaneId)
+    if (!plane || !fleet.data) return undefined
+    const names = new Map((tenants.data ?? []).map((t) => [t.id, t.name]))
+    return db.placedFromFleet(fleet.data, plane.name, (id) => names.get(id) ?? '')
+  }, [estate.data, planes.data, fleet.data, tenants.data, dataPlaneId])
+  return {
+    data,
+    isLoading: estate.isLoading || planes.isLoading,
+    error: firstError(estate.error, planes.error),
+  }
 }
+
+export const usePlatformReleases = () =>
+  useQuery({
+    queryKey: platformKeys.releases,
+    queryFn: ({ signal }) =>
+      orEmpty(
+        async () =>
+          toReleases(
+            (
+              await createApi(signal).get('/releases/operator/{kind}', {
+                path: { kind: 'ferriskey' },
+              })
+            ).data
+          ),
+        []
+      ),
+  })
 
 export function useExitReasons() {
   const surveys = useExitSurveys()
   return { data: surveys.data?.reasons, isLoading: surveys.isLoading }
 }
 
-export const useUpgradeRequests = () =>
-  useQuery({ queryKey: platformKeys.upgrades, queryFn: db.listUpgrades })
-export const useFlags = () => useQuery({ queryKey: platformKeys.flags, queryFn: db.listFlags })
-export const useTrail = () => useQuery({ queryKey: platformKeys.trail, queryFn: db.listTrail })
-export const useTenantOffers = (tenantId: string) =>
-  useQuery({ queryKey: platformKeys.offers(tenantId), queryFn: () => db.getOffers(tenantId) })
-
-let boundClient: QueryClient | null = null
-
-export const useBindPlatformClient = () => {
-  const client = useQueryClient()
-  useEffect(() => {
-    boundClient = client
-  }, [client])
+export function useUpgradeRequests() {
+  const upgrades = useQuery({
+    queryKey: platformKeys.upgrades,
+    queryFn: ({ signal }) =>
+      orEmpty(async () => (await createApi(signal).get('/platform/dataplanes/upgrades')).data, []),
+  })
+  const planes = usePlanes()
+  const data = useMemo(
+    () =>
+      upgrades.data && planes.data
+        ? toUpgradeRequests(upgrades.data, planeNamer(planes.data) as (id: string) => string)
+        : undefined,
+    [upgrades.data, planes.data]
+  )
+  return {
+    data,
+    isLoading: upgrades.isLoading || planes.isLoading,
+    error: firstError(upgrades.error, planes.error),
+    refetch: () => Promise.all([upgrades.refetch(), planes.refetch()]),
+  }
 }
 
-export const readCached = <T>(key: readonly unknown[]): T | undefined =>
-  boundClient?.getQueryData<T>(key)
+export function useFlags() {
+  const client = useQueryClient()
+  const api = useQuery({
+    queryKey: platformKeys.flags,
+    queryFn: ({ signal }) =>
+      orEmpty(async () => {
+        const [features, tenants] = await Promise.all([
+          createApi(signal).get('/platform/features'),
+          client.fetchQuery({
+            queryKey: platformKeys.tenants,
+            queryFn: () => fetchTenants(signal),
+          }),
+        ])
+        return toFlags(features.data, await fetchTenantFeatures(tenants, signal))
+      }, []),
+  })
+  const mock = useQuery({ queryKey: platformKeys.mockFlags, queryFn: db.listFlags })
+  const data = useMemo<Flag[] | undefined>(
+    () => (api.data && mock.data ? [...api.data, ...mock.data] : undefined),
+    [api.data, mock.data]
+  )
+  return {
+    data,
+    isLoading: api.isLoading || mock.isLoading,
+    error: firstError(api.error, mock.error),
+    refetch: () => Promise.all([api.refetch(), mock.refetch()]),
+  }
+}
+
+export function useTrail(page: number, pageSize: number) {
+  const planes = usePlanes()
+  const query = useInfiniteQuery({
+    queryKey: platformKeys.trail,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam, signal }) =>
+      orEmpty(
+        () =>
+          createApi(signal).get('/platform/audit-log', {
+            query: { limit: TRAIL_PAGE_LIMIT, cursor: pageParam },
+          }),
+        { data: [], next_cursor: null }
+      ),
+    getNextPageParam: (last) => last.next_cursor ?? undefined,
+  })
+  const pages = query.data?.pages ?? []
+  const loaded = flattenPages(pages)
+  const more = hasMorePages(pages)
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = query
+  useEffect(() => {
+    if (hasNextPage && !isFetchingNextPage && needsNextPage(page, pageSize, loaded.length, more))
+      void fetchNextPage()
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage, page, pageSize, loaded.length, more])
+  const data = useMemo(
+    () =>
+      query.data && planes.data
+        ? flattenPages(query.data.pages).map((entry) =>
+            toTrailEntry(entry, planeNamer(planes.data) as (id: string) => string)
+          )
+        : undefined,
+    [query.data, planes.data]
+  )
+  return {
+    data,
+    total: pagedTotal(loaded.length, more),
+    isLoading: query.isLoading || planes.isLoading,
+    error: firstError(query.error, planes.error),
+    refetch: () => Promise.all([query.refetch(), planes.refetch()]),
+  }
+}
+
+export function useStaffActions() {
+  const planes = usePlanes()
+  const entries = useQuery({
+    queryKey: platformKeys.staffActions,
+    queryFn: ({ signal }) =>
+      orEmpty(
+        async () =>
+          (
+            await createApi(signal).get('/platform/audit-log', {
+              query: { limit: STAFF_ACTIONS_LIMIT },
+            })
+          ).data,
+        []
+      ),
+  })
+  const data = useMemo(
+    () =>
+      entries.data && planes.data
+        ? entries.data.map((entry) =>
+            toStaffAction(entry, planeNamer(planes.data) as (id: string) => string)
+          )
+        : undefined,
+    [entries.data, planes.data]
+  )
+  return {
+    data,
+    isLoading: entries.isLoading || planes.isLoading,
+    error: firstError(entries.error, planes.error),
+  }
+}
+
+export function useSignals() {
+  const planes = usePlanes()
+  const estate = useEstate()
+  const signals = useQuery({
+    queryKey: platformKeys.signals,
+    queryFn: ({ signal }) =>
+      orEmpty(
+        async () =>
+          (await createApi(signal).get('/platform/signals', { query: { limit: SIGNALS_LIMIT } }))
+            .data,
+        []
+      ),
+  })
+  const data = useMemo(() => {
+    if (!signals.data || !planes.data || !estate.data) return undefined
+    const name = planeNamer(planes.data)
+    const planeOfDeployment = new Map(
+      estate.data.map((row) => [row.deployment.id, row.deployment.dataplane_id])
+    )
+    return signals.data.map((signal) =>
+      toSignal(signal, (subject) => {
+        if (subject.kind === 'dataplane') return name(subject.id)
+        if (subject.kind === 'deployment') {
+          const id = planeOfDeployment.get(subject.id)
+          return id ? name(id) : ''
+        }
+        return ''
+      })
+    )
+  }, [signals.data, planes.data, estate.data])
+  return {
+    data,
+    isLoading: signals.isLoading || planes.isLoading || estate.isLoading,
+    error: firstError(signals.error, planes.error, estate.error),
+  }
+}
+
+export function useFleetOverview() {
+  const deployments = usePlatformDeployments()
+  const data = useMemo(
+    () =>
+      deployments.data
+        ? { versions: toFleetVersions(deployments.data), counts: fleetCounts(deployments.data) }
+        : undefined,
+    [deployments.data]
+  )
+  return { data, isLoading: deployments.isLoading, error: deployments.error }
+}
+
+export const useTenantOffers = (tenantId: string) =>
+  useQuery({
+    queryKey: platformKeys.offers(tenantId),
+    enabled: Boolean(tenantId),
+    queryFn: ({ signal }) =>
+      orEmpty(
+        async () =>
+          (
+            await createApi(signal).get('/platform/organisations/{organisation_id}/offers', {
+              path: { organisation_id: tenantId },
+            })
+          ).data,
+        []
+      ),
+    select: toOfferSwitches,
+  })
+
+export const useTenantLimits = (tenantId: string) =>
+  useQuery({
+    queryKey: platformKeys.limits(tenantId),
+    enabled: Boolean(tenantId),
+    queryFn: ({ signal }) =>
+      orEmpty(
+        async () =>
+          toLimitRows(
+            (
+              await createApi(signal).get(
+                '/platform/organisations/{organisation_id}/organisation-quotas',
+                { path: { organisation_id: tenantId } }
+              )
+            ).data
+          ),
+        []
+      ),
+  })
 
 const refresh = async (...keys: ReadonlyArray<readonly unknown[]>) => {
-  await Promise.all(keys.map((queryKey) => boundClient?.invalidateQueries({ queryKey })))
+  await Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })))
 }
+
+const isApiPlane = (id: string) => {
+  const planes = readCached<PlanesData>(platformKeys.dataPlanes)
+  return Boolean(planes && id in planes.allocations)
+}
+
+const isApiFlag = (key: string) =>
+  Boolean(readCached<Flag[]>(platformKeys.flags)?.some((flag) => flag.key === key))
+
+export const cachedFlags = (): Flag[] => [
+  ...(readCached<Flag[]>(platformKeys.flags) ?? []),
+  ...(readCached<Flag[]>(platformKeys.mockFlags) ?? []),
+]
+
+export const cachedPlane = (id: string): DataPlane | undefined =>
+  readCached<PlanesData>(platformKeys.dataPlanes)?.planes.find((plane) => plane.id === id)
+
+export const cachedTenant = (id: string): Tenant | undefined =>
+  readCached<Tenant[]>(platformKeys.tenants)?.find((tenant) => tenant.id === id) ??
+  readCached<Tenant | null>(platformKeys.tenant(id)) ??
+  undefined
 
 const initialsOf = (name: string) =>
   name
@@ -121,15 +546,37 @@ const initialsOf = (name: string) =>
     .slice(0, 2)
     .toUpperCase()
 
+const refreshPlanes = () =>
+  refresh(
+    platformKeys.dataPlanes,
+    platformKeys.estate,
+    platformKeys.trail,
+    platformKeys.staffActions,
+    platformKeys.signals,
+    sharedKeys.dataPlanes
+  )
+
+async function setService(id: string, service: Schemas.ServiceIntent) {
+  await createApi().put('/dataplanes/{dataplane_id}/service', {
+    path: { dataplane_id: id },
+    body: { service },
+  })
+  await refreshPlanes()
+}
+
+export type LimitsSaved = {
+  saved: string[]
+  failed: Array<{ key: string; message: string }>
+}
+
+const toCredential = (response: Schemas.RegisteredDataPlaneResponse): RegisteredCredential => ({
+  clientId: response.herald_client_id ?? '',
+  secret: response.herald_secret ?? '',
+})
+
 export const platformActions = {
-  suspendTenant: async (id: string) => {
-    await sharedDb.setTenantActive(id, false)
-  },
-  reactivateTenant: async (id: string) => {
-    await sharedDb.setTenantActive(id, true)
-  },
   actOnBehalf: async (tenant: Tenant) => {
-    const existing = sharedDb.peek.organisations().find((o) => o.name === tenant.name)
+    const existing = sharedDb.peek.organisations().find((o) => o.id === tenant.id)
     if (!existing) {
       const created: Organisation = {
         id: tenant.id,
@@ -147,50 +594,205 @@ export const platformActions = {
     return existing?.id ?? tenant.id
   },
   setOffer: async (tenantId: string, index: number, on: boolean) => {
-    await db.setOffer(tenantId, index, on)
+    const views = readCached<Schemas.TenantOfferView[]>(platformKeys.offers(tenantId)) ?? []
+    for (const write of offerWrites(views, index, on)) {
+      await createApi().put('/platform/organisations/{organisation_id}/offers/{offer}', {
+        path: { organisation_id: tenantId, offer: write.offer },
+        body: { open: write.open },
+      })
+    }
     await refresh(platformKeys.offers(tenantId))
   },
   drain: async (id: string) => {
-    await sharedDb.setDataPlaneDraining(id, true)
+    if (isApiPlane(id)) await setService(id, 'draining')
+    else await sharedDb.setDataPlaneDraining(id, true)
   },
   undrain: async (id: string) => {
-    await sharedDb.setDataPlaneDraining(id, false)
+    if (isApiPlane(id)) await setService(id, 'in_service')
+    else await sharedDb.setDataPlaneDraining(id, false)
   },
   mapStandardStorage: async () => {
     await sharedDb.mapStandardStorage()
   },
-  registerDataPlane: async (input: NewDataPlane) => {
-    await sharedDb.addDataPlane(db.buildDataPlane(input))
+  registerDataPlane: async (input: NewDataPlane): Promise<RegisteredCredential> => {
+    const dedicated = Boolean(input.organisationId)
+    const response = await createApi().post('/dataplanes', {
+      body: {
+        mode: dedicated ? 'dedicated' : 'shared',
+        organisation_id: dedicated ? input.organisationId : null,
+        region: input.region,
+        capacity: {
+          cpu_millis: Math.round(input.cpuCores * 1000),
+          memory_mib: Math.round(input.memoryGib * 1024),
+          storage_gib: Math.round(input.storageGib),
+          max_deployments: input.maxDeployments,
+        },
+      },
+    })
+    await refreshPlanes()
+    return toCredential(response)
   },
-  requestUpgrade: async (dataPlanes: string[], version: string) => {
-    await db.requestUpgrade(dataPlanes, version)
+  reissueCredential: async (id: string): Promise<RegisteredCredential> => {
+    const response = await createApi().post('/dataplanes/{dataplane_id}/credential', {
+      path: { dataplane_id: id },
+    })
+    await refresh(platformKeys.trail, platformKeys.staffActions)
+    return toCredential(response)
+  },
+  requestUpgrade: async (target: 'all' | string, version: string): Promise<boolean> => {
+    const planes = readCached<PlanesData>(platformKeys.dataPlanes)
+    const ids =
+      target === 'all'
+        ? ('all' as const)
+        : (planes?.planes.filter((p) => p.name === target && p.id in planes.allocations) ?? []).map(
+            (p) => p.id
+          )
+    const response = await createApi().post('/platform/dataplanes/upgrade', {
+      body: {
+        target_version: version,
+        dataplane_ids: ids,
+        components: 'all',
+        strategy: 'rolling',
+        max_unavailable: 1,
+      },
+    })
     await refresh(platformKeys.upgrades)
+    return allAlreadyRequested(response.data)
   },
-  publishRelease: async (input: NewRelease) => {
-    await sharedDb.addRelease(db.buildRelease(input))
+  publishRelease: async (input: NewRelease): Promise<{ resumed: boolean }> => {
+    let resumed = false
+    try {
+      try {
+        await createApi().post('/releases/operator/{kind}', {
+          path: { kind: 'ferriskey' },
+          body: toPublishRequest(input),
+        })
+      } catch (error) {
+        if (!(isApiError(error) && error.status === 409)) throw error
+        resumed = true
+      }
+      try {
+        await createApi().put('/releases/operator/{kind}/{version}/status', {
+          path: { kind: 'ferriskey', version: input.version },
+          body: { status: 'available' },
+        })
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : 'Request failed'
+        throw new Error(
+          `${input.version} was created but is not available yet (${reason}). Publish it again to finish.`,
+          { cause: error }
+        )
+      }
+      return { resumed }
+    } finally {
+      await refresh(platformKeys.releases)
+    }
   },
   withdrawRelease: async (version: string) => {
-    await sharedDb.withdrawRelease(version)
+    try {
+      await createApi().put('/releases/operator/{kind}/{version}/status', {
+        path: { kind: 'ferriskey', version },
+        body: { status: 'withdrawn' },
+      })
+    } finally {
+      await refresh(platformKeys.releases)
+    }
   },
   setFlagValue: async (key: string, tenantId: string, value: FlagValue) => {
-    await db.setFlagValue(key, tenantId, value)
-    await refresh(platformKeys.flags)
+    if (!isApiFlag(key)) {
+      await db.setFlagValue(key, tenantId, value)
+      await refresh(platformKeys.mockFlags)
+      return
+    }
+    const response = await createApi().put(
+      '/platform/organisations/{organisation_id}/features/{key}',
+      { path: { organisation_id: tenantId, key }, body: overrideBody(value) }
+    )
+    queryClient.setQueryData<Flag[]>(platformKeys.flags, (flags) =>
+      flags ? applyOverride(flags, key, tenantId, response.data.override) : flags
+    )
   },
-  assignFlag: async (key: string, tenantIds: string[], value: 'on' | 'off') => {
-    await db.assignFlag({ key, tenantIds, value })
-    await refresh(platformKeys.flags)
+  assignFlag: async (
+    key: string,
+    tenantIds: string[],
+    value: 'on' | 'off'
+  ): Promise<{ failed: number; message: string }> => {
+    if (!isApiFlag(key)) {
+      await db.assignFlag({ key, tenantIds, value })
+      await refresh(platformKeys.mockFlags)
+      return { failed: 0, message: '' }
+    }
+    const results = await Promise.allSettled(
+      tenantIds.map(async (tenantId) => {
+        const response = await createApi().put(
+          '/platform/organisations/{organisation_id}/features/{key}',
+          { path: { organisation_id: tenantId, key }, body: overrideBody(value) }
+        )
+        queryClient.setQueryData<Flag[]>(platformKeys.flags, (flags) =>
+          flags ? applyOverride(flags, key, tenantId, response.data.override) : flags
+        )
+      })
+    )
+    const failures = results.flatMap((r) => (r.status === 'rejected' ? [r.reason as unknown] : []))
+    const first = failures[0]
+    return {
+      failed: failures.length,
+      message: first instanceof Error ? first.message : '',
+    }
   },
   toggleFlagDefault: async (key: string) => {
-    await db.toggleFlagDefault(key)
-    await refresh(platformKeys.flags)
+    if (!isApiFlag(key)) {
+      await db.toggleFlagDefault(key)
+      await refresh(platformKeys.mockFlags)
+      return
+    }
+    const current = readCached<Flag[]>(platformKeys.flags)?.find((flag) => flag.key === key)
+    const response = await createApi().put('/platform/features/{key}', {
+      path: { key },
+      body: { enabled_by_default: !current?.defaultOn },
+    })
+    queryClient.setQueryData<Flag[]>(platformKeys.flags, (flags) =>
+      flags ? applyDefault(flags, key, response.data.enabled_by_default) : flags
+    )
+    await refresh(platformKeys.trail, platformKeys.staffActions)
   },
   createFlag: async (input: NewFlag) => {
     await db.createFlag(input)
-    await refresh(platformKeys.flags)
+    await refresh(platformKeys.mockFlags)
   },
   deleteFlag: async (key: string) => {
+    if (!db.hasMockFlag(key)) return
     await db.deleteFlag(key)
-    await refresh(platformKeys.flags)
+    await refresh(platformKeys.mockFlags)
+  },
+  saveLimits: async (tenantId: string, values: Record<string, string>): Promise<LimitsSaved> => {
+    const rows = readCached<ReturnType<typeof toLimitRows>>(platformKeys.limits(tenantId)) ?? []
+    const writes = changedLimits(rows, values).flatMap((key) =>
+      key === 'agents' ? [] : [{ key, parsed: parseLimit(values[key] ?? '') }]
+    )
+    if (writes.some((w) => !w.parsed.ok)) throw new Error('Enter a whole number, or "unlimited"')
+    const saved: string[] = []
+    const failed: Array<{ key: string; message: string }> = []
+    try {
+      for (const { key, parsed } of writes) {
+        if (!parsed.ok) continue
+        try {
+          await createApi().put(
+            '/platform/organisations/{organisation_id}/organisation-quotas/{kind}',
+            {
+              path: { organisation_id: tenantId, kind: key },
+              body: { quota: parsed.quota },
+            }
+          )
+          saved.push(key)
+        } catch (error) {
+          failed.push({ key, message: error instanceof Error ? error.message : 'Request failed' })
+        }
+      }
+    } finally {
+      await refresh(platformKeys.limits(tenantId), platformKeys.tenants, platformKeys.trail)
+    }
+    return { saved, failed }
   },
   recordExitSurvey: async (input: sharedDb.NewExitSurvey) => {
     await sharedDb.recordExitSurvey(input)

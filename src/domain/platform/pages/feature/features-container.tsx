@@ -12,11 +12,14 @@ import {
   effectiveValue,
   valueFor,
 } from '../../flags'
+import { setByLabel } from '../../adapters/feature'
+import { attempt } from '../../notify'
 import { parseFeaturesSearch, type FeaturesSearch, type FlagFilter } from '../../search'
 import type { Flag, FlagValue } from '../../types'
 import { FeaturesListPage, FeaturesOrgsPage, FlagDetailPage } from '../ui/features-page'
 import type { FeatureView } from '../ui/flag-parts'
 import { AssignDialog, NewFlagDialog } from './flag-dialogs'
+import { gate } from './gate'
 import { useSearchState, type SearchUpdate } from './use-search-state'
 
 const asFilter = (value: string | undefined, allowed: ReadonlyArray<string>) =>
@@ -24,8 +27,10 @@ const asFilter = (value: string | undefined, allowed: ReadonlyArray<string>) =>
 
 export function FeaturesContainer() {
   const { search, update } = useSearchState(parseFeaturesSearch)
-  const flags = useFlags().data ?? []
-  const tenants = usePlatformTenants().data ?? []
+  const flagsQuery = useFlags()
+  const tenantsQuery = usePlatformTenants()
+  const flags = flagsQuery.data ?? []
+  const tenants = tenantsQuery.data ?? []
   const q = (search.q ?? '').trim().toLowerCase()
   const page = search.page ?? 1
   const onPage = (next: number) => update({ page: next === 1 ? undefined : next })
@@ -39,6 +44,9 @@ export function FeaturesContainer() {
         : platformPath('features')
     )
   const detail = search.flag ? flags.find((f) => f.key === search.flag) : undefined
+
+  const state = gate(flagsQuery, tenantsQuery)
+  if (state) return state
 
   if (detail) {
     return (
@@ -140,9 +148,11 @@ function FlagDetail({ flag, search, update, q, onQ, page, onPage }: DetailProps)
   const paged = paginate(matches, page, FLAGS_PER_PAGE)
 
   const setValue = async (tenantId: string, value: FlagValue) => {
-    await platformActions.setFlagValue(flag.key, tenantId, value)
-    const name = nameOf(tenantId)?.name ?? 'Organisation'
-    toast(`${flag.key}: ${name} ${value === 'def' ? 'follows the default' : `set ${value}`}`)
+    await attempt(async () => {
+      await platformActions.setFlagValue(flag.key, tenantId, value)
+      const name = nameOf(tenantId)?.name ?? 'Organisation'
+      toast(`${flag.key}: ${name} ${value === 'def' ? 'follows the default' : `set ${value}`}`)
+    })
   }
 
   return (
@@ -153,7 +163,7 @@ function FlagDetail({ flag, search, update, q, onQ, page, onPage }: DetailProps)
       rows={paged.rows.map(({ tenant, o }) => ({
         tenant,
         value: valueFor(flag, tenant.id),
-        setBy: `${o.by} · ${o.at}`,
+        setBy: setByLabel(o),
       }))}
       q={search.q ?? ''}
       onQ={onQ}
@@ -164,15 +174,19 @@ function FlagDetail({ flag, search, update, q, onQ, page, onPage }: DetailProps)
       onBack={() => go(platformPath('features'))}
       onAssign={() => openDialog(<AssignDialog flag={flag} tenants={tenants} />)}
       onDelete={() => confirmByKey(`delflag:${flag.key}`)}
-      onToggleDefault={async () => {
-        await platformActions.toggleFlagDefault(flag.key)
-        toast(`${flag.key} is now ${flag.defaultOn ? 'off' : 'on'} by default`)
-      }}
+      onToggleDefault={() =>
+        void attempt(async () => {
+          await platformActions.toggleFlagDefault(flag.key)
+          toast(`${flag.key} is now ${flag.defaultOn ? 'off' : 'on'} by default`)
+        })
+      }
       onSet={(id, value) => void setValue(id, value)}
-      onRemove={async (id) => {
-        await platformActions.setFlagValue(flag.key, id, 'def')
-        toast(`${nameOf(id)?.name ?? 'Organisation'} follows the default`)
-      }}
+      onRemove={(id) =>
+        void attempt(async () => {
+          await platformActions.setFlagValue(flag.key, id, 'def')
+          toast(`${nameOf(id)?.name ?? 'Organisation'} follows the default`)
+        })
+      }
       onOpenTenant={(id) =>
         go(withSearch(platformPath(`organisations/${id}`), { tab: 'features' }))
       }

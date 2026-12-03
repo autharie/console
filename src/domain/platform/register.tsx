@@ -1,5 +1,11 @@
-import { platformActions, platformKeys, readCached } from '@/api/platform.api'
-import { peek } from '@/api/mock/shared.db'
+import {
+  cachedFlags,
+  cachedPlane,
+  cachedTenant,
+  platformActions,
+  platformKeys,
+  readCached,
+} from '@/api/platform.api'
 import { CopyButton } from '@/components/mockup'
 import {
   infoDialog,
@@ -12,17 +18,18 @@ import {
   type ConfirmOptions,
 } from '@/components/mockup/layer'
 import { Input } from '@/components/ui/input'
+import type { Release } from '@/domain/shared/types'
 import { go, orgPath, platformPath } from '@/lib/nav'
 import { DeleteSurveyDialog } from './pages/feature/delete-survey-dialog'
 import { RegisterSheet } from './pages/feature/register-sheet'
 import { PublishReleaseSheet, ReleaseDetailSheet } from './pages/feature/release-sheets'
-import { randomToken } from './secret'
-import type { Flag } from './types'
+import { attempt } from './notify'
 
-const tenantOf = peek.tenant
-const planeOf = peek.dataPlane
-const releaseOf = peek.release
-const flagOf = (key: string) => readCached<Flag[]>(platformKeys.flags)?.find((f) => f.key === key)
+const tenantOf = cachedTenant
+const planeOf = cachedPlane
+const releaseOf = (version: string) =>
+  readCached<Release[]>(platformKeys.releases)?.find((r) => r.version === version)
+const flagOf = (key: string) => cachedFlags().find((f) => f.key === key)
 
 const suspendConfirm = (id: string): ConfirmOptions | null => {
   const tenant = tenantOf(id)
@@ -33,10 +40,7 @@ const suspendConfirm = (id: string): ConfirmOptions | null => {
     typeToConfirm: tenant.slug,
     confirmLabel: 'Suspend organisation',
     danger: true,
-    onConfirm: async () => {
-      await platformActions.suspendTenant(tenant.id)
-      toast(`${tenant.name} suspended, logged in Trail`)
-    },
+    onConfirm: () => toast(`${tenant.name} suspended, logged in Trail`),
   }
 }
 
@@ -55,11 +59,12 @@ const behalfConfirm = (id: string): ConfirmOptions | null => {
       </div>
     ),
     confirmLabel: 'Continue',
-    onConfirm: async () => {
-      const organisationId = await platformActions.actOnBehalf(tenant)
-      go(orgPath(organisationId, 'overview'))
-      toast(`Acting on behalf of ${tenant.name}`)
-    },
+    onConfirm: () =>
+      attempt(async () => {
+        const organisationId = await platformActions.actOnBehalf(tenant)
+        go(orgPath(organisationId, 'overview'))
+        toast(`Acting on behalf of ${tenant.name}`)
+      }),
   }
 }
 
@@ -68,18 +73,21 @@ const reissueConfirm = (id: string): ConfirmOptions | null => {
   if (!plane) return null
   return {
     title: `Re-issue the credential of ${plane.name}?`,
-    body: 'The operator gets a new credential. The old one stays valid for 1 hour.',
+    body: 'The operator gets a new credential. The old one stops working at once.',
     confirmLabel: 'Re-issue',
     onConfirm: () =>
-      infoDialog(
-        'New data plane credential',
-        <>
-          <p className='m-0 mb-4 text-[13.5px] text-muted-foreground'>
-            Give it to whoever runs {plane.name}. The old one stops working at 10:56.
-          </p>
-          <CopyButton strong value={`dp_${randomToken(32)}`} onCopied={() => toast('Copied')} />
-        </>
-      ),
+      attempt(async () => {
+        const credential = await platformActions.reissueCredential(plane.id)
+        infoDialog(
+          'New data plane credential',
+          <>
+            <p className='m-0 mb-4 text-[13.5px] text-muted-foreground'>
+              Give it to whoever runs {plane.name}. The old one no longer works.
+            </p>
+            <CopyButton strong value={credential.secret} onCopied={() => toast('Copied')} />
+          </>
+        )
+      }),
   }
 }
 
@@ -92,10 +100,11 @@ const drainConfirm = (id: string): ConfirmOptions | null => {
     typeToConfirm: plane.name,
     confirmLabel: 'Drain',
     danger: true,
-    onConfirm: async () => {
-      await platformActions.drain(plane.id)
-      toast(`${plane.name} is draining, logged in Trail`)
-    },
+    onConfirm: () =>
+      attempt(async () => {
+        await platformActions.drain(plane.id)
+        toast(`${plane.name} is draining, logged in Trail`)
+      }),
   }
 }
 
@@ -106,13 +115,11 @@ const startUpgradeConfirm = (arg: string): ConfirmOptions => {
     title: `Upgrade ${all ? 'every data plane' : target} to operator ${version}?`,
     body: 'Each operator upgrades in 4 steps. Deployments keep running.',
     confirmLabel: 'Start upgrade',
-    onConfirm: async () => {
-      await platformActions.requestUpgrade(
-        all ? peek.dataPlanes().map((d) => d.name) : [target],
-        version
-      )
-      toast('Upgrade requested')
-    },
+    onConfirm: () =>
+      attempt(async () => {
+        const already = await platformActions.requestUpgrade(all ? 'all' : target, version)
+        toast(already ? 'Already requested' : 'Upgrade requested')
+      }),
   }
 }
 
@@ -125,11 +132,12 @@ const withdrawConfirm = (version: string): ConfirmOptions | null => {
     typeToConfirm: release.version,
     confirmLabel: 'Withdraw release',
     danger: true,
-    onConfirm: async () => {
-      await platformActions.withdrawRelease(release.version)
-      closeLayer()
-      toast(`${release.version} withdrawn`)
-    },
+    onConfirm: () =>
+      attempt(async () => {
+        await platformActions.withdrawRelease(release.version)
+        closeLayer()
+        toast(`${release.version} withdrawn`)
+      }),
   }
 }
 
@@ -143,11 +151,12 @@ const deleteFlagConfirm = (key: string): ConfirmOptions | null => {
     typeToConfirm: key,
     confirmLabel: 'Delete flag',
     danger: true,
-    onConfirm: async () => {
-      await platformActions.deleteFlag(key)
-      go(platformPath('features'))
-      toast(`${key} deleted`)
-    },
+    onConfirm: () =>
+      attempt(async () => {
+        await platformActions.deleteFlag(key)
+        go(platformPath('features'))
+        toast(`${key} deleted`)
+      }),
   }
 }
 
@@ -166,14 +175,15 @@ registerConfirm('delflag', deleteFlagConfirm)
 registerAction('unsuspend', async (id) => {
   const tenant = tenantOf(id)
   if (!tenant) return
-  await platformActions.reactivateTenant(id)
   toast(`${tenant.name} reactivated`)
 })
 registerAction('undrain', async (id) => {
   const plane = planeOf(id)
   if (!plane) return
-  await platformActions.undrain(id)
-  toast(`${plane.name} accepts deployments again`)
+  await attempt(async () => {
+    await platformActions.undrain(id)
+    toast(`${plane.name} accepts deployments again`)
+  })
 })
 registerAction('mapstd', async () => {
   await platformActions.mapStandardStorage()

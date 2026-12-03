@@ -10,6 +10,7 @@ import { Segmented } from '@/components/ui/segmented'
 import { Switch } from '@/components/ui/switch'
 import type { Tenant } from '@/domain/shared/types'
 import { go, platformPath, withSearch } from '@/lib/nav'
+import { attempt } from '../../notify'
 import type { Flag } from '../../types'
 import { FlagKey } from '../ui/cells'
 
@@ -26,11 +27,15 @@ export function AssignDialog({ flag, tenants }: { flag: Flag; tenants: Tenant[] 
     setPicked((cur) => (on ? [...cur, id] : cur.filter((x) => x !== id)))
 
   const assign = async () => {
-    await platformActions.assignFlag(flag.key, picked, value)
-    closeDialog()
-    toast(
-      `${flag.key} set ${value} for ${picked.length} organisation${picked.length === 1 ? '' : 's'}`
-    )
+    await attempt(async () => {
+      const { failed, message } = await platformActions.assignFlag(flag.key, picked, value)
+      closeDialog()
+      const done = picked.length - failed
+      const plural = (n: number) => `${n} organisation${n === 1 ? '' : 's'}`
+      if (failed === 0) toast(`${flag.key} set ${value} for ${plural(done)}`)
+      else if (done === 0) toast(message || `${flag.key} could not be set`)
+      else toast(`${flag.key} set ${value} for ${plural(done)}, ${failed} failed: ${message}`)
+    })
   }
 
   return (
@@ -121,10 +126,12 @@ export function NewFlagDialog({ existing }: { existing: string[] }) {
       setError('This flag already exists')
       return
     }
-    await platformActions.createFlag({ key: k, description: description.trim(), defaultOn })
-    closeDialog()
-    go(withSearch(platformPath('features'), { flag: k }))
-    toast(`${k} created`)
+    await attempt(async () => {
+      await platformActions.createFlag({ key: k, description: description.trim(), defaultOn })
+      closeDialog()
+      go(withSearch(platformPath('features'), { flag: k }))
+      toast(`${k} created`)
+    })
   }
 
   return (

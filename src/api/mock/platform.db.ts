@@ -1,13 +1,10 @@
-import { buildFlags } from '@/domain/platform/data/flags'
-import { TRAIL } from '@/domain/platform/data/trail'
-import { UPGRADE_REQUESTS } from '@/domain/platform/data/upgrades'
-import type { DataPlane, Release } from '@/domain/shared/types'
+import type { Deployment } from '@/domain/shared/types'
 import type {
+  Flag,
   FlagAssignment,
   FlagValue,
-  NewDataPlane,
   NewFlag,
-  NewRelease,
+  PlacedDeployment,
 } from '@/domain/platform/types'
 
 import { respond } from './respond'
@@ -16,67 +13,37 @@ const STAFF = 'Nathael B.'
 const TODAY = 'Dec 2'
 
 const db = {
-  upgrades: structuredClone(UPGRADE_REQUESTS),
-  flags: buildFlags(),
-  trail: structuredClone(TRAIL),
-  offers: {} as Record<string, boolean[]>,
+  flags: [] as Flag[],
 }
 
-const DEFAULT_OFFERS = [true, true, true, false]
+const SIZING: Record<string, readonly [string, string]> = {
+  Starter: ['0.5', '1 GiB'],
+  Business: ['2', '4 GiB'],
+  Enterprise: ['4', '8 GiB'],
+}
 
-export const listUpgrades = () => respond(db.upgrades)
 export const listFlags = () => respond(db.flags)
-export const listTrail = () => respond(db.trail)
-export const getOffers = (tenantId: string) => respond(db.offers[tenantId] ?? DEFAULT_OFFERS)
+export const hasMockFlag = (key: string) => db.flags.some((f) => f.key === key)
 
-export function setOffer(tenantId: string, index: number, on: boolean) {
-  const next = [...(db.offers[tenantId] ?? DEFAULT_OFFERS)]
-  next[index] = on
-  db.offers[tenantId] = next
-  return respond(next)
-}
-
-export function buildDataPlane(input: NewDataPlane): DataPlane {
-  return {
-    id: crypto.randomUUID(),
-    name: input.name,
-    provider: input.provider,
-    region: input.region,
-    status: 'in',
-    label: 'Waiting for first report',
-    cpu: [0, 0],
-    memory: [0, 0],
-    storage: [0, 0],
-    deployments: 0,
-    owner: input.owner || 'Autharie',
-    lastSeen: 'never',
-    version: '—',
-  }
-}
-
-export function requestUpgrade(dataPlanes: string[], version: string) {
-  const created = [...dataPlanes].reverse().map((dataPlane) => ({
-    id: crypto.randomUUID(),
-    dataPlane,
-    version,
-    status: 'in' as const,
-    label: 'Queued',
-    requested: 'Just now',
-  }))
-  db.upgrades.unshift(...created)
-  return respond(created)
-}
-
-export function buildRelease(input: NewRelease): Release {
-  return {
-    version: input.version,
-    risk: input.risk,
-    upgradesFrom: input.upgradesFrom || '—',
-    minOperator: input.minOperator || '1.4.0',
-    published: 'Today',
-    deployments: 0,
-    notes: input.notes,
-  }
+export function placedFromFleet(
+  deployments: ReadonlyArray<Deployment>,
+  planeName: string,
+  organisationName: (orgId: string) => string
+): PlacedDeployment[] {
+  return deployments
+    .filter((d) => d.dataPlane === planeName)
+    .map((d) => {
+      const [cpu, memory] = d.status === 'er' ? ['—', '—'] : (SIZING[d.plan] ?? ['—', '—'])
+      return {
+        id: d.id,
+        name: d.name,
+        organisation: organisationName(d.orgId),
+        cpu,
+        memory,
+        status: d.status,
+        label: d.label,
+      }
+    })
 }
 
 export function setFlagValue(key: string, tenantId: string, value: FlagValue) {

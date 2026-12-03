@@ -16,7 +16,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import type { UpgradeRequest } from '../../types'
-import { Mono, Status, Subtle } from './cells'
+import { EmptyRow, Mono, Status, Subtle } from './cells'
 
 type Props = {
   dataPlaneNames: string[]
@@ -100,19 +100,23 @@ export function UpgradesPage(p: Props) {
       </Box>
       <SectionTitle title='Requests' />
       <Box>
-        <DataTable
-          columns={columns}
-          rows={p.rows}
-          rowKey={(u) => u.id}
-          footer={
-            <Pagination
-              page={p.page}
-              pageSize={p.pageSize}
-              total={p.total}
-              onPageChange={p.onPage}
-            />
-          }
-        />
+        {p.total ? (
+          <DataTable
+            columns={columns}
+            rows={p.rows}
+            rowKey={(u) => u.id}
+            footer={
+              <Pagination
+                page={p.page}
+                pageSize={p.pageSize}
+                total={p.total}
+                onPageChange={p.onPage}
+              />
+            }
+          />
+        ) : (
+          <EmptyRow>No upgrade requested yet.</EmptyRow>
+        )}
       </Box>
     </>
   )
