@@ -1,7 +1,7 @@
 import { Box, DataTable, Icon, PageHeader, Pagination, Tag, type Column } from '@/components/mockup'
 import { Button } from '@/components/ui/button'
 import type { Release } from '@/domain/shared/types'
-import { Mono, NameCell, Subtle } from './cells'
+import { EmptyRow, Mono, NameCell, Subtle } from './cells'
 
 type Props = {
   rows: Release[]
@@ -64,20 +64,24 @@ export function ReleasesPage(p: Props) {
         }
       />
       <Box>
-        <DataTable
-          columns={columns}
-          rows={p.rows}
-          rowKey={(r) => r.version}
-          onRowClick={p.onOpen}
-          footer={
-            <Pagination
-              page={p.page}
-              pageSize={p.pageSize}
-              total={p.total}
-              onPageChange={p.onPage}
-            />
-          }
-        />
+        {p.total ? (
+          <DataTable
+            columns={columns}
+            rows={p.rows}
+            rowKey={(r) => r.version}
+            onRowClick={p.onOpen}
+            footer={
+              <Pagination
+                page={p.page}
+                pageSize={p.pageSize}
+                total={p.total}
+                onPageChange={p.onPage}
+              />
+            }
+          />
+        ) : (
+          <EmptyRow>No release published.</EmptyRow>
+        )}
       </Box>
     </>
   )

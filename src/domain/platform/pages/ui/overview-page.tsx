@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { fD, type Pt } from '@/lib/seeded'
 import { cn } from '@/lib/utils'
 import type { FleetVersion, Signal, StaffAction } from '../../types'
+import { EmptyRow } from './cells'
 import { BarStrip, Sparkline } from './graphics'
 import { MetricTabs, type MetricTab } from './metric-tabs'
 
@@ -105,6 +106,7 @@ export function OverviewPage(p: Props) {
       <div className='mt-6 grid grid-cols-[minmax(0,1fr)_360px] gap-6 max-[1100px]:grid-cols-1'>
         <div className='grid content-start gap-6'>
           <Box title='Open signals'>
+            {p.signals.length ? null : <EmptyRow>No open signal.</EmptyRow>}
             <ListGroup>
               {p.signals.map((s) => (
                 <li
@@ -163,7 +165,11 @@ export function OverviewPage(p: Props) {
               </button>
             }
           >
-            <Meters items={p.capacity} />
+            {p.capacity.length ? (
+              <Meters items={p.capacity} />
+            ) : (
+              <EmptyRow>No data plane yet.</EmptyRow>
+            )}
           </Box>
           <Box
             title='Latest staff actions'
@@ -178,6 +184,7 @@ export function OverviewPage(p: Props) {
                 <ListItem key={i} name={a.who} detail={a.what} time={a.when} />
               ))}
             </ListGroup>
+            {p.staffActions.length ? null : <EmptyRow>No staff action yet.</EmptyRow>}
           </Box>
         </div>
       </div>

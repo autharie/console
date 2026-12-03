@@ -3,23 +3,14 @@ import { paginate } from '@/components/mockup'
 import { go, platformPath } from '@/lib/nav'
 import { parseDeploymentsSearch } from '../../search'
 import { DeploymentsPage, type DeploymentFilter } from '../ui/deployments-page'
+import { gate } from './gate'
 import { useSearchState } from './use-search-state'
-
-const LISTED = [
-  'acme-prod',
-  'acme-eu',
-  'acme-staging',
-  'sud-prod',
-  'horizon-members',
-  'kine-app',
-  'pharmalib-prod',
-]
 
 export function DeploymentsContainer() {
   const { search, update } = useSearchState(parseDeploymentsSearch)
-  const deployments = usePlatformDeployments().data
+  const deploymentsQuery = usePlatformDeployments()
   const planes = usePlatformDataPlanes().data ?? []
-  const live = LISTED.flatMap((name) => (deployments ?? []).filter((d) => d.name === name))
+  const live = deploymentsQuery.data ?? []
 
   const q = (search.q ?? '').toLowerCase()
   const dataPlane = search.dp ?? 'all'
@@ -32,6 +23,9 @@ export function DeploymentsContainer() {
   )
   const pageSize = search.pageSize ?? 10
   const page = paginate(matches, search.page ?? 1, pageSize)
+
+  const state = gate(deploymentsQuery)
+  if (state) return state
 
   return (
     <DeploymentsPage

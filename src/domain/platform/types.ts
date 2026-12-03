@@ -10,6 +10,7 @@ export type PlatformDeployment = {
   status: StatusCode
   label: string
   lastArchive: string
+  version: string
 }
 
 export type PlacedDeployment = {
@@ -85,11 +86,15 @@ export type SalesEvent = {
 }
 
 export type NewDataPlane = {
-  name: string
   region: string
-  provider: string
-  owner: string
+  organisationId: string
+  cpuCores: number
+  memoryGib: number
+  storageGib: number
+  maxDeployments: number | null
 }
+
+export type RegisteredCredential = { clientId: string; secret: string }
 
 export type NewRelease = {
   version: string

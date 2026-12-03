@@ -2,7 +2,7 @@ import { Box, DataTable, Icon, PageHeader, Pagination, type Column } from '@/com
 import { Button } from '@/components/ui/button'
 import type { DataPlane } from '@/domain/shared/types'
 import { cn } from '@/lib/utils'
-import { Muted, NameCell, Status } from './cells'
+import { EmptyRow, Muted, NameCell, Status } from './cells'
 
 type Props = {
   rows: DataPlane[]
@@ -69,20 +69,24 @@ export function DataPlanesPage(p: Props) {
         }
       />
       <Box>
-        <DataTable
-          columns={columns}
-          rows={p.rows}
-          rowKey={(d) => d.id}
-          onRowClick={p.onOpen}
-          footer={
-            <Pagination
-              page={p.page}
-              pageSize={p.pageSize}
-              total={p.total}
-              onPageChange={p.onPage}
-            />
-          }
-        />
+        {p.total ? (
+          <DataTable
+            columns={columns}
+            rows={p.rows}
+            rowKey={(d) => d.id}
+            onRowClick={p.onOpen}
+            footer={
+              <Pagination
+                page={p.page}
+                pageSize={p.pageSize}
+                total={p.total}
+                onPageChange={p.onPage}
+              />
+            }
+          />
+        ) : (
+          <EmptyRow>No data plane registered.</EmptyRow>
+        )}
       </Box>
     </>
   )
