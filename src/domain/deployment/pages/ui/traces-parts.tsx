@@ -4,7 +4,7 @@ import { Segmented } from '@/components/ui/segmented'
 import { cn } from '@/lib/utils'
 
 import { formatClock, formatMs } from '../../logic/format'
-import { DURATION_BUCKETS, SERVICE_BG, spansOf } from '../../logic/traces'
+import { DURATION_BUCKETS, SERVICE_BG } from '../../logic/traces'
 import type { Span, Trace, TraceFilter, TraceSort } from '../../types'
 import { SearchInput } from './search-input'
 import { RowsTable, type RowsColumn } from './rows-table'
@@ -164,7 +164,7 @@ export function TraceTable({
       header: 'Spans',
       align: 'right',
       hideOnMobile: true,
-      cell: (t) => spansOf(t).length,
+      cell: (t) => t.spans,
     },
     {
       key: 'status',

@@ -1,20 +1,43 @@
 import { useMemo } from 'react'
 
-import { useDeployment } from '@/api/deployment.api'
-import { useIssuer } from '@/api/shared.api'
+import {
+  useActiveUsers,
+  useActivity,
+  useAvailability,
+  useDeploymentDetail,
+  useQuotas,
+  useReleaseAvailability,
+  useTrafficMetrics,
+} from '@/api/deployment.api'
+import { useIssuer, useMembers } from '@/api/shared.api'
+import { Box } from '@/components/mockup'
 import { toast } from '@/components/mockup/layer'
 import { NavLink } from '@/components/shell/nav-link'
-import { gen, RANGE } from '@/lib/seeded'
 import { orgPath } from '@/lib/nav'
+import { RANGE } from '@/lib/seeded'
 
-import { ACTIVITY, METRICS, QUOTAS, TRAFFIC_DIVISOR, UPTIME } from '../../data/metrics'
-import { OFFER_SIZING } from '../../data/settings'
+import { offerLabel, offerSpec } from '../../adapters/offer'
+import { quotaItems } from '../../adapters/quotas'
+import { summaryOf, toUptimeDays } from '../../adapters/availability'
+import { nextRelease, nextWindowLabel } from '../../adapters/upgrade'
+import {
+  aggregationOf,
+  deltaPercent,
+  downsample,
+  headline,
+  RANGE_POINTS,
+  RANGE_WINDOW_MINUTES,
+} from '../../adapters/usage'
+import { METRICS } from '../../data/metrics'
 import { omitDefault, type OverviewSearch } from '../../search'
+import type { Metric } from '../../types'
 import { AvailabilityPanel } from '../ui/availability-panel'
 import { ActivityBox, InstanceBox, QuotasBox } from '../ui/overview-side'
 import { OverviewView } from '../ui/overview-view'
 import { TrafficPanel } from '../ui/traffic-panel'
 import { DeploymentHeaderFeature } from './deployment-header-feature'
+import { firstProblem } from './first-problem'
+import { ErrorState, Loading } from './query-state'
 import { useSheetFromUrl } from './use-sheet-from-url'
 
 type Props = {
@@ -26,81 +49,160 @@ type Props = {
 
 const linkClass = 'text-[13px] text-muted-foreground hover:text-brand'
 
-const offerSpec = (plan: string) => {
-  const [cpu, memory, database] = OFFER_SIZING[plan] ?? OFFER_SIZING.Business ?? [2, 4, 20, 2]
-  return `${cpu} vCPU · ${memory} GiB · ${database} GiB database`
+function Pending({ title, query }: { title: string; query: Parameters<typeof firstProblem>[0] }) {
+  return <Box title={title}>{firstProblem(query)}</Box>
 }
 
 export function OverviewFeature({ orgId, deploymentId, search, onSearch }: Props) {
   const range = search.range ?? '24h'
   const metricKey = search.metric ?? 'req'
-  const deployment = useDeployment(deploymentId)
+  const detail = useDeploymentDetail(deploymentId)
+  const releases = useReleaseAvailability(deploymentId)
+  const traffic = useTrafficMetrics(deploymentId, range)
+  const activeUsers = useActiveUsers(deploymentId, RANGE_WINDOW_MINUTES[range])
+  const monthlyUsers = useActiveUsers(deploymentId, RANGE_WINDOW_MINUTES['30d'])
+  const availability = useAvailability(deploymentId)
+  const quotas = useQuotas(deploymentId)
+  const members = useMembers().data
+  const activity = useActivity(
+    deploymentId,
+    (userId) => members?.find((m) => m.userId === userId)?.name
+  )
   const issuer = useIssuer().data ?? ''
   useSheetFromUrl(search.sheet)
 
-  const metric = METRICS.find((m) => m.key === metricKey) ?? METRICS[0]!
-  const [count, step, labelAxis, labelFull] = RANGE[range]
-  const points = useMemo(() => {
-    const base = metric.byRange[range].value
-    const total = metric.key === 'mau' ? (base * count) / TRAFFIC_DIVISOR[range] : base
-    const spike = metric.key === 'req' && range === '24h' ? 34 : -1
-    return gen(count, step, total, metric.key.charCodeAt(0) + range.length, spike)
-  }, [metric, range, count, step])
+  const [, , labelAxis, labelFull] = RANGE[range]
+  const metrics: Metric[] = useMemo(
+    () =>
+      METRICS.map((m) => {
+        const series = traffic.byMetric[m.key]
+        const mode = aggregationOf(m.key)
+        const value = series.current ? headline(series.current, mode) : 0
+        const shown = m.key === 'mau' && activeUsers.data != null ? activeUsers.data : value
+        const delta =
+          series.current && series.previous
+            ? deltaPercent(value, headline(series.previous, mode))
+            : 0
+        const entry = { value: shown, delta }
+        return { ...m, byRange: { '24h': entry, '7d': entry, '30d': entry } }
+      }),
+    [traffic.byMetric, activeUsers.data]
+  )
+  const metric = metrics.find((m) => m.key === metricKey) ?? metrics[0]!
+  const points = useMemo(
+    () =>
+      downsample(
+        traffic.byMetric[metricKey].current ?? [],
+        traffic.window,
+        RANGE_POINTS[range],
+        aggregationOf(metricKey)
+      ),
+    [traffic.byMetric, traffic.window, metricKey, range]
+  )
+
+  const view = detail.data?.view
+  const next = view && releases.data ? nextRelease(releases.data, view.version) : null
+  const days = useMemo(
+    () => (availability.data ? toUptimeDays(availability.data, Date.now()) : []),
+    [availability.data]
+  )
+  const header = (
+    <DeploymentHeaderFeature
+      orgId={orgId}
+      deploymentId={deploymentId}
+      onUpgrade={() => onSearch({ sheet: 'upgrade' })}
+    />
+  )
+  if (detail.error) {
+    return (
+      <>
+        {header}
+        <ErrorState error={detail.error} onRetry={() => void detail.refetch()} />
+      </>
+    )
+  }
 
   return (
     <OverviewView
-      header={
-        <DeploymentHeaderFeature
-          orgId={orgId}
-          deploymentId={deploymentId}
-          onUpgrade={() => onSearch({ sheet: 'upgrade' })}
-        />
-      }
-      nextVersion='0.9.2'
-      maintenance='Sun Dec 6 03:00'
+      header={header}
+      nextVersion={next?.version ?? null}
+      maintenance={nextWindowLabel(view?.maintenance_window, new Date())}
       onUpgrade={() => onSearch({ sheet: 'upgrade' })}
       traffic={
-        <TrafficPanel
-          metrics={METRICS}
-          range={range}
-          metric={metricKey}
-          points={points}
-          unit={metric.unit}
-          labelAxis={labelAxis}
-          labelFull={labelFull}
-          onRange={(r) => onSearch({ range: omitDefault(r, '24h') })}
-          onMetric={(m) => onSearch({ metric: omitDefault(m, 'req') })}
-        />
+        traffic.error ? (
+          <Box title='Traffic'>
+            <ErrorState error={traffic.error} onRetry={traffic.refetch} />
+          </Box>
+        ) : traffic.isLoading && !traffic.byMetric.req.current ? (
+          <Box title='Traffic'>
+            <Loading />
+          </Box>
+        ) : (
+          <TrafficPanel
+            metrics={metrics}
+            range={range}
+            metric={metricKey}
+            points={points}
+            unit={metric.unit}
+            labelAxis={labelAxis}
+            labelFull={labelFull}
+            onRange={(r) => onSearch({ range: omitDefault(r, '24h') })}
+            onMetric={(m) => onSearch({ metric: omitDefault(m, 'req') })}
+          />
+        )
       }
-      availability={<AvailabilityPanel days={UPTIME} />}
+      availability={
+        availability.data ? (
+          <AvailabilityPanel days={days} summary={summaryOf(availability.data)} />
+        ) : (
+          <Pending title='Availability' query={availability} />
+        )
+      }
       side={
         <>
-          <InstanceBox
-            host={issuer ? new URL(issuer).host : ''}
-            issuer={issuer}
-            version={deployment?.version ?? ''}
-            offer={deployment?.plan ?? ''}
-            offerSpec={offerSpec(deployment?.plan ?? 'Business')}
-            runsOn={deployment?.dataPlane ?? ''}
-            created='Mar 4, 2026'
-            onCopied={() => toast('Copied')}
-          />
-          <QuotasBox
-            items={QUOTAS}
-            link={
-              <NavLink dest={orgPath(orgId, 'settings/billing')} className={linkClass}>
-                Change plan
-              </NavLink>
-            }
-          />
-          <ActivityBox
-            items={ACTIVITY.map((a) => ({ icon: a.icon, name: a.name, sub: a.sub, time: a.time }))}
-            link={
-              <NavLink dest={orgPath(orgId, 'audit')} className={linkClass}>
-                All
-              </NavLink>
-            }
-          />
+          {view ? (
+            <InstanceBox
+              host={view.hostname ?? (issuer ? new URL(issuer).host : '')}
+              issuer={issuer}
+              version={view.version}
+              latest={next?.version ?? null}
+              offer={offerLabel(view.offer)}
+              offerSpec={offerSpec(view.resources)}
+              runsOn={view.dataplane_id ? `Data plane ${view.dataplane_id.slice(0, 8)}` : '—'}
+              created={new Date(view.created_at).toLocaleDateString('en-US', {
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric',
+              })}
+              onCopied={() => toast('Copied')}
+            />
+          ) : (
+            <Pending title='Instance' query={detail} />
+          )}
+          {quotas.data ? (
+            <QuotasBox
+              items={quotaItems(quotas.data, monthlyUsers.data ?? null)}
+              link={
+                <NavLink dest={orgPath(orgId, 'settings/billing')} className={linkClass}>
+                  Change plan
+                </NavLink>
+              }
+            />
+          ) : (
+            <Pending title='Quotas' query={quotas} />
+          )}
+          {activity.data ? (
+            <ActivityBox
+              items={activity.data}
+              link={
+                <NavLink dest={orgPath(orgId, 'audit')} className={linkClass}>
+                  All
+                </NavLink>
+              }
+            />
+          ) : (
+            <Pending title='Activity' query={activity} />
+          )}
         </>
       }
     />

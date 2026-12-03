@@ -21,6 +21,7 @@ type InstanceBoxProps = {
   offerSpec: string
   runsOn: string
   created: string
+  latest: string | null
   onCopied: () => void
 }
 
@@ -32,6 +33,7 @@ export function InstanceBox({
   offerSpec,
   runsOn,
   created,
+  latest,
   onCopied,
 }: InstanceBoxProps) {
   return (
@@ -63,7 +65,8 @@ export function InstanceBox({
             label: 'Version',
             value: (
               <>
-                <span className='font-mono'>{version}</span> <Tag tone='br'>0.9.2 available</Tag>
+                <span className='font-mono'>{version}</span>{' '}
+                {latest ? <Tag tone='br'>{latest} available</Tag> : null}
               </>
             ),
           },
@@ -78,11 +81,7 @@ export function InstanceBox({
           },
           {
             label: 'Runs on',
-            value: (
-              <>
-                Dedicated · <span className='font-mono'>{runsOn}</span>
-              </>
-            ),
+            value: <span className='font-mono'>{runsOn}</span>,
           },
           { label: 'Created', value: created },
         ]}

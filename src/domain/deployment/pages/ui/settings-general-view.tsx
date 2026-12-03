@@ -2,11 +2,12 @@ import { CopyButton, Field, PageHeader, RowList, SectionTitle } from '@/componen
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 
-import { WINDOWS } from '../../data/settings'
 import type { GeneralSettings } from '../../types'
-import { SimpleSelect } from './simple-select'
+import { SimpleSelect, type SelectOption } from './simple-select'
 
 type Props = {
+  identifiers: { id: string; namespace: string; created: string }
+  windows: SelectOption[]
   draft: GeneralSettings
   changes: number
   onChange: (patch: Partial<GeneralSettings>) => void
@@ -16,6 +17,8 @@ type Props = {
 }
 
 export function SettingsGeneralView({
+  identifiers,
+  windows,
   draft,
   changes,
   onChange,
@@ -52,7 +55,7 @@ export function SettingsGeneralView({
           label='Maintenance window'
           value={draft.window}
           onChange={(window) => onChange({ window })}
-          options={WINDOWS}
+          options={windows}
         />
       </div>
       <SectionTitle title='Identifiers' description='For support requests and the API.' />
@@ -61,13 +64,13 @@ export function SettingsGeneralView({
           rows={[
             {
               label: 'Deployment ID',
-              value: <CopyButton value='dep_01HV7Q2M' strong onCopied={onCopied} />,
+              value: <CopyButton value={identifiers.id} strong onCopied={onCopied} />,
             },
             {
               label: 'Namespace',
-              value: <span className='font-mono'>tenant-acme-sante-prod</span>,
+              value: <span className='font-mono'>{identifiers.namespace}</span>,
             },
-            { label: 'Created', value: 'Mar 4, 2026 by Nathael B.' },
+            { label: 'Created', value: identifiers.created },
           ]}
         />
       </div>

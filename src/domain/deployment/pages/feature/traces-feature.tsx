@@ -1,16 +1,18 @@
 import { useMemo, useState } from 'react'
 
-import { useDeployment, useTraces } from '@/api/deployment.api'
+import { useDeployment, useTraceDetail, useTraces } from '@/api/deployment.api'
 import { useRealms } from '@/api/shared.api'
 import { Box, Callout, CopyButton, EmptyState, SectionTitle, Stats } from '@/components/mockup'
 import { toast } from '@/components/mockup/layer'
 import { NavLink } from '@/components/shell/nav-link'
 import { PageHeader } from '@/components/mockup'
 import { Button } from '@/components/ui/button'
+import { ErrorState, Loading } from './query-state'
 import { ID } from '@/domain/shared/data/ids'
 import { deploymentPath, go, realmPath, withSearch } from '@/lib/nav'
 import { fmt } from '@/lib/seeded'
 
+import { toSpans, toTraces } from '../../adapters/traces'
 import { formatClock, formatMs } from '../../logic/format'
 import {
   baseTraces,
@@ -18,7 +20,6 @@ import {
   listTraces,
   percentile,
   selectedTrace,
-  spansOf,
 } from '../../logic/traces'
 import { omitDefault, TRACES_STEP, type TracesSearch } from '../../search'
 import {
@@ -39,7 +40,8 @@ type Props = {
 export function TracesFeature({ orgId, deploymentId, search, onSearch }: Props) {
   const deployment = useDeployment(deploymentId)
   const realms = useRealms().data
-  const traceData = useTraces().data
+  const traceQuery = useTraces(deploymentId)
+  const traceData = traceQuery.data
   const q = search.q ?? ''
   const status = search.status ?? 'all'
   const sort = search.sort ?? 'dur'
@@ -51,7 +53,7 @@ export function TracesFeature({ orgId, deploymentId, search, onSearch }: Props) 
     setText(q)
   }
 
-  const traces = useMemo(() => traceData?.traces ?? [], [traceData])
+  const traces = useMemo(() => toTraces(traceData?.hits ?? []), [traceData])
   const end = traceData?.end ?? 0
   const filtered = useMemo(() => baseTraces(traces, q, status), [traces, q, status])
   const list = useMemo(
@@ -68,7 +70,18 @@ export function TracesFeature({ orgId, deploymentId, search, onSearch }: Props) 
   const limit = currentIndex >= requested ? list.length : requested
   const shown = list.slice(0, limit)
 
-  if (!traceData) return null
+  const detail = useTraceDetail(current?.id)
+  const spans = useMemo(() => toSpans(detail.data ?? []), [detail.data])
+
+  if (traceQuery.error) {
+    return (
+      <>
+        <PageHeader title='Traces' description='Requests that crossed this deployment.' />
+        <ErrorState error={traceQuery.error} onRetry={() => void traceQuery.refetch()} />
+      </>
+    )
+  }
+  if (!traceData) return <Loading />
 
   const durations = traces.map((t) => t.duration)
   const errors = traces.filter((t) => t.status !== 'ok').length
@@ -79,7 +92,6 @@ export function TracesFeature({ orgId, deploymentId, search, onSearch }: Props) 
   const name = deployment?.name ?? ''
   const realmId = realms?.find((r) => r.deploymentId === deploymentId)?.id ?? ID.realm.customers
 
-  const spans = current ? spansOf(current) : []
   const spanIndex = Math.min(search.span ?? 0, spans.length - 1)
   const span = spans[spanIndex]
 
@@ -88,7 +100,7 @@ export function TracesFeature({ orgId, deploymentId, search, onSearch }: Props) 
       <PageHeader title='Traces' description={`Requests that crossed ${name} in the last hour.`} />
       <Stats
         items={[
-          { label: 'sampled requests', value: fmt(traces.length), sub: 'last hour, 1 in 50' },
+          { label: 'sampled requests', value: fmt(traces.length), sub: 'last hour' },
           { label: 'p50', value: formatMs(percentile(durations, 0.5)), sub: 'median' },
           {
             label: 'p95',
@@ -99,7 +111,7 @@ export function TracesFeature({ orgId, deploymentId, search, onSearch }: Props) 
           {
             label: 'errors',
             value: fmt(errors),
-            sub: `${((errors / traces.length) * 100).toFixed(1)}% of requests`,
+            sub: `${traces.length ? ((errors / traces.length) * 100).toFixed(1) : '0.0'}% of requests`,
             tone: errors ? 'er' : undefined,
           },
         ]}
@@ -145,7 +157,7 @@ export function TracesFeature({ orgId, deploymentId, search, onSearch }: Props) 
           </>
         ) : (
           <EmptyState>
-            No request matches.{' '}
+            {traces.length ? 'No request matches.' : 'No request in the last hour.'}{' '}
             <Button size='sm' onClick={clear}>
               Clear filters
             </Button>
@@ -204,7 +216,8 @@ export function TracesFeature({ orgId, deploymentId, search, onSearch }: Props) 
             <Callout tone='er' icon='alert' className='mt-6'>
               <div className='flex flex-wrap items-center gap-3'>
                 <div className='min-w-0 flex-1'>
-                  The verification email took {formatMs(spans[4]?.duration ?? 840)} on the shared
+                  The verification email took{' '}
+                  {formatMs(spans.find((x) => x.service === 'smtp')?.duration ?? 0)} on the shared
                   relay and the request timed out. Use your own email provider.
                 </div>
                 <Button size='sm' asChild>

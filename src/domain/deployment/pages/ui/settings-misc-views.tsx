@@ -50,6 +50,8 @@ export function SettingsResourcesView({
 
 type VersionProps = {
   current: string
+  released: string | null
+  nextVersion: string | null
   auto: boolean
   minor: boolean
   history: VersionHistoryEntry[]
@@ -75,11 +77,13 @@ export function SettingsVersionView(p: VersionProps) {
       <Box>
         <SettingRow
           title={<span className='font-medium'>Current version</span>}
-          detail={`FerrisKey ${p.current} · released Nov 18`}
+          detail={`FerrisKey ${p.current}${p.released ? ` · released ${p.released}` : ''}`}
         >
-          <Button variant='pri' onClick={p.onUpgrade}>
-            Upgrade to 0.9.2…
-          </Button>
+          {p.nextVersion ? (
+            <Button variant='pri' onClick={p.onUpgrade}>
+              Upgrade to {p.nextVersion}…
+            </Button>
+          ) : null}
         </SettingRow>
         <SettingRow
           title={<span className='font-medium'>Automatic upgrades</span>}
@@ -94,6 +98,7 @@ export function SettingsVersionView(p: VersionProps) {
           <Switch
             checked={p.minor}
             onCheckedChange={p.onMinor}
+            disabled={!p.auto}
             aria-label='Only non-breaking versions'
           />
         </SettingRow>
