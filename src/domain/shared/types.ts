@@ -8,6 +8,13 @@ export type Organisation = {
   ref?: string
 }
 
+export type OrganisationDetail = Organisation & {
+  slug: string
+  ownerId: string
+  maxUsers: number
+  mcpEnabled: boolean
+}
+
 export type Deployment = {
   id: string
   orgId: string
@@ -58,6 +65,8 @@ export type User = {
 }
 
 export type Member = {
+  userId: string
+  roleIds: string[]
   name: string
   email: string
   role: string

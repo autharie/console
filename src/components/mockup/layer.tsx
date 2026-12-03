@@ -30,14 +30,17 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
-import { peek } from '@/api/mock/shared.db'
+import { cachedDeployments, cachedOrganisations, cachedRealms } from '@/api/shared.cache'
 import {
+  sharedKeys,
   useApplications,
   useDeployments,
   useOrganisations,
   useRealms,
   useUsers,
 } from '@/api/shared.api'
+import { Skeleton } from '@/components/ui/skeleton'
+import { useQueryClient } from '@tanstack/react-query'
 import { NOTES } from '@/domain/shared/data/notes'
 import type { Deployment, Realm } from '@/domain/shared/types'
 import { signOut } from '@/lib/auth'
@@ -211,11 +214,13 @@ const levels: ReadonlyArray<string> = ['o', 'd', 'i', 'p']
 function ambient() {
   const route = currentRoute()
   const space = isSpaceRoute(route) ? route : null
-  const orgId = space?.orgId || peek.organisations()[0]?.id || ''
+  const orgId = space?.orgId || cachedOrganisations()[0]?.id || ''
   const deploymentId =
-    space?.deploymentId || peek.deployments().find((d) => d.orgId === orgId && !d.failure)?.id || ''
+    space?.deploymentId ||
+    cachedDeployments().find((d) => d.orgId === orgId && !d.failure)?.id ||
+    ''
   const realmId =
-    space?.realmId || peek.realms().find((r) => r.deploymentId === deploymentId)?.id || ''
+    space?.realmId || cachedRealms().find((r) => r.deploymentId === deploymentId)?.id || ''
   return { space, orgId, deploymentId, realmId }
 }
 
@@ -265,9 +270,9 @@ export function runPick(value: string, context: PickContext = {}) {
   } else if (kind === 'realm') {
     const deploymentId =
       context.realms?.find((r) => r.id === arg)?.deploymentId ??
-      peek.realms().find((r) => r.id === arg)?.deploymentId ??
+      cachedRealms().find((r) => r.id === arg)?.deploymentId ??
       here.deploymentId
-    const orgId = peek.deployments().find((d) => d.id === deploymentId)?.orgId ?? here.orgId
+    const orgId = cachedDeployments().find((d) => d.id === deploymentId)?.orgId ?? here.orgId
     go(realmPath(orgId, deploymentId, arg, space?.lv === 'i' ? tail : 'overview'))
   } else if (kind === 'go') {
     goTail(arg)
@@ -481,9 +486,15 @@ const STATIC_COMMANDS: Command[] = [
 
 function SpotlightBody() {
   const route = useRoute()
-  const organisations = useOrganisations().data
-  const allDeployments = useDeployments().data
-  const allRealms = useRealms().data
+  const organisationsQuery = useOrganisations()
+  const deploymentsQuery = useDeployments()
+  const realmsQuery = useRealms()
+  const organisations = organisationsQuery.data
+  const allDeployments = deploymentsQuery.data
+  const allRealms = realmsQuery.data
+  const loading =
+    organisationsQuery.isLoading || deploymentsQuery.isLoading || realmsQuery.isLoading
+  const failed = Boolean(organisationsQuery.error ?? deploymentsQuery.error ?? realmsQuery.error)
   const currentOrgId = isSpaceRoute(route) ? route.orgId : organisations?.[0]?.id
   const deployments = useMemo(
     () => (allDeployments ?? []).filter((d) => d.orgId === currentOrgId),
@@ -573,6 +584,15 @@ function SpotlightBody() {
         <kbd className={kbdClass}>esc</kbd>
       </label>
       <ul ref={listRef} role='listbox' className='m-0 max-h-[50vh] list-none overflow-y-auto p-1.5'>
+        {loading ? (
+          <li role='presentation' className='grid gap-2 px-2.5 py-2' aria-label='Loading results'>
+            <Skeleton className='h-4 w-2/5' />
+            <Skeleton className='h-4 w-3/5' />
+          </li>
+        ) : null}
+        {failed ? (
+          <li className='px-2.5 py-2 text-sm text-er'>Some results could not be loaded</li>
+        ) : null}
         {visible.length ? (
           visible.map((command, i) => {
             const heading = command.group !== group
@@ -689,15 +709,22 @@ const SWITCHER_LABEL: Record<SwitcherKind, string> = {
   realm: 'Switch realm',
 }
 
+const NOUN = { org: 'organisation', dep: 'deployment', realm: 'realm' } as const
+
 type SwitcherItem = { label: string; hint: string; pick: string }
 
 export function SwitcherPopover({ kind, className }: { kind: SwitcherKind; className?: string }) {
   const [open, setOpen] = useState(false)
   const anchor = useRef<Element>(document.body)
   const [query, setQuery] = useState('')
-  const organisations = useOrganisations().data
-  const deployments = useDeployments().data
-  const realms = useRealms().data
+  const client = useQueryClient()
+  const organisationsQuery = useOrganisations()
+  const deploymentsQuery = useDeployments()
+  const realmsQuery = useRealms()
+  const organisations = organisationsQuery.data
+  const deployments = deploymentsQuery.data
+  const realms = realmsQuery.data
+  const queries = { org: organisationsQuery, dep: deploymentsQuery, realm: realmsQuery }[kind]
 
   const route = useRoute()
   const orgId = isSpaceRoute(route) ? route.orgId : ''
@@ -708,9 +735,10 @@ export function SwitcherPopover({ kind, className }: { kind: SwitcherKind; class
     if (kind === 'org') {
       const items: SwitcherItem[] = (organisations ?? []).map((o) => {
         const count = (deployments ?? []).filter((d) => d.orgId === o.id).length
+        const hint = !deployments ? '' : count ? `${count} deployments` : 'No deployment'
         return {
           label: o.name,
-          hint: count ? `${count} deployments` : 'No deployment',
+          hint,
           pick: `org:${o.id}`,
         }
       })
@@ -780,6 +808,29 @@ export function SwitcherPopover({ kind, className }: { kind: SwitcherKind; class
         </label>
         <div className='px-2 pt-1.5 pb-0.5 font-mono text-[11.5px] text-subtle'>{model.title}</div>
         <div>
+          {queries.isLoading ? (
+            <div className='grid gap-2 px-2 py-2' aria-label='Loading'>
+              <Skeleton className='h-4 w-3/5' />
+              <Skeleton className='h-4 w-2/5' />
+            </div>
+          ) : null}
+          {queries.error ? (
+            <div className='flex items-center gap-2 px-2 py-1.5 text-13 text-er'>
+              Could not load {model.title.toLowerCase()}
+              <button
+                type='button'
+                onClick={() => void client.invalidateQueries({ queryKey: sharedKeys.all })}
+                className='ml-auto cursor-pointer border-0 bg-transparent text-13 text-brand'
+              >
+                Retry
+              </button>
+            </div>
+          ) : null}
+          {!queries.isLoading && !queries.error && !shown.length ? (
+            <div className='px-2 py-1.5 text-13 text-subtle'>
+              {query ? 'No match' : `No ${NOUN[kind]}`}
+            </div>
+          ) : null}
           {shown.map((item) => (
             <button
               key={item.pick}

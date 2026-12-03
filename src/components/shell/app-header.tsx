@@ -4,6 +4,7 @@ import { Icon, Sep } from '@/components/mockup/icons'
 import { Logo } from '@/components/mockup/icons'
 import { Menu, SwitcherPopover, openNotes, openSpotlight, toast } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useDeployments, useOrganisations, useRealms } from '@/api/shared.api'
 import {
   deploymentPath,
@@ -88,19 +89,22 @@ export function AppHeader({ route }: { route: SpaceRoute }) {
     .map((w) => w[0]?.toUpperCase())
     .join('')
   const openSheet = useOpenSheet()
-  const organisations = useOrganisations().data ?? []
+  const organisationsQuery = useOrganisations()
+  const organisations = organisationsQuery.data ?? []
   const deployments = useDeployments().data ?? []
   const realms = useRealms().data ?? []
 
-  const org = organisations.find((o) => o.id === route.orgId) ?? organisations[0]
+  const org =
+    organisations.find((o) => o.id === route.orgId) ?? (route.orgId ? undefined : organisations[0])
   const dep =
     deployments.find((d) => d.id === route.deploymentId) ??
     deployments.find((d) => d.orgId === org?.id)
   const realm =
     realms.find((r) => r.id === route.realmId) ?? realms.find((r) => r.deploymentId === dep?.id)
 
-  const orgId = org?.id ?? ''
-  const homeTarget = route.lv === 'p' ? platformPath('overview') : orgPath(orgId)
+  const orgId = org?.id ?? route.orgId
+  const homeTarget: Target =
+    route.lv === 'p' ? platformPath('overview') : orgId ? orgPath(orgId) : { to: '/', params: {} }
   const supportTarget = withSearch(
     orgPath(orgId, 'support/new'),
     route.lv === 'd' || route.lv === 'i' ? { type: 'deployment', dep: dep?.id ?? '' } : {}
@@ -136,6 +140,9 @@ export function AppHeader({ route }: { route: SpaceRoute }) {
           />
         ) : (
           <>
+            {!org && organisationsQuery.isLoading ? (
+              <Skeleton className='h-5 w-32' aria-label='Loading organisation' />
+            ) : null}
             {org ? (
               <Crumb
                 dest={orgPath(org.id)}
@@ -203,7 +210,7 @@ export function AppHeader({ route }: { route: SpaceRoute }) {
             ⌘K
           </kbd>
         </button>
-        {route.lv === 'p' ? null : (
+        {route.lv === 'p' || !orgId ? null : (
           <Button asChild>
             <NavLink dest={supportTarget}>
               <Icon d={SUPPORT_ICON} className='size-4' />
