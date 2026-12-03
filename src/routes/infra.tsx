@@ -1,28 +1,92 @@
 import { createRoute } from '@tanstack/react-router'
 
-import { ScreenStub } from '@/components/shell/screen-stub'
-import { parseListSearch } from '@/lib/search'
+import '@/domain/deployment/register'
+import {
+  BackupsPage,
+  DangerPage,
+  GeneralPage,
+  LogsPage,
+  OverviewPage,
+  ResourcesPage,
+  SecurityPage,
+  TracesPage,
+  UsagePage,
+  VersionPage,
+} from '@/domain/deployment/pages/feature/route-pages'
+import {
+  parseBackupsSearch,
+  parseLogsSearch,
+  parseOverviewSearch,
+  parseSecuritySearch,
+  parseSheetSearch,
+  parseTracesSearch,
+  parseUsageSearch,
+} from '@/domain/deployment/search'
 import { rootRoute } from '@/router'
-
-const stub = (path: string, name: string) =>
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path,
-    validateSearch: parseListSearch,
-    component: () => <ScreenStub name={name} />,
-  })
 
 const base = '/o/$orgId/deployments/$deploymentId'
 
+const noSearch = (): Record<string, never> => ({})
+
 export const infraRoutes = [
-  stub(`${base}/overview`, 'd-overview'),
-  stub(`${base}/observability/logs`, 'd-observability-logs'),
-  stub(`${base}/observability/traces`, 'd-observability-traces'),
-  stub(`${base}/observability/usage`, 'd-observability-usage'),
-  stub(`${base}/backups`, 'd-backups'),
-  stub(`${base}/security`, 'd-security'),
-  stub(`${base}/settings/general`, 'd-settings-general'),
-  stub(`${base}/settings/resources`, 'd-settings-resources'),
-  stub(`${base}/settings/version`, 'd-settings-version'),
-  stub(`${base}/settings/danger`, 'd-settings-danger'),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: `${base}/overview`,
+    validateSearch: parseOverviewSearch,
+    component: OverviewPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: `${base}/observability/logs`,
+    validateSearch: parseLogsSearch,
+    component: LogsPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: `${base}/observability/traces`,
+    validateSearch: parseTracesSearch,
+    component: TracesPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: `${base}/observability/usage`,
+    validateSearch: parseUsageSearch,
+    component: UsagePage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: `${base}/backups`,
+    validateSearch: parseBackupsSearch,
+    component: BackupsPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: `${base}/security`,
+    validateSearch: parseSecuritySearch,
+    component: SecurityPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: `${base}/settings/general`,
+    validateSearch: noSearch,
+    component: GeneralPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: `${base}/settings/resources`,
+    validateSearch: parseSheetSearch,
+    component: ResourcesPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: `${base}/settings/version`,
+    validateSearch: parseBackupsSearch,
+    component: VersionPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: `${base}/settings/danger`,
+    validateSearch: noSearch,
+    component: DangerPage,
+  }),
 ]
