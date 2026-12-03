@@ -18,7 +18,7 @@ import type { ProviderKey } from '../../../types'
 import { toChoices } from '../../../lib/choices'
 import { FormInput, FormSelect } from '../../ui/form-parts'
 import { CloseOnlyFooter, SheetFooter } from '../../ui/sheet-footer'
-import { sheetKey, useClearSheetOnClose } from '../use-sheet-param'
+import { sheetKey, useClearSheetOnClose } from '@/lib/sheet-param'
 
 export function CloudSheet({ provider }: { provider: ProviderKey }) {
   useClearSheetOnClose(sheetKey('cloud', provider))

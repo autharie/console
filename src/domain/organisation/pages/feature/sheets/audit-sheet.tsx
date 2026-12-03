@@ -3,7 +3,7 @@ import { Box, CopyButton, RowList, SectionTitle } from '@/components/mockup'
 import { SheetFrame, toast } from '@/components/mockup/layer'
 
 import { CloseOnlyFooter } from '../../ui/sheet-footer'
-import { sheetKey, useClearSheetOnClose } from '../use-sheet-param'
+import { sheetKey, useClearSheetOnClose } from '@/lib/sheet-param'
 
 export function AuditSheet({ id }: { id: string }) {
   useClearSheetOnClose(sheetKey('audit', id))

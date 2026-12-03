@@ -3,7 +3,7 @@ import { useRealms } from '@/api/shared.api'
 import { closeLayer, toast } from '@/components/mockup/layer'
 import { go, isSpaceRoute, realmPath, useRoute } from '@/lib/nav'
 
-import { useClearSheetOnClose } from '@/domain/organisation/pages/feature/use-sheet-param'
+import { useClearSheetOnClose } from '@/lib/sheet-param'
 
 import { isRealmName, slug } from '../../../lib/text'
 import { ISSUER_HOST } from '../../../data/constants'

@@ -7,7 +7,7 @@ import { SheetFrame, closeLayer, toast } from '@/components/mockup/layer'
 import { ORG_PERMISSIONS } from '../../../data/org-fixtures'
 import { FormInput, ToggleRow } from '../../ui/form-parts'
 import { SheetFooter } from '../../ui/sheet-footer'
-import { sheetKey, useClearSheetOnClose } from '../use-sheet-param'
+import { sheetKey, useClearSheetOnClose } from '@/lib/sheet-param'
 
 export function NewRoleSheet() {
   useClearSheetOnClose(sheetKey('neworole'))

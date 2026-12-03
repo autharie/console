@@ -27,7 +27,7 @@ import { RolesView } from '../ui/roles-view'
 import { TokensView } from '../ui/tokens-view'
 import { UsageView } from '../ui/usage-view'
 import { pageNumber, pageSizeOf, useOrgPage } from './use-org-page'
-import { useOpenSheet, useSheetFromUrl } from './use-sheet-param'
+import { useOpenSheet, useSheetFromUrl } from '@/lib/sheet-param'
 
 export function GeneralPage() {
   const { orgRef, orgName } = useOrgPage('settings/general')

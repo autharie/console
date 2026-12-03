@@ -15,6 +15,7 @@ import {
   type Target,
 } from '@/lib/nav'
 import { cn } from '@/lib/utils'
+import { useOpenSheet } from '@/lib/sheet-param'
 import { useSession } from '@/store/session'
 
 import { NavLink } from './nav-link'
@@ -78,6 +79,7 @@ const CrumbSep = () => (
 
 export function AppHeader({ route }: { route: SpaceRoute }) {
   const { mode } = useSession()
+  const openSheet = useOpenSheet()
   const organisations = useOrganisations().data ?? []
   const deployments = useDeployments().data ?? []
   const realms = useRealms().data ?? []
@@ -223,7 +225,7 @@ export function AppHeader({ route }: { route: SpaceRoute }) {
                   <small className='m-0 font-normal text-subtle'>nathael@acme-sante.fr</small>
                 </span>
               ),
-              pick: 'sh:profile',
+              onSelect: () => openSheet('profile'),
             },
             null,
             { label: 'Platform (staff)', pick: 'go:p/overview' },

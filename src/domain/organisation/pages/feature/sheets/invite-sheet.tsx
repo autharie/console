@@ -6,7 +6,7 @@ import { SheetFrame, closeLayer, toast } from '@/components/mockup/layer'
 import { SEATS } from '../../../data/org-fixtures'
 import { FormTextarea, OptionCards } from '../../ui/form-parts'
 import { SheetFooter } from '../../ui/sheet-footer'
-import { sheetKey, useClearSheetOnClose } from '../use-sheet-param'
+import { sheetKey, useClearSheetOnClose } from '@/lib/sheet-param'
 
 const ROLES = [
   { value: 'Admin', title: 'Admin', hint: 'All but ownership' },
