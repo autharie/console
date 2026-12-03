@@ -85,7 +85,7 @@ function PlanStep({ draft, tiers, regions, onTier, onMau, onRegion }: FunnelView
   const estimate = estimateCost(tier, draft.mau)
   return (
     <div className='relative grid gap-6'>
-      <div className='grid gap-5'>
+      <div className='grid gap-9'>
         <UserScale mau={draft.mau} onChange={onMau} />
         <PlanColumns tiers={tiers} mau={draft.mau} value={draft.tier} onValueChange={onTier} />
         <Field label='Region'>
