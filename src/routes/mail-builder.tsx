@@ -15,5 +15,6 @@ const stub = (path: string, name: string) =>
 const base = '/o/$orgId/deployments/$deploymentId/realms/$realmId/branding'
 
 export const mailBuilderRoutes = [
+  stub(`${base}/templates`, 'i-branding-templates'),
   stub(`${base}/templates/$templateId/edit`, 'i-branding-templates-edit'),
 ]

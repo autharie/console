@@ -14,4 +14,8 @@ const stub = (path: string, name: string) =>
 
 const base = '/o/$orgId/deployments/$deploymentId/realms/$realmId/branding'
 
-export const pageBuilderRoutes = [stub(`${base}/pages/$pageType/edit`, 'i-branding-pages-edit')]
+export const pageBuilderRoutes = [
+  stub(`${base}/pages`, 'i-branding-pages'),
+  stub(`${base}/theme`, 'i-branding-theme'),
+  stub(`${base}/pages/$pageType/edit`, 'i-branding-pages-edit'),
+]
