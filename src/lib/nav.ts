@@ -1,0 +1,262 @@
+import { useMemo } from 'react'
+import { useRouterState } from '@tanstack/react-router'
+
+export type Level = 'o' | 'd' | 'i' | 'p'
+
+export type TabDef = readonly [key: string, label: string]
+export type SubGroup = readonly [label: string, items: ReadonlyArray<TabDef>]
+
+export const TABS: Record<Level, ReadonlyArray<TabDef>> = {
+  o: [
+    ['overview', 'Overview'],
+    ['deployments', 'Deployments'],
+    ['audit', 'Audit logs'],
+    ['support', 'Support'],
+    ['settings', 'Settings'],
+  ],
+  d: [
+    ['overview', 'Overview'],
+    ['observability', 'Observability'],
+    ['backups', 'Backups'],
+    ['security', 'Security'],
+    ['settings', 'Settings'],
+  ],
+  i: [
+    ['overview', 'Overview'],
+    ['applications', 'Applications'],
+    ['users', 'Users'],
+    ['organisations', 'Organisations'],
+    ['roles', 'Roles'],
+    ['branding', 'Branding'],
+    ['agents', 'Agents'],
+    ['webhooks', 'Webhooks'],
+  ],
+  p: [
+    ['overview', 'Overview'],
+    ['billing', 'Billing'],
+    ['deployments', 'Deployments'],
+    ['organisations', 'Organisations'],
+    ['support', 'Support'],
+    ['dataplanes', 'Data planes'],
+    ['upgrades', 'Upgrades'],
+    ['releases', 'Releases'],
+    ['features', 'Features'],
+    ['trail', 'Trail'],
+  ],
+}
+
+export const SUB: Record<string, ReadonlyArray<SubGroup>> = {
+  'o-settings': [
+    [
+      'Organisation',
+      [
+        ['general', 'General'],
+        ['members', 'Members'],
+        ['roles', 'Roles'],
+      ],
+    ],
+    [
+      'Billing',
+      [
+        ['billing', 'Plan & invoices'],
+        ['usage', 'Usage'],
+      ],
+    ],
+    [
+      'Integrations',
+      [
+        ['cloud', 'Cloud accounts'],
+        ['tokens', 'API tokens'],
+      ],
+    ],
+    ['', [['danger', 'Danger zone']]],
+  ],
+  'd-settings': [
+    [
+      'Deployment',
+      [
+        ['general', 'General'],
+        ['resources', 'Resources'],
+        ['version', 'Version & upgrades'],
+      ],
+    ],
+    ['', [['danger', 'Danger zone']]],
+  ],
+  'd-observability': [
+    [
+      'Signals',
+      [
+        ['logs', 'Logs'],
+        ['traces', 'Traces'],
+        ['usage', 'Usage'],
+      ],
+    ],
+  ],
+  'i-branding': [
+    [
+      'Login',
+      [
+        ['login', 'Universal login'],
+        ['domains', 'Custom domains'],
+      ],
+    ],
+    [
+      'Authentication',
+      [
+        ['pages', 'Pages'],
+        ['theme', 'Theme'],
+      ],
+    ],
+    [
+      'Messages',
+      [
+        ['email', 'Email provider'],
+        ['templates', 'Email templates'],
+        ['phone', 'Phone provider'],
+      ],
+    ],
+  ],
+}
+
+export type Ids = { orgId: string; deploymentId?: string; realmId?: string }
+
+export type Target = {
+  to: string
+  params: Record<string, string>
+  search?: Record<string, string>
+}
+
+export type Screen = 'page' | 'funnel' | 'builder' | 'supportNew'
+
+export type SpaceRoute = {
+  lv: Level
+  orgId: string
+  deploymentId: string
+  realmId: string
+  p: string
+  sub: string
+  sk: string
+  rest: string[]
+  screen: Screen
+}
+
+export type AppRoute = SpaceRoute | { lv: 'signin' }
+
+export const isSpaceRoute = (r: AppRoute): r is SpaceRoute => r.lv !== 'signin'
+
+export const orgPath = (orgId: string, tail = 'overview'): Target => ({
+  to: `/o/$orgId/${tail}`,
+  params: { orgId },
+})
+
+export const deploymentPath = (orgId: string, deploymentId: string, tail = 'overview'): Target => ({
+  to: `/o/$orgId/deployments/$deploymentId/${tail}`,
+  params: { orgId, deploymentId },
+})
+
+export const realmPath = (
+  orgId: string,
+  deploymentId: string,
+  realmId: string,
+  tail = 'overview'
+): Target => ({
+  to: `/o/$orgId/deployments/$deploymentId/realms/$realmId/${tail}`,
+  params: { orgId, deploymentId, realmId },
+})
+
+export const platformPath = (tail = 'overview'): Target => ({
+  to: `/platform/${tail}`,
+  params: {},
+})
+
+export function spacePath(lv: Level, ids: Ids, tail = 'overview'): Target {
+  if (lv === 'p') return platformPath(tail)
+  if (lv === 'o' || !ids.deploymentId) return orgPath(ids.orgId, tail)
+  if (lv === 'd' || !ids.realmId) return deploymentPath(ids.orgId, ids.deploymentId, tail)
+  return realmPath(ids.orgId, ids.deploymentId, ids.realmId, tail)
+}
+
+export function withSearch(target: Target, search: Record<string, string>): Target {
+  return { ...target, search }
+}
+
+export function targetHref(target: Target): string {
+  const path = target.to.replace(/\$(\w+)/g, (_, key: string) =>
+    encodeURIComponent(target.params[key] ?? '')
+  )
+  const query = target.search ? new URLSearchParams(target.search).toString() : ''
+  return query ? `${path}?${query}` : path
+}
+
+export function parsePath(pathname: string): AppRoute {
+  const segs = pathname.split('/').filter(Boolean)
+  const first = segs[0]
+  let lv: Level
+  let orgId = ''
+  let deploymentId = ''
+  let realmId = ''
+  let i: number
+  if (first === 'platform') {
+    lv = 'p'
+    i = 1
+  } else if (first === 'o') {
+    lv = 'o'
+    orgId = segs[1] ?? ''
+    i = 2
+    if (segs[2] === 'deployments' && segs[3] && segs[3] !== 'new') {
+      lv = 'd'
+      deploymentId = segs[3]
+      i = 4
+      if (segs[4] === 'realms' && segs[5]) {
+        lv = 'i'
+        realmId = segs[5]
+        i = 6
+      }
+    }
+  } else {
+    return first === 'signin' ? { lv: 'signin' } : parsePath('/o')
+  }
+  const tab = segs[i]
+  const p = TABS[lv].some((t) => t[0] === tab) ? (tab as string) : 'overview'
+  const rest = tab === p ? segs.slice(i + 1) : []
+  const sk = `${lv}-${p}`
+  const groups = SUB[sk]
+  let sub = rest[0] ?? ''
+  if (groups && !groups.some((g) => g[1].some((x) => x[0] === sub))) {
+    sub = groups[0]?.[1][0]?.[0] ?? ''
+  }
+  let screen: Screen = 'page'
+  if (lv === 'o' && p === 'deployments' && rest[0] === 'new') screen = 'funnel'
+  else if (lv === 'o' && p === 'support' && rest[0] === 'new') screen = 'supportNew'
+  else if (
+    lv === 'i' &&
+    p === 'branding' &&
+    (rest[0] === 'templates' || rest[0] === 'pages') &&
+    rest[2] === 'edit'
+  ) {
+    screen = 'builder'
+  }
+  return { lv, orgId, deploymentId, realmId, p, sub, sk, rest, screen }
+}
+
+type NavigatorBinding = {
+  navigate: (target: Target, replace: boolean) => void
+  pathname: () => string
+}
+
+let binding: NavigatorBinding | null = null
+
+export function bindNavigator(next: NavigatorBinding) {
+  binding = next
+}
+
+export function go(target: Target, options: { replace?: boolean } = {}) {
+  binding?.navigate(target, options.replace ?? false)
+}
+
+export const currentRoute = (): AppRoute => parsePath(binding?.pathname() ?? '/')
+
+export function useRoute(): AppRoute {
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  return useMemo(() => parsePath(pathname), [pathname])
+}

@@ -1,0 +1,31 @@
+# Workstream rules (read with SPEC.md)
+
+You port screens of `docs/mockup/autharie-console.html` to React. Read SPEC.md first. Fidelity is the goal: same layout, same copy (verbatim English), same sample data, same interactions (open sheet, confirm dialog, toast, filter, form validation, empty state, disabled states). The mockup file is large and the lines are long: use `sed -n 'A,Bp' file | cut -c1-3000` and grep by key. **When a key (`V['...']`, `SH.x`, `SHI.x`, `CF.x`, `ACT.x`, `MORE.x`) is defined several times, the LAST definition wins** (the mockup patches itself later in the file).
+
+## Structure per domain
+```
+src/domain/<domain>/types.ts
+src/domain/<domain>/data/*.ts        typed fixtures ported from the mockup consts (named fields, not tuples; UUID ids, human name as a field)
+src/domain/<domain>/pages/feature/*  containers: hooks, URL search state, mutations, navigation, overlay wiring
+src/domain/<domain>/pages/ui/*       presentational components, props only, no router, no query
+src/api/<x>.api.ts                   TanStack Query hooks + mutations (invalidate on success)
+src/api/mock/<x>.db.ts               in-memory db, `respond()` from src/api/mock/respond.ts
+```
+Replace the stub in your route file with `createRoute({... component: YourFeatureComponent, validateSearch })`. Keep the exported array name. Routes read params with `useParams`, state with `useSearch`, and write with `navigate({ search })`.
+
+## Available from the foundation (read-only, do not edit)
+- Theme tokens (SPEC item 1) and `src/components/ui/*`: Button (variants default, pri, danger, outlineDanger, ghost; sizes default, sm, icon, sm-icon, wide), Input, Textarea, Select, Switch, Checkbox, Segmented, Tabs, Table, Dialog, Sheet, DropdownMenu, Popover, Tooltip, Badge, Label, Card, Skeleton, Avatar, Meter, Spinner.
+- `src/components/mockup`: PageHeader, SectionTitle, Box, Stat/Stats, Meters, Field, StatusDot, StatusBadge, Tag (onRemove), CopyButton, RowList, Timeline, ListGroup/ListItem, Callout, DataTable (columns, rows, onRowClick, clickable, dense, expand, extraRows, footer), Pagination + paginate(), FilterBar, Chart, EmptyState, Icon/ICON/Logo/Sep (barrel `index.ts`).
+- `src/components/mockup/layer.tsx`: `toast`, `openSheet`, `closeLayer`, `openDialog`, `closeDialog`, `confirmDialog({title, body?, extra?, confirmLabel, danger?, typeToConfirm?, onConfirm})`, `infoDialog`, `SheetFrame({title, footer?, children})`, `DialogFrame`, `Menu({anchor, items})`, and the registries `registerSheet(key, render)`, `registerConfirm`, `registerAction`, `openSheetByKey`, `confirmByKey`. Menu items `{label, pick?, onSelect?, danger?}`.
+- `src/lib/nav.ts`: `orgPath`, `deploymentPath`, `realmPath`, `platformPath`, `go`, `useRoute`, `targetHref`, `NavLink` in `src/components/shell`. `src/lib/search.ts`: `parseListSearch`, `asString`, `asInt`, `asOneOf`, `dropUndefined`, `withPageReset`. `src/lib/seeded.ts`: seeded `rnd`, `gen`, `short`, `fmt`, `NOW`, `RANGE`.
+- `src/store/session.ts` (`useSession`: mode, behalf, signedIn). Shared data hooks in `src/api/shared.api.ts` (useOrganisations, useDeployments, useRealms, useApplications, useUsers, useMembers, usePolicies, useWebhooks, useDataPlanes, useTenants, useReleases, useRegions, useTiers, useSupportWaiting...) and types in `src/domain/shared/types.ts`, fixtures in `src/domain/shared/data/`. Read them before porting data; reuse, do not duplicate. If you need a new field on a shared type, report it instead of editing.
+
+## Rules
+1. **Tailwind + tokens only.** No hex colours (except inside user-editable theme/preview content that is itself data, as in the login preview), no new CSS file, no inline `style` for things Tailwind can express (computed widths/heights from data are fine). Compose from the primitives above. If a primitive is missing a variant you need, build a local component in your domain's `ui/` folder and say so in the report.
+2. **URL state.** Tabs, sub-tabs, filters, `q`, sort, `page`/`pageSize`, range, segmented controls and the open sheet (`?sheet=<key>`) are search params or path segments, validated with `validateSearch` (extend `parseListSearch`). Defaults are omitted. Typing in `q` uses `replace`. Changing a filter resets `page`. Add `Pagination` to every list/table that can grow. Opening a sheet from the URL: in the feature container, `useEffect` on `search.sheet` calls `openSheetByKey`, closing removes the param.
+3. **Ids.** UUIDs everywhere (use `crypto.randomUUID()` for created items and hard-coded v4 UUID strings for fixtures). Links built with the path helpers, never string-concatenated.
+4. **Interactions.** Every `data-act`, `data-pick` item, sheet, confirm and toast of your screens in the mockup must exist with the same copy and effect on the in-memory db. Sheets are registered with `registerSheet`, actions with `registerAction`, confirms with `registerConfirm`, from a `register.ts` of your domain imported by your route file.
+5. **Code.** TypeScript strict, no `any`, named exports for components except route-level default exports if you prefer, no comments (names carry meaning), functions short, `ui` components pure. Imitate the layering of `../autharie_old` for container/ui only. Run prettier on your files.
+6. **Scope discipline.** Write only inside the files you own. Anything in `src/router.tsx`, `src/main.tsx`, `src/lib/**`, `src/store/**`, `src/components/{ui,mockup,shell}/**`, `src/index.css`, `package.json`, `src/domain/shared/**`, `src/api/shared.api.ts`, other workstreams' files: do not touch; report the exact change needed. Never run git. Other agents are editing other folders at the same time, so `tsc -b` may show errors outside your files; judge only yours (`rtk pnpm exec tsc -b 2>&1 | rg '<your paths>'`).
+7. **Verification (exit).** `PATH=/opt/homebrew/bin:$PATH rtk pnpm exec tsc -b` filtered to your paths; `PATH=/opt/homebrew/bin:$PATH rtk pnpm exec oxlint <your paths>`; `rtk pnpm exec prettier --check <your paths>`. Then walk each screen of your list against the mockup source once more and list any difference you know of.
+8. **Report.** Files created/changed (paths), routes done, screens ported (mockup key -> file), sheets/confirms/actions registered, differences or gaps from the mockup, requests for orchestrator-owned changes (exact lines), verification output tail. No prose.

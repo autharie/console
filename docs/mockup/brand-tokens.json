@@ -1,0 +1,19 @@
+{
+  "color": {
+    "violet-600": "#5B3CE6",
+    "violet-700": "#4A2FC4",
+    "violet-100": "#D9D2FF",
+    "violet-50": "#F1EEFF",
+    "ink": "#1A1446",
+    "azure": "#2F5BE8",
+    "coral": "#FF7A59",
+    "slate": "#5B577A",
+    "line": "#E4E0F5",
+    "mist": "#F7F6FC",
+    "success": "#12A07A",
+    "warning": "#F5A524",
+    "danger": "#E5484D"
+  },
+  "font": { "family": "Figtree", "weights": [400, 600, 800] },
+  "radius": { "s": 8, "m": 16, "l": 28 }
+}

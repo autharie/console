@@ -1,14 +1,36 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "react", "import", "oxc"],
-  "categories": { "correctness": "error" },
+  "categories": {
+    "correctness": "error"
+  },
   "rules": {
     "react/react-in-jsx-scope": "off",
     "react/purity": "off",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }],
+    "react/only-export-components": [
+      "warn",
+      {
+        "allowConstantExport": true
+      }
+    ],
     "react-hooks/rules-of-hooks": "error",
     "react-hooks/exhaustive-deps": "warn",
     "typescript/no-explicit-any": "error"
   },
-  "ignorePatterns": ["dist", "src/api/api.client.ts"]
+  "ignorePatterns": ["dist"],
+  "overrides": [
+    {
+      "files": [
+        "src/components/mockup/layer.tsx",
+        "src/components/mockup/pagination.tsx",
+        "src/components/mockup/chart.tsx",
+        "src/components/mockup/icons.tsx",
+        "src/components/ui/button.tsx",
+        "src/components/theme-provider.tsx"
+      ],
+      "rules": {
+        "react/only-export-components": "off"
+      }
+    }
+  ]
 }
