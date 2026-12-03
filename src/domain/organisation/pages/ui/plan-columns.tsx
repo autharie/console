@@ -38,6 +38,7 @@ const ROWS: ReadonlyArray<{ label: string; value: (t: Tier, mau: number) => Reac
     label: 'Extra users',
     value: (t) => (t.overagePerMau ? `€${t.overagePerMau} per MAU` : 'Custom'),
   },
+  { label: 'SLA', value: (t) => t.sla },
   { label: 'Data plane', value: (t) => t.dataPlane },
   { label: 'Backups', value: (t) => t.backups },
 ]

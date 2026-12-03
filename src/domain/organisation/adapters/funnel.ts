@@ -89,3 +89,24 @@ export const estimateCost = (tier: PlanTier, mau: number): Estimate => {
     total: tier.basePrice + extraCost,
   }
 }
+
+type RegionTier = { regions: ReadonlyArray<string> }
+
+const restrictedKeys = (tiers: ReadonlyArray<RegionTier>) =>
+  new Set(tiers.flatMap((t) => t.regions))
+
+export const isRegionAvailable = (
+  tier: RegionTier,
+  tiers: ReadonlyArray<RegionTier>,
+  region: string
+) => !restrictedKeys(tiers).has(region) || tier.regions.includes(region)
+
+export const effectiveRegion = <R extends { key: string }>(
+  tier: RegionTier,
+  tiers: ReadonlyArray<RegionTier>,
+  regions: ReadonlyArray<R>,
+  wanted: string
+): R | undefined => {
+  const open = regions.filter((r) => isRegionAvailable(tier, tiers, r.key))
+  return open.find((r) => r.key === wanted) ?? open[0]
+}

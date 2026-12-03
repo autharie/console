@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { MAU_SCALE, estimateCost, scaleCaption, scaleIndexOf } from './funnel'
+import {
+  MAU_SCALE,
+  effectiveRegion,
+  estimateCost,
+  isRegionAvailable,
+  scaleCaption,
+  scaleIndexOf,
+} from './funnel'
 
 const TIERS = [
   { name: 'Starter', basePrice: 49, includedMau: 1000, overagePerMau: 0.05 },
@@ -45,5 +52,28 @@ describe('user scale', () => {
 
   it('quotes the open-ended stop instead of pricing it', () => {
     expect(estimateCost(TIERS[1], 10_000_001).custom).toBe(true)
+  })
+})
+
+describe('region availability', () => {
+  const tiers = [{ regions: ['fr-par', 'nl-ams'] }, { regions: ['fr-par', 'nl-ams', 'pl-waw'] }]
+  const regions = [{ key: 'fr-par' }, { key: 'nl-ams' }, { key: 'pl-waw' }, { key: 'local' }]
+
+  it('closes a known region that the offer does not include', () => {
+    expect(isRegionAvailable(tiers[0], tiers, 'pl-waw')).toBe(false)
+    expect(isRegionAvailable(tiers[1], tiers, 'pl-waw')).toBe(true)
+  })
+
+  it('never restricts a region no offer mentions', () => {
+    expect(isRegionAvailable(tiers[0], tiers, 'local')).toBe(true)
+  })
+
+  it('moves the choice to the first open region when the offer closes it', () => {
+    expect(effectiveRegion(tiers[0], tiers, regions, 'pl-waw')?.key).toBe('fr-par')
+    expect(effectiveRegion(tiers[1], tiers, regions, 'pl-waw')?.key).toBe('pl-waw')
+  })
+
+  it('returns nothing when no region is served', () => {
+    expect(effectiveRegion(tiers[0], tiers, [], 'fr-par')).toBeUndefined()
   })
 })
