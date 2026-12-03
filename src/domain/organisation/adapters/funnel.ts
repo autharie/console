@@ -36,3 +36,26 @@ export const deploymentRequest = (
     tier: tierCodeFor(offer, tiers),
   }
 }
+
+type PlanTier = { name: string; basePrice: number; includedMau: number; overagePerMau: number }
+
+export type Estimate = {
+  custom: boolean
+  base: number
+  extraMau: number
+  extraCost: number
+  total: number
+}
+
+export const estimateCost = (tier: PlanTier, mau: number): Estimate => {
+  if (!tier.basePrice) return { custom: true, base: 0, extraMau: 0, extraCost: 0, total: 0 }
+  const extraMau = Math.max(0, mau - tier.includedMau)
+  const extraCost = extraMau * tier.overagePerMau
+  return {
+    custom: false,
+    base: tier.basePrice,
+    extraMau,
+    extraCost,
+    total: tier.basePrice + extraCost,
+  }
+}

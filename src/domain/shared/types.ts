@@ -160,6 +160,8 @@ export type Tier = {
   includedMau: number
   overagePerMau: number
   blurb: string
+  dataPlane: string
+  backups: string
 }
 
 export type NotesGroup = {

@@ -8,8 +8,10 @@ import { orgPath } from '@/lib/nav'
 import { fmt } from '@/lib/seeded'
 import type { Region, Tier } from '@/domain/shared/types'
 
+import { estimateCost } from '../../adapters/funnel'
 import type { FunnelDraft } from '../../types'
 import { OptionCards } from './form-parts'
+import { PlanColumns } from './plan-columns'
 import { StepIndicator } from './step-indicator'
 
 export type FunnelStep = 1 | 2 | 3
@@ -96,66 +98,52 @@ function GeneralStep({ draft, regions, onName, onRegion }: FunnelViewProps) {
 
 function PlanStep({ draft, tiers, onTier, onMau }: FunnelViewProps) {
   const tier = tiers.find((t) => t.name === draft.tier) ?? tiers[0]
-  const over = tier.includedMau ? Math.max(0, draft.mau - tier.includedMau) : 0
-  const total = tier.basePrice + over * tier.overagePerMau
+  const estimate = estimateCost(tier, draft.mau)
   return (
-    <>
-      <div className='mb-4'>
-        <OptionCards
-          options={tiers.map((t) => ({
-            value: t.name,
-            title: t.name,
-            hint: (
-              <>
-                <span className='block'>
-                  {t.basePrice ? `€${t.basePrice} / month` : 'Contact sales'}
-                </span>
-                <span className='block'>{t.blurb}</span>
-              </>
-            ),
-          }))}
-          value={draft.tier}
-          onValueChange={onTier}
-        />
+    <div className='relative grid gap-6'>
+      <div className='grid gap-5'>
+        <Field label={`Expected monthly active users: ${fmt(draft.mau)}`}>
+          <input
+            type='range'
+            aria-label='Expected monthly active users'
+            min={0}
+            max={60000}
+            step={500}
+            value={draft.mau}
+            onChange={(e) => onMau(Number(e.target.value))}
+            className='w-full accent-brand'
+          />
+        </Field>
+        <PlanColumns tiers={tiers} value={draft.tier} onValueChange={onTier} />
       </div>
-      <Field label={`Expected monthly active users: ${fmt(draft.mau)}`}>
-        <input
-          type='range'
-          aria-label='Expected monthly active users'
-          min={500}
-          max={60000}
-          step={500}
-          value={draft.mau}
-          onChange={(e) => onMau(Number(e.target.value))}
-          className='w-full accent-brand'
-        />
-      </Field>
-      <div className='mt-5 flex flex-wrap items-baseline justify-between gap-3 rounded-md border border-border bg-surface px-4 py-3.5'>
-        <span className='text-muted-foreground'>Estimated monthly cost</span>
-        <b className='text-xl font-medium tabular-nums'>
-          {tier.basePrice ? `€${fmt(Math.round(total))}` : 'Custom'}
+      <aside
+        aria-label='Estimated cost'
+        className='grid gap-3 rounded-md border border-border bg-surface p-4 xl:absolute xl:top-0 xl:left-full xl:ml-6 xl:w-[280px]'
+      >
+        <span className='text-[12.5px] text-subtle'>You will be billed</span>
+        <b className='text-2xl font-medium tabular-nums'>
+          {estimate.custom ? 'Custom' : `€${fmt(Math.round(estimate.total))}`}
+          {estimate.custom ? null : (
+            <span className='text-[13px] font-normal text-muted-foreground'> / month</span>
+          )}
         </b>
-        <span className='w-full text-[12.5px] text-subtle'>
-          {tier.basePrice
-            ? `€${tier.basePrice} base${over ? ` + ${fmt(over)} extra MAU × €${tier.overagePerMau}` : ''}, excl. VAT`
-            : 'Quoted by sales'}
-        </span>
-      </div>
-      {over && draft.tier === 'Starter' ? (
-        <Callout
-          tone='in'
-          icon='info'
-          className='mt-2'
-          actions={
-            <Button size='sm' onClick={() => onTier('Business')}>
-              Switch to Business
-            </Button>
-          }
-        >
-          Business is cheaper above about 7,800 MAU.
-        </Callout>
-      ) : null}
-    </>
+        <span className='text-[13px] font-medium'>{tier.name}</span>
+        {estimate.custom ? (
+          <span className='text-[12.5px] text-subtle'>Quoted by sales</span>
+        ) : (
+          <RowList
+            rows={[
+              { label: 'Base', value: `€${estimate.base}` },
+              {
+                label: `${fmt(estimate.extraMau)} extra MAU × €${tier.overagePerMau}`,
+                value: `€${fmt(Math.round(estimate.extraCost))}`,
+              },
+            ]}
+          />
+        )}
+        {estimate.custom ? null : <span className='text-[12px] text-subtle'>Excl. VAT</span>}
+      </aside>
+    </div>
   )
 }
 
