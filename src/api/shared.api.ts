@@ -13,6 +13,7 @@ import { toMember } from '@/domain/shared/adapters/member'
 import { toOrganisation, toOrganisationDetail } from '@/domain/shared/adapters/organisation'
 import { toPermissionMask, type RawMask } from '@/domain/shared/adapters/permissions'
 import { toRealms } from '@/domain/shared/adapters/realm'
+import { toRegions } from '@/domain/shared/adapters/region'
 import type {
   DataPlane,
   Deployment,
@@ -342,7 +343,11 @@ export const useSupportWaiting = (organisation: string) => {
 }
 
 export const useIssuer = () => useQuery({ queryKey: sharedKeys.issuer, queryFn: db.getIssuer })
-export const useRegions = () => useQuery({ queryKey: sharedKeys.regions, queryFn: db.listRegions })
+export const useRegions = () =>
+  useQuery({
+    queryKey: sharedKeys.regions,
+    queryFn: async ({ signal }) => toRegions((await createApi(signal).get('/regions')).data),
+  })
 export const useTiers = () => useQuery({ queryKey: sharedKeys.tiers, queryFn: db.listTiers })
 
 type NewOrganisation = Pick<Organisation, 'name'> & Partial<Organisation>

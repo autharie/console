@@ -4,7 +4,6 @@ import { ENDPOINTS } from '@/domain/shared/data/endpoints'
 import { EXIT_REASON_COUNTS, EXIT_REASON_LABEL } from '@/domain/shared/data/exit-reasons'
 import { POLICIES } from '@/domain/shared/data/policies'
 import { ISSUER } from '@/domain/shared/data/realms'
-import { REGIONS } from '@/domain/shared/data/regions'
 import { RELEASES } from '@/domain/shared/data/releases'
 import { SUPPORT_WAITING } from '@/domain/shared/data/support'
 import { TENANTS } from '@/domain/shared/data/tenants'
@@ -38,7 +37,6 @@ const db = {
   dataPlanes: [] as DataPlane[],
   tenants: structuredClone(TENANTS),
   releases: structuredClone(RELEASES),
-  regions: structuredClone(REGIONS),
   tiers: structuredClone(TIERS),
   supportWaiting: { ...SUPPORT_WAITING },
   exitReasons: structuredClone(EXIT_REASON_COUNTS),
@@ -106,7 +104,6 @@ export const listMockDataPlanes = () => respond(db.dataPlanes)
 export const mockDataPlanes = () => db.dataPlanes
 export const listTenants = () => respond(db.tenants)
 export const listReleases = () => respond(db.releases)
-export const listRegions = () => respond(db.regions)
 export const listTiers = () => respond(db.tiers)
 export const listExitSurveys = () => respond({ reasons: db.exitReasons, answers: db.exitAnswers })
 export const getSupportWaiting = (organisation: string) =>

@@ -12,13 +12,14 @@ import { FunnelView, type FunnelStep } from '../ui/funnel-view'
 import { toastError } from './toast-error'
 import { useOrgPage } from './use-org-page'
 
-const INITIAL: FunnelDraft = { name: 'acme-eu-2', region: 'fr-par', tier: 'Business', mau: 8000 }
+const INITIAL: FunnelDraft = { name: 'acme-eu-2', region: '', tier: 'Business', mau: 8000 }
 
 const sanitizeName = (value: string) => value.toLowerCase().replace(/[^a-z0-9-]/g, '')
 
 export function FunnelPage() {
   const { orgId, search, update } = useOrgPage('deployments/new')
-  const regions = useRegions().data
+  const regionsQuery = useRegions()
+  const regions = regionsQuery.data ?? []
   const tiers = useTiers().data
   const apiTiers = useOrgTiers(orgId).data ?? []
   const latest = useLatestRelease().data ?? null
@@ -27,7 +28,7 @@ export function FunnelPage() {
   const [draft, setDraft] = useState<FunnelDraft>(INITIAL)
   const step: FunnelStep = search.step ?? 1
 
-  if (!regions || !tiers) return null
+  if (!tiers) return null
 
   const patch = (next: Partial<FunnelDraft>) => setDraft((c) => ({ ...c, ...next }))
 

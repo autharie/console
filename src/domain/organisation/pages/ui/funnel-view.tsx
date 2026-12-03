@@ -73,16 +73,22 @@ function GeneralStep({ draft, regions, onName, onRegion }: FunnelViewProps) {
         />
       </Field>
       <Field label='Region'>
-        <OptionCards
-          options={regions.map((r) => ({
-            value: r.key,
-            title: r.city,
-            hint: `Data stored in ${r.country}`,
-            mono: r.dataPlane,
-          }))}
-          value={draft.region}
-          onValueChange={onRegion}
-        />
+        {regions.length ? (
+          <OptionCards
+            options={regions.map((r) => ({
+              value: r.key,
+              title: r.city,
+              hint: `Data stored in ${r.country}`,
+              mono: r.dataPlane,
+            }))}
+            value={draft.region || regions[0].key}
+            onValueChange={onRegion}
+          />
+        ) : (
+          <Callout tone='in' icon='info'>
+            No region is served yet. Autharie places the deployment where there is room.
+          </Callout>
+        )}
       </Field>
     </>
   )
@@ -155,12 +161,13 @@ function PlanStep({ draft, tiers, onTier, onMau }: FunnelViewProps) {
 
 function SummaryStep({ draft, regions, version }: FunnelViewProps) {
   const region = regions.find((r) => r.key === draft.region) ?? regions[0]
+  const placement = region ? `${region.city} (${region.dataPlane})` : 'Chosen by Autharie'
   return (
     <Box>
       <RowList
         rows={[
           { label: 'Name', value: <span className='font-mono'>{draft.name}</span> },
-          { label: 'Region', value: `${region.city} (${region.dataPlane})` },
+          { label: 'Region', value: placement },
           { label: 'Plan', value: draft.tier },
           { label: 'Version', value: version ? `FerrisKey ${version}` : 'Latest available' },
           { label: 'Backups', value: 'Daily, kept 30 days' },
