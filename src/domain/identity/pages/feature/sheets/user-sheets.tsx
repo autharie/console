@@ -42,7 +42,7 @@ function useResetUserList() {
   const [, update] = useSearchState(parseUsers)
   const onUsers = useOnPage('users')
   return () => {
-    if (onUsers) update({ filter: undefined, page: undefined })
+    if (onUsers) update({ q: undefined, page: undefined })
   }
 }
 

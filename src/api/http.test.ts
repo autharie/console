@@ -9,7 +9,7 @@ const auth = vi.hoisted(() => ({
 vi.mock('@/lib/auth', () => auth)
 
 import { ApiError } from './api-error'
-import { api, request, resolveApiUrl, resolvePath, send } from './http'
+import { api, request, resolvePath, send } from './http'
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
@@ -187,27 +187,6 @@ describe('resolvePath', () => {
 
   it('throws when params are absent', () => {
     expect(() => resolvePath('/a/{id}', undefined)).toThrow()
-  })
-})
-
-describe('resolveApiUrl', () => {
-  it('defaults to localhost in dev', () => {
-    expect(resolveApiUrl({ PROD: false })).toBe('http://localhost:7777')
-    expect(resolveApiUrl({ PROD: false, VITE_API_URL: 'http://x.test' })).toBe('http://x.test')
-  })
-
-  it('fails fast in production without a URL', () => {
-    expect(() => resolveApiUrl({ PROD: true })).toThrow(/required/)
-    expect(() => resolveApiUrl({ PROD: true, VITE_API_URL: ' ' })).toThrow(/required/)
-  })
-
-  it('requires https in production', () => {
-    expect(() => resolveApiUrl({ PROD: true, VITE_API_URL: 'http://api.example.com' })).toThrow(
-      /https/
-    )
-    expect(resolveApiUrl({ PROD: true, VITE_API_URL: 'https://api.example.com' })).toBe(
-      'https://api.example.com'
-    )
   })
 })
 

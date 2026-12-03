@@ -66,9 +66,10 @@ import type {
 } from '@/domain/deployment/types'
 import type { Deployment } from '@/domain/shared/types'
 import { getAccessToken } from '@/lib/auth'
+import { appConfig } from '@/lib/config'
 import { isSpaceRoute, useRoute } from '@/lib/nav'
 
-import { API_URL, createApi, isApiError } from './http'
+import { createApi, isApiError } from './http'
 import * as db from './mock/deployment.db'
 import { useDeployments } from './shared.api'
 import { sharedKeys } from './shared.keys'
@@ -922,7 +923,7 @@ export function useLogStream(deploymentId: string, minutes: number, running: boo
         try {
           const token = await getAccessToken()
           const outcome = await readLogStream({
-            url: `${API_URL}/organisations/${orgId}/deployments/${deploymentId}/logs?since_minutes=${minutes}`,
+            url: `${appConfig().apiUrl}/organisations/${orgId}/deployments/${deploymentId}/logs?since_minutes=${minutes}`,
             token: token ?? '',
             signal: controller.signal,
             onLines,

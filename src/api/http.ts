@@ -1,24 +1,11 @@
 import { getAccessToken, renewSession, signIn } from '@/lib/auth'
 import { signInErrorHref } from '@/lib/auth/sign-in-error'
+import { appConfig } from '@/lib/config'
 
 import { createApiClient, type EndpointParameters, type Method } from './api.client'
 import { parseApiError } from './api-error'
 
 export { ApiError, isApiError } from './api-error'
-
-const DEV_API_URL = 'http://localhost:7777'
-
-export function resolveApiUrl(env: { PROD: boolean; VITE_API_URL?: string }): string {
-  const configured = env.VITE_API_URL?.trim()
-  if (!env.PROD) return configured || DEV_API_URL
-  if (!configured) throw new Error('VITE_API_URL is required in a production build.')
-  if (new URL(configured).protocol !== 'https:') {
-    throw new Error('VITE_API_URL must use https in a production build.')
-  }
-  return configured
-}
-
-export const API_URL: string = resolveApiUrl(import.meta.env)
 
 export type RequestOptions = EndpointParameters & { signal?: AbortSignal }
 
@@ -82,7 +69,7 @@ function redirectToSignIn() {
 }
 
 function sameOrigin(target: string): boolean {
-  return new URL(target).origin === new URL(API_URL).origin
+  return new URL(target).origin === new URL(appConfig().apiUrl).origin
 }
 
 export async function send(
@@ -123,7 +110,7 @@ export async function request<T>(
   path: string,
   options: RequestOptions = {}
 ): Promise<T> {
-  const response = await send(method, `${API_URL}${path}`, options)
+  const response = await send(method, `${appConfig().apiUrl}${path}`, options)
   if (response.status === 204) return undefined as T
   const text = await response.text()
   if (!text) return undefined as T
@@ -133,7 +120,7 @@ export async function request<T>(
 export const createApi = (signal?: AbortSignal) =>
   createApiClient(
     (method, url, parameters) => send(method, url, { ...parameters, signal }),
-    API_URL
+    appConfig().apiUrl
   )
 
 export const api = createApi()

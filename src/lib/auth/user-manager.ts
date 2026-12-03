@@ -1,10 +1,12 @@
 import { UserManager, WebStorageStateStore } from 'oidc-client-ts'
 
+import { appConfig } from '@/lib/config'
+
 export const CALLBACK_PATH = '/callback'
 
 export const userManager = new UserManager({
-  authority: import.meta.env.VITE_OIDC_ISSUER_URL,
-  client_id: import.meta.env.VITE_OIDC_CLIENT_ID,
+  authority: appConfig().oidcIssuerUrl,
+  client_id: appConfig().oidcClientId,
   redirect_uri: `${window.location.origin}${CALLBACK_PATH}`,
   post_logout_redirect_uri: `${window.location.origin}/`,
   response_type: 'code',
