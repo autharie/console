@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="480" viewBox="0 0 480 480"><title>Motif Autharie</title>
+<defs><pattern id="p" width="96" height="96" patternUnits="userSpaceOnUse">
+<circle cx="24" cy="24" r="6" fill="#7A5FF0"/><circle cx="72" cy="72" r="6" fill="#7A5FF0"/>
+<rect x="56" y="18" width="26" height="4" rx="2" fill="#6B4FEC"/><rect x="56" y="28" width="26" height="4" rx="2" fill="#6B4FEC"/>
+<rect x="8" y="66" width="26" height="4" rx="2" fill="#6B4FEC"/><rect x="8" y="76" width="26" height="4" rx="2" fill="#6B4FEC"/></pattern></defs>
+<rect width="480" height="480" fill="#5B3CE6"/><rect width="480" height="480" fill="url(#p)"/></svg>
