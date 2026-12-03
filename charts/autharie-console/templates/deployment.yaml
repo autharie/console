@@ -1,0 +1,78 @@
+{{- if not .Values.config.apiUrl }}
+{{- fail "config.apiUrl is required: the console has no API to call without it" }}
+{{- end }}
+{{- if not (and .Values.config.oidc.issuerUrl .Values.config.oidc.clientId) }}
+{{- fail "config.oidc.issuerUrl and config.oidc.clientId are required: nobody can sign in without them" }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "autharie-console.fullname" . }}
+  labels:
+    {{- include "autharie-console.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      {{- include "autharie-console.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "autharie-console.labels" . | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: console
+          image: "{{ .Values.image.repository }}:{{ include "autharie-console.tag" . }}"
+          imagePullPolicy: {{ include "autharie-console.pullPolicy" . }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.containerPort }}
+          env:
+            - name: API_URL
+              value: {{ .Values.config.apiUrl | quote }}
+            - name: OIDC_ISSUER_URL
+              value: {{ .Values.config.oidc.issuerUrl | quote }}
+            - name: OIDC_CLIENT_ID
+              value: {{ .Values.config.oidc.clientId | quote }}
+            - name: SUPPORT_URL
+              value: {{ .Values.config.supportUrl | quote }}
+            - name: DOCS_URL
+              value: {{ .Values.config.docsUrl | quote }}
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
