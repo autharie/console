@@ -1,0 +1,2 @@
+export const CALENDAR_PATH = 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'
+export const REDO_PATH = 'M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3'

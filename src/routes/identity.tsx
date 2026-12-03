@@ -1,26 +1,75 @@
 import { createRoute } from '@tanstack/react-router'
 
-import { ScreenStub } from '@/components/shell/screen-stub'
-import { parseListSearch } from '@/lib/search'
+import '@/domain/identity/register'
+import { AgentsFeature } from '@/domain/identity/pages/feature/agents-feature'
+import { ApplicationsFeature } from '@/domain/identity/pages/feature/applications-feature'
+import { OrganisationsFeature } from '@/domain/identity/pages/feature/organisations-feature'
+import { OverviewFeature } from '@/domain/identity/pages/feature/overview-feature'
+import { RolesFeature } from '@/domain/identity/pages/feature/roles-feature'
+import {
+  parseAgents,
+  parseApplications,
+  parseDeliveries,
+  parseOverview,
+  parsePage,
+  parseUsers,
+} from '@/domain/identity/pages/feature/search'
+import { UsersFeature } from '@/domain/identity/pages/feature/users-feature'
+import {
+  DeliveriesFeature,
+  WebhooksFeature,
+} from '@/domain/identity/pages/feature/webhooks-feature'
 import { rootRoute } from '@/router'
-
-const stub = (path: string, name: string) =>
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path,
-    validateSearch: parseListSearch,
-    component: () => <ScreenStub name={name} />,
-  })
 
 const base = '/o/$orgId/deployments/$deploymentId/realms/$realmId'
 
 export const identityRoutes = [
-  stub(`${base}/overview`, 'i-overview'),
-  stub(`${base}/applications`, 'i-applications'),
-  stub(`${base}/users`, 'i-users'),
-  stub(`${base}/organisations`, 'i-organisations'),
-  stub(`${base}/roles`, 'i-roles'),
-  stub(`${base}/agents`, 'i-agents'),
-  stub(`${base}/webhooks`, 'i-webhooks'),
-  stub(`${base}/webhooks/deliveries`, 'i-webhooks-deliveries'),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: `${base}/overview`,
+    validateSearch: parseOverview,
+    component: OverviewFeature,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: `${base}/applications`,
+    validateSearch: parseApplications,
+    component: ApplicationsFeature,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: `${base}/users`,
+    validateSearch: parseUsers,
+    component: UsersFeature,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: `${base}/organisations`,
+    validateSearch: parsePage,
+    component: OrganisationsFeature,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: `${base}/roles`,
+    validateSearch: parsePage,
+    component: RolesFeature,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: `${base}/agents`,
+    validateSearch: parseAgents,
+    component: AgentsFeature,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: `${base}/webhooks`,
+    validateSearch: parsePage,
+    component: WebhooksFeature,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: `${base}/webhooks/deliveries`,
+    validateSearch: parseDeliveries,
+    component: DeliveriesFeature,
+  }),
 ]
