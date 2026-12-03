@@ -5,7 +5,6 @@ import {
   deleteRole,
   removeDefaultRole,
   requestSso,
-  setUserStatus,
 } from '@/api/identity.api'
 import {
   closeLayer,
@@ -13,7 +12,6 @@ import {
   registerConfirm,
   registerSheet,
   toast,
-  type ConfirmOptions,
 } from '@/components/mockup/layer'
 import { currentRoute, go, isSpaceRoute, realmPath, withSearch } from '@/lib/nav'
 import { fmt } from '@/lib/seeded'
@@ -51,35 +49,6 @@ registerSheet('newhook', () => <NewEndpointSheet />)
 registerSheet('hook', (id) => <EndpointSheet id={id} />)
 registerSheet('del', (id) => <DeliverySheet id={id} />)
 
-const confirmUser = (build: (name: string, id: string) => ConfirmOptions) => (id: string) => {
-  const user = peek.user(id)
-  return user ? build(user.name, id) : null
-}
-
-registerConfirm(
-  'disable',
-  confirmUser((name, id) => ({
-    title: `Disable ${name}?`,
-    body: 'They are signed out everywhere and cannot sign in again until you enable them.',
-    confirmLabel: 'Disable user',
-    danger: true,
-    onConfirm: async () => {
-      await setUserStatus(id, 'er', 'Disabled')
-      toast(`${name} disabled`)
-    },
-  }))
-)
-
-registerConfirm(
-  'revokeall',
-  confirmUser((name) => ({
-    title: 'Sign out of every device?',
-    body: `${name} is signed out of 2 sessions and must sign in again.`,
-    confirmLabel: 'Revoke all sessions',
-    onConfirm: () => toast(`All sessions of ${name} revoked`),
-  }))
-)
-
 registerConfirm('deliorg', (id) => {
   const org = peek.org(id)
   if (!org) return null
@@ -112,13 +81,6 @@ registerConfirm('delrole', (id) => {
       toast(`Role ${role.name} deleted`)
     },
   }
-})
-
-registerAction('enable', async (id) => {
-  const user = peek.user(id)
-  if (!user) return
-  await setUserStatus(id, 'ok', 'Active')
-  toast(`${user.name} enabled`)
 })
 
 registerAction('adddef', async (name) => {

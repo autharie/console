@@ -38,6 +38,20 @@ export type UserSummary = {
 
 export type UserPage = { items: UserSummary[]; nextPage: number | null }
 
+export type UserSession = {
+  id: string
+  ipAddress: string
+  userAgent: string
+  createdAt: string
+  lastSeenAt: string
+}
+
+export type UserDetail = UserSummary & { requiredActions: string[]; sessions: UserSession[] }
+
+export type UserCreated = { id: string; username: string; temporaryPassword: string }
+
+export type PasswordReset = { id: string; temporaryPassword: string }
+
 export type AdminAccess = { clientId: string; clientSecret: string }
 
 type Record_ = Record<string, unknown>
@@ -133,6 +147,62 @@ export function parseUserPage(value: unknown): UserPage {
   const items = source.items
   if (!Array.isArray(items)) throw new Error(MALFORMED)
   return { items: items.map((item) => userSummary(record(item))), nextPage: nextPageOf(source) }
+}
+
+function stringList(source: Record_, key: string): string[] {
+  const value = source[key]
+  if (!Array.isArray(value) || value.some((entry) => typeof entry !== 'string')) {
+    throw new Error(MALFORMED)
+  }
+  return value as string[]
+}
+
+function session(source: Record_): UserSession {
+  return {
+    id: text(source, 'id'),
+    ipAddress: text(source, 'ip_address'),
+    userAgent: text(source, 'user_agent'),
+    createdAt: text(source, 'created_at'),
+    lastSeenAt: text(source, 'last_seen_at'),
+  }
+}
+
+export function parseUserDetail(value: unknown): UserDetail {
+  const source = record(value)
+  const sessions = source.sessions
+  if (!Array.isArray(sessions)) throw new Error(MALFORMED)
+  return {
+    ...userSummary(source),
+    requiredActions: stringList(source, 'required_actions'),
+    sessions: sessions.map((entry) => session(record(entry))),
+  }
+}
+
+export function parseUserCreated(value: unknown): UserCreated {
+  const source = record(value)
+  return {
+    id: text(source, 'id'),
+    username: text(source, 'username'),
+    temporaryPassword: text(source, 'temporary_password'),
+  }
+}
+
+export function parsePasswordReset(value: unknown): PasswordReset {
+  const source = record(value)
+  return { id: text(source, 'id'), temporaryPassword: text(source, 'temporary_password') }
+}
+
+export function parseUserRef(value: unknown): { id: string } {
+  return { id: text(record(value), 'id') }
+}
+
+export function parseRevoked(value: unknown): { id: string; revoked: number } {
+  const source = record(value)
+  const revoked = source.revoked
+  if (typeof revoked !== 'number' || !Number.isInteger(revoked) || revoked < 0) {
+    throw new Error(MALFORMED)
+  }
+  return { id: text(source, 'id'), revoked }
 }
 
 export function parseAdminAccess(value: unknown): AdminAccess {

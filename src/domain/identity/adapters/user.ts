@@ -1,6 +1,6 @@
 import type { User } from '@/domain/shared/types'
 
-import type { UserSummary } from './iam-result'
+import type { UserDetail, UserSession, UserSummary } from './iam-result'
 
 const NOT_REPORTED = '—'
 
@@ -24,3 +24,25 @@ export const toUser = (source: UserSummary): User => ({
   lastSignIn: NOT_REPORTED,
   created: source.createdAt.slice(0, 10) || NOT_REPORTED,
 })
+
+export type SessionRow = { id: string; device: string; address: string; lastSeen: string }
+
+const stamp = (iso: string) => (iso ? iso.slice(0, 16).replace('T', ' ') : NOT_REPORTED)
+
+const toSession = (source: UserSession): SessionRow => ({
+  id: source.id,
+  device: source.userAgent || 'Unknown device',
+  address: source.ipAddress || NOT_REPORTED,
+  lastSeen: stamp(source.lastSeenAt || source.createdAt),
+})
+
+export type UserView = { user: User; sessions: SessionRow[]; requiredActions: string[] }
+
+export function toUserView(source: UserDetail): UserView {
+  const sessions = source.sessions.map(toSession)
+  return {
+    user: { ...toUser(source), lastSignIn: sessions[0]?.lastSeen ?? NOT_REPORTED },
+    sessions,
+    requiredActions: source.requiredActions,
+  }
+}
