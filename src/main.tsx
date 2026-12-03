@@ -6,10 +6,17 @@ import { router } from './router'
 import './index.css'
 import { ThemeProvider } from './components/theme-provider'
 import { THEME_STORAGE_KEY } from './store/session'
+import { isApiError } from './api/api-error'
+
+const MAX_RETRIES = 1
+
+const retryUnlessClientError = (failureCount: number, error: unknown) =>
+  !(isApiError(error) && error.status >= 400 && error.status < 500) && failureCount < MAX_RETRIES
 
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { retry: false, staleTime: Infinity, refetchOnWindowFocus: false },
+    queries: { retry: retryUnlessClientError, staleTime: 30_000 },
+    mutations: { retry: false },
   },
 })
 
