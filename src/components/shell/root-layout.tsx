@@ -88,7 +88,7 @@ export function RootLayout() {
         <BehalfBar />
         <AppHeader route={route} />
         <SpaceTabs route={route} />
-        {body}
+        <main>{body}</main>
       </>
     )
   }

@@ -29,7 +29,8 @@ export const short = (n: number): string =>
 
 export const NOW = new Date(2026, 11, 2, 9, 56)
 
-export const fD = (t: Date): string => t.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+export const fD = (t: Date): string =>
+  t.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 
 export const fH = (t: Date): string =>
   String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0')
@@ -39,7 +40,8 @@ export function gen(n: number, step: number, total: number, sd: number, spike = 
   const pts = Array.from({ length: n }, (_, i) => {
     const t = new Date(NOW.getTime() - (n - 1 - i) * step)
     const h = t.getHours() + t.getMinutes() / 60
-    const day = step >= 864e5 ? 1 : 0.35 + 0.65 * Math.max(0, Math.sin(((h - 6) / 24) * 2 * Math.PI)) ** 0.8
+    const day =
+      step >= 864e5 ? 1 : 0.35 + 0.65 * Math.max(0, Math.sin(((h - 6) / 24) * 2 * Math.PI)) ** 0.8
     const wk = [0, 6].includes(t.getDay()) ? 0.62 : 1
     let v = day * wk * (0.88 + rnd() * 0.24) * (step >= 864e5 ? 1 + i * 0.006 : 1)
     if (spike === i) v *= 3.4

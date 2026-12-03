@@ -25,13 +25,13 @@ export function Pagination({
   onPageSizeChange,
   pageSizes = [10, 25, 50],
 }: PaginationProps) {
-  if (total <= pageSize && !onPageSizeChange) return null
+  if (total <= pageSize) return null
   const pageCount = Math.max(1, Math.ceil(total / pageSize))
   const cur = Math.min(Math.max(1, page), pageCount)
   const from = total ? (cur - 1) * pageSize + 1 : 0
   const to = Math.min(total, cur * pageSize)
   return (
-    <div className='flex items-center gap-2 border-t border-border px-4 py-2 text-[13px] text-muted-foreground'>
+    <div className='flex items-center gap-2 border-t border-border px-4 py-2 text-13 text-muted-foreground'>
       <span className='tabular-nums'>
         {from}-{to} of {total}
       </span>
@@ -41,7 +41,7 @@ export function Pagination({
           aria-label='Rows per page'
           value={pageSize}
           onChange={(e) => onPageSizeChange(Number(e.target.value))}
-          className='h-7 rounded-md border border-border bg-background px-2 text-[13px] text-foreground outline-none hover:border-border-strong focus-visible:border-brand'
+          className='h-7 rounded-md border border-border bg-background px-2 text-13 text-foreground outline-none hover:border-border-strong focus-visible:border-brand'
         >
           {pageSizes.map((n) => (
             <option key={n} value={n}>

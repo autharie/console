@@ -9,7 +9,7 @@ const tabBase =
   'flex h-11 flex-none items-center border-b-2 border-transparent px-2.5 font-medium whitespace-nowrap text-muted-foreground transition-colors hover:text-brand'
 
 const spaceLink =
-  'flex h-7 items-center gap-1.5 rounded-sm px-2.5 text-[13px] font-medium whitespace-nowrap text-muted-foreground transition-colors'
+  'flex h-7 items-center gap-1.5 rounded-sm px-2.5 text-13 font-medium whitespace-nowrap text-muted-foreground transition-colors'
 
 export function SpaceTabs({ route }: { route: SpaceRoute }) {
   const organisations = useOrganisations().data ?? []

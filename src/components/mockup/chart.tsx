@@ -48,13 +48,15 @@ export function Chart({ pts, unit, lab, full, h = 220, zoom, className }: ChartP
 
   const n = pts.length
   const { lo, hi } = axisRange(pts, zoom)
-  const x = (i: number) => L + (i * (W - L - RR)) / (n - 1)
-  const y = (v: number) => T + (h - T - B) * (1 - (v - lo) / (hi - lo))
+  const span = Math.max(1, n - 1)
+  const range = hi - lo || 1
+  const x = (i: number) => L + (i * (W - L - RR)) / span
+  const y = (v: number) => T + (h - T - B) * (1 - (v - lo) / range)
 
   const onMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const b = e.currentTarget.getBoundingClientRect()
-    const i = Math.round((e.clientX - b.left - L) / ((W - L - RR) / (n - 1)))
-    setHover(Math.max(0, Math.min(n - 1, i)))
+    const i = Math.round((e.clientX - b.left - L) / ((W - L - RR) / span))
+    setHover(n === 0 ? null : Math.max(0, Math.min(n - 1, i)))
   }
 
   const every = Math.max(1, Math.round(n / (W < 560 ? 4 : 7)))
@@ -62,6 +64,8 @@ export function Chart({ pts, unit, lab, full, h = 220, zoom, className }: ChartP
   for (let i = n - 1; i >= 0; i -= every) ticks.push(i)
 
   const hp = hover === null ? null : pts[hover]
+  if (n === 0) return <div ref={ref} className={cn('relative', className)} style={{ height: h }} />
+
   const line = pts.map((p, i) => `${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join('L')
 
   return (
@@ -81,11 +85,16 @@ export function Chart({ pts, unit, lab, full, h = 220, zoom, className }: ChartP
             </linearGradient>
           </defs>
           {[0, 1, 2, 3, 4].map((k) => {
-            const v = lo + ((hi - lo) * k) / 4
+            const v = lo + (range * k) / 4
             return (
               <g key={k}>
                 <line x1={L} x2={W - RR} y1={y(v)} y2={y(v)} className='stroke-border' />
-                <text x={L - 8} y={y(v) + 4} textAnchor='end' className='fill-subtle font-mono text-[11px]'>
+                <text
+                  x={L - 8}
+                  y={y(v) + 4}
+                  textAnchor='end'
+                  className='fill-subtle font-mono text-[11px]'
+                >
                   {short(v)}
                 </text>
               </g>
@@ -102,10 +111,7 @@ export function Chart({ pts, unit, lab, full, h = 220, zoom, className }: ChartP
               {lab(pts[i].t)}
             </text>
           ))}
-          <path
-            d={`M${line}L${x(n - 1)},${y(lo)}L${x(0)},${y(lo)}Z`}
-            fill={`url(#g${gid})`}
-          />
+          <path d={`M${line}L${x(n - 1)},${y(lo)}L${x(0)},${y(lo)}Z`} fill={`url(#g${gid})`} />
           <path
             d={`M${line}`}
             fill='none'
@@ -141,7 +147,7 @@ export function Chart({ pts, unit, lab, full, h = 220, zoom, className }: ChartP
             const tw = el.offsetWidth || 150
             el.style.left = `${Math.min(W - tw - 4, Math.max(4, x(hover) - tw / 2))}px`
           }}
-          className='pointer-events-none absolute z-[3] rounded-md border border-border bg-background px-2.5 py-1.5 text-[12.5px] whitespace-nowrap shadow-md'
+          className='pointer-events-none absolute z-[3] rounded-md border border-border bg-background px-2.5 py-1.5 text-12-5 leading-5 whitespace-nowrap shadow-md'
           style={{ top: Math.max(0, y(hp.v) - 58) }}
         >
           <span className='block font-mono text-[11px] text-subtle'>{full(hp.t)}</span>

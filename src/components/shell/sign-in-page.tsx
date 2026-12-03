@@ -27,7 +27,7 @@ export function SignInPage() {
           You signed out. Sign in again to get back to Acme Santé.
         </p>
         <div className='mb-1 grid gap-1.5'>
-          <span className='text-[13px] font-medium'>Email</span>
+          <span className='text-13 font-medium'>Email</span>
           <Input defaultValue='nathael@acme-sante.fr' aria-label='Email' autoComplete='username' />
         </div>
         <Button variant='pri' size='wide' onClick={signIn}>

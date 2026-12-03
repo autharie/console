@@ -16,7 +16,7 @@ export function StatusDot({ tone, children }: { tone: StatusTone; children?: Rea
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 text-[13px] whitespace-nowrap',
+        'inline-flex items-center gap-1.5 text-13 whitespace-nowrap',
         "before:size-2 before:flex-none before:rounded-full before:ring-[3px] before:content-['']",
         DOT[tone]
       )}
@@ -38,7 +38,7 @@ export function StatusBadge({ tone, children }: { tone: StatusTone; children?: R
   return (
     <span
       className={cn(
-        'inline-flex h-6 items-center gap-1.5 rounded-[5px] border px-2 text-[13px] font-medium',
+        'inline-flex h-6 items-center gap-1.5 rounded-[5px] border px-2 text-13 font-medium',
         "after:size-[7px] after:rounded-full after:bg-current after:content-['']",
         BADGE[tone]
       )}

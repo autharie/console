@@ -54,7 +54,7 @@ export function DataTable<T>({
   return (
     <>
       <div className='overflow-x-auto'>
-        <Table className={cn('w-full border-collapse text-sm', dense && 'text-[13px]', className)}>
+        <Table className={cn('w-full border-collapse text-sm', dense && 'text-13', className)}>
           <TableHeader className='[&_tr]:border-0'>
             <TableRow className='border-0 hover:bg-transparent'>
               {columns.map((c) => (

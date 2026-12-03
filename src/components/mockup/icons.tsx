@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 
-/* Icon paths, copied from the mockup's `I` map (docs/mockup/autharie-console.html:749). */
+import { cn } from '@/lib/utils'
+
 export const ICON = {
   chev: 'M8 9l4-4 4 4M8 15l4 4 4-4',
   down: 'M6 9l6 6 6-6',
@@ -18,7 +19,8 @@ export const ICON = {
   shield: 'M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z',
   up: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16V8M8.5 11.5 12 8l3.5 3.5',
   sliders: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',
-  palette: 'M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.5 0-1.5-1-1.5-1-3 0-1 .8-1.5 1.8-1.5H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8z',
+  palette:
+    'M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.5 0-1.5-1-1.5-1-3 0-1 .8-1.5 1.8-1.5H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8z',
   db: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6',
   pen: 'M5 19l4-1 10-10-3-3L6 15zM14 6l3 3',
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
@@ -33,11 +35,10 @@ export type IconName = keyof typeof ICON
 
 type IconProps = { name?: IconName; d?: string; style?: CSSProperties; className?: string }
 
-/** Mirror of the mockup's `ic(d, st)` helper: 16px stroke icon, class `i`. */
 export function Icon({ name, d, style, className }: IconProps) {
   return (
     <svg
-      className={className ? `i ${className}` : 'i'}
+      className={cn('size-4 shrink-0', className)}
       viewBox='0 0 24 24'
       fill='none'
       stroke='currentColor'
@@ -52,7 +53,6 @@ export function Icon({ name, d, style, className }: IconProps) {
   )
 }
 
-/** Real Autharie symbol (brand kit logos/mono/symbol-mono-5b3ce6.svg), tinted by `currentColor`. */
 export function Logo() {
   return (
     <svg fill='currentColor' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'>

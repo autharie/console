@@ -10,11 +10,9 @@ const SUB_TONE: Record<StatTone, string> = { ok: 'text-ok', wa: 'text-wa', er: '
 export function Stat({ label, value, sub, tone }: StatProps) {
   return (
     <div className='border-r border-border p-4 last:border-r-0 max-lg:nth-2:border-r-0 max-lg:nth-[-n+2]:border-b'>
-      <small className='block text-[13px] text-muted-foreground first-letter:uppercase'>
-        {label}
-      </small>
+      <small className='block text-13 text-muted-foreground first-letter:uppercase'>{label}</small>
       <b className='mt-1 block text-xl/7 font-medium tabular-nums'>{value}</b>
-      <span className={cn('text-[12.5px] text-subtle', tone && SUB_TONE[tone])}>{sub}</span>
+      <span className={cn('text-12-5 leading-5 text-subtle', tone && SUB_TONE[tone])}>{sub}</span>
     </div>
   )
 }

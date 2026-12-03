@@ -68,3 +68,58 @@ export const DEPLOYMENTS: Deployment[] = [
     failure: 'Storage class "fast-ssd" does not exist on data plane de-fra-1.',
   },
 ]
+
+const fleet = (
+  suffix: string,
+  orgId: string,
+  name: string,
+  dataPlane: string,
+  region: string,
+  plan: string,
+  mau: number,
+  maxMau: number,
+  lastArchive?: string
+): Deployment => ({
+  id: `c3a1f0d2-4b6e-4a18-9d27-5e8b0c1a7f${suffix}`,
+  orgId,
+  name,
+  status: 'ok',
+  label: 'Running',
+  region,
+  dataPlane,
+  plan,
+  version: '0.9.1',
+  mau,
+  maxMau,
+  realms: 1,
+  updated: 'Nov 28',
+  updatedBy: 'Nathael B.',
+  ...(lastArchive ? { lastArchive } : {}),
+})
+
+export const FLEET_DEPLOYMENTS: Deployment[] = [
+  fleet(
+    '04',
+    ID.tenant.cliniqueSud,
+    'sud-prod',
+    'clinique-sud-k3s',
+    'Customer cloud',
+    'Enterprise',
+    48200,
+    100000,
+    'Today 02:00'
+  ),
+  fleet(
+    '05',
+    ID.tenant.mutuelleHorizon,
+    'horizon-members',
+    'fr-par-1',
+    'Paris',
+    'Business',
+    18900,
+    25000
+  ),
+  fleet('06', ID.tenant.kineConnect, 'kine-app', 'nl-ams-1', 'Amsterdam', 'Starter', 410, 1000),
+  fleet('07', ID.tenant.pharmalib, 'pharmalib-prod', 'nl-ams-1', 'Amsterdam', 'Starter', 760, 1000),
+  fleet('08', ID.tenant.kineConnect, 'bio-lab', 'de-fra-1', 'Frankfurt', 'Starter', 120, 1000),
+]

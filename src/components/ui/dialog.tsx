@@ -42,6 +42,7 @@ function DialogContent({
   className,
   children,
   showClose = false,
+  onOpenAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & { showClose?: boolean }) {
   return (
@@ -50,9 +51,15 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot='dialog-content'
         className={cn(
-          'fixed top-[16vh] left-1/2 z-70 grid w-[min(460px,calc(100vw-32px))] -translate-x-1/2 gap-1.5 rounded-xl border border-border bg-background p-5 shadow-modal data-[state=closed]:animate-spl-out data-[state=open]:animate-spl-in',
+          'fixed top-[16vh] left-1/2 outline-none z-70 grid w-[min(460px,calc(100vw-32px))] -translate-x-1/2 gap-1.5 rounded-xl border border-border bg-background p-5 shadow-modal data-[state=closed]:animate-spl-out data-[state=open]:animate-spl-in',
           className
         )}
+        onOpenAutoFocus={(event) => {
+          onOpenAutoFocus?.(event)
+          if (event.defaultPrevented) return
+          event.preventDefault()
+          if (event.target instanceof HTMLElement) event.target.focus()
+        }}
         {...props}
       >
         {children}
@@ -69,11 +76,7 @@ function DialogContent({
 
 function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
   return (
-    <div
-      data-slot='dialog-header'
-      className={cn('flex flex-col gap-1.5', className)}
-      {...props}
-    />
+    <div data-slot='dialog-header' className={cn('flex flex-col gap-1.5', className)} {...props} />
   )
 }
 
@@ -91,7 +94,7 @@ function DialogTitle({ className, ...props }: React.ComponentProps<typeof Dialog
   return (
     <DialogPrimitive.Title
       data-slot='dialog-title'
-      className={cn('text-base font-medium', className)}
+      className={cn('text-base/5 font-medium', className)}
       {...props}
     />
   )

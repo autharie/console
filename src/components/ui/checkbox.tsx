@@ -12,7 +12,7 @@ function Checkbox({ className, onChange, onCheckedChange, ...props }: CheckboxPr
       type='checkbox'
       data-slot='checkbox'
       className={cn(
-        'focus-ring m-0 size-4 shrink-0 cursor-pointer rounded-xs accent-brand disabled:cursor-not-allowed disabled:opacity-45',
+        'focus-ring mt-[3px] mr-[3px] mb-[3px] ml-1 size-[13px] shrink-0 cursor-pointer accent-brand disabled:cursor-not-allowed disabled:opacity-45',
         className
       )}
       onChange={(event) => {

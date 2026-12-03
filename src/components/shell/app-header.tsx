@@ -185,7 +185,7 @@ export function AppHeader({ route }: { route: SpaceRoute }) {
         <button
           type='button'
           onClick={openSpotlight}
-          className='flex h-8 w-[200px] cursor-pointer items-center gap-2 rounded-md border border-border bg-background pr-1.5 pl-2.5 text-[13px] text-subtle transition-colors hover:border-border-strong max-[860px]:w-auto'
+          className='flex h-8 w-[200px] cursor-pointer items-center gap-2 rounded-md border border-border bg-background pr-1.5 pl-2.5 text-13 text-subtle transition-colors hover:border-border-strong max-[860px]:w-auto'
         >
           <Icon name='search' className='size-4' />
           <span className='max-[860px]:hidden'>Search…</span>

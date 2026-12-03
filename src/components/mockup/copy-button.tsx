@@ -18,7 +18,7 @@ export function CopyButton({ value, label, strong, onCopied }: CopyButtonProps) 
       type='button'
       onClick={copy}
       className={cn(
-        'inline-flex max-w-full cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 text-left font-mono text-[12.5px] text-muted-foreground hover:text-brand',
+        'inline-flex max-w-full cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 text-left font-mono text-12-5 leading-5 text-muted-foreground hover:text-brand',
         strong && 'text-foreground'
       )}
     >

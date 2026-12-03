@@ -42,6 +42,7 @@ function SheetContent({
   className,
   children,
   side = 'right',
+  onOpenAutoFocus,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: 'top' | 'right' | 'bottom' | 'left'
@@ -52,7 +53,7 @@ function SheetContent({
       <SheetPrimitive.Content
         data-slot='sheet-content'
         className={cn(
-          'fixed z-50 flex flex-col bg-background shadow-sheet',
+          'fixed z-50 flex flex-col outline-none bg-background shadow-sheet',
           side === 'right' &&
             'inset-y-0 right-0 h-full w-[min(540px,100vw)] border-l border-border data-[state=closed]:animate-sheet-out data-[state=open]:animate-sheet-in',
           side === 'left' &&
@@ -63,6 +64,12 @@ function SheetContent({
             'inset-x-0 bottom-0 h-auto border-t border-border data-[state=closed]:animate-pop-out data-[state=open]:animate-pop-in',
           className
         )}
+        onOpenAutoFocus={(event) => {
+          onOpenAutoFocus?.(event)
+          if (event.defaultPrevented) return
+          event.preventDefault()
+          if (event.target instanceof HTMLElement) event.target.focus()
+        }}
         {...props}
       >
         {children}
@@ -79,7 +86,10 @@ function SheetHeader({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot='sheet-header'
-      className={cn('flex flex-col gap-1 border-b border-border py-3.5 pr-14 pl-5', className)}
+      className={cn(
+        'flex min-h-[57px] flex-col justify-center gap-1 border-b border-border py-3.5 pr-14 pl-5',
+        className
+      )}
       {...props}
     />
   )
@@ -89,7 +99,10 @@ function SheetFooter({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot='sheet-footer'
-      className={cn('mt-auto flex flex-wrap justify-end gap-2 border-t border-border px-4 py-3', className)}
+      className={cn(
+        'mt-auto flex flex-wrap justify-end gap-2 border-t border-border px-4 py-3',
+        className
+      )}
       {...props}
     />
   )
@@ -109,7 +122,7 @@ function SheetTitle({ className, ...props }: React.ComponentProps<typeof SheetPr
   return (
     <SheetPrimitive.Title
       data-slot='sheet-title'
-      className={cn('text-base font-medium text-foreground', className)}
+      className={cn('text-base/5 font-medium text-foreground', className)}
       {...props}
     />
   )
@@ -122,7 +135,7 @@ function SheetDescription({
   return (
     <SheetPrimitive.Description
       data-slot='sheet-description'
-      className={cn('text-[13px] text-muted-foreground', className)}
+      className={cn('text-13 text-muted-foreground', className)}
       {...props}
     />
   )

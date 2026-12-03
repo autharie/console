@@ -20,7 +20,7 @@ export function BehalfBar() {
   }
 
   return (
-    <div className='flex flex-wrap items-center justify-center gap-2.5 border-b border-wa/30 bg-wa-soft px-4 py-1.5 text-[13px] text-wa'>
+    <div className='flex flex-wrap items-center justify-center gap-2.5 border-b border-wa/30 bg-wa-soft px-4 py-1.5 text-13 text-wa'>
       <Icon name='user' className='size-4' />
       <span>
         Acting on behalf of <b className='font-medium'>{behalf.name}</b>. Every action is logged in

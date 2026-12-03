@@ -14,7 +14,11 @@ const TableHeader = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>
 >(({ className, ...props }, ref) => (
-  <thead ref={ref} className={cn('[&_th:first-child]:rounded-tl-lg [&_th:last-child]:rounded-tr-lg', className)} {...props} />
+  <thead
+    ref={ref}
+    className={cn('[&_th:first-child]:rounded-tl-lg [&_th:last-child]:rounded-tr-lg', className)}
+    {...props}
+  />
 ))
 TableHeader.displayName = 'TableHeader'
 

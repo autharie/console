@@ -24,6 +24,7 @@
   --brand-container: #e8e2ff;
   --on-brand: #ffffff;
   --brand-fixed: #5b3ce6;
+  --placeholder: #757575;
   --ok: #2c9f69;
   --ok-soft: #edf8f1;
   --er: #d9472b;
@@ -79,6 +80,7 @@
   --brand-container: #2b2247;
   --on-brand: #14101f;
   --brand-fixed: #5b3ce6;
+  --placeholder: #757575;
   --ok: #4cc98a;
   --ok-soft: #10241a;
   --er: #ff7a5e;
@@ -115,6 +117,7 @@
   --color-brand-container: var(--brand-container);
   --color-on-brand: var(--on-brand);
   --color-brand-fixed: var(--brand-fixed);
+  --color-placeholder: var(--placeholder);
   --color-ok: var(--ok);
   --color-ok-soft: var(--ok-soft);
   --color-er: var(--er);
@@ -298,6 +301,7 @@
 
   body {
     @apply bg-background font-sans text-sm tracking-[0.0025em] text-foreground antialiased;
+    line-height: 20px;
   }
 
   html {
@@ -305,14 +309,6 @@
   }
 }
 
-/*
- * The step an upgrade is on, moving.
- *
- * A bar that only fills in when a step completes says nothing for the minutes
- * in between, and an upgrade that takes minutes looks stalled. This says "this
- * is the one being worked on" without claiming to know how far through it is,
- * which nobody can know: the data plane reports steps, not percentages.
- */
 @keyframes upgrade-step-flow {
   from {
     background-position: 0% 0;

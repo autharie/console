@@ -134,7 +134,10 @@ function DropdownMenuLabel({
     <DropdownMenuPrimitive.Label
       data-slot='dropdown-menu-label'
       data-inset={inset}
-      className={cn('px-2 pt-1.5 pb-0.5 font-mono text-[11.5px] font-normal text-subtle data-[inset]:pl-8', className)}
+      className={cn(
+        'px-2 pt-1.5 pb-0.5 font-mono text-[11.5px] font-normal text-subtle data-[inset]:pl-8',
+        className
+      )}
       {...props}
     />
   )

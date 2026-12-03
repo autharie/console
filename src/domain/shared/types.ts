@@ -5,6 +5,7 @@ export type Organisation = {
   name: string
   initials: string
   plan: string
+  ref?: string
 }
 
 export type Deployment = {
@@ -23,6 +24,7 @@ export type Deployment = {
   updated: string
   updatedBy: string
   failure?: string
+  lastArchive?: string
 }
 
 export type Realm = {
@@ -65,6 +67,7 @@ export type Member = {
 export type PolicySegment = { text: string; kind?: 'strong' | 'code' }
 
 export type Policy = {
+  id: string
   effect: 'permit' | 'forbid'
   segments: PolicySegment[]
   match: { agent: string; tools: string[]; weekdayHours?: boolean }
@@ -78,6 +81,22 @@ export type Webhook = {
   status: StatusCode
   label: string
   successRate: string
+}
+
+export type RetryPolicy = { att?: number; base?: number; max?: number; tot?: number }
+
+export type HeaderPair = { name: string; value: string }
+
+export type Endpoint = {
+  id: string
+  name: string
+  url: string
+  desc: string
+  events: string[]
+  enabled: boolean
+  broken: boolean
+  headers: HeaderPair[]
+  retry: RetryPolicy | null
 }
 
 export type DataPlane = {
@@ -138,3 +157,15 @@ export type NotesGroup = {
   title: string
   items: Array<{ title: string; why: string }>
 }
+
+export type ExitReasonCount = { reason: string; count: number }
+
+export type ExitSurvey = {
+  id: string
+  deployment: string
+  reason: string
+  comment: string
+  score: number
+}
+
+export type ExitSurveys = { reasons: ExitReasonCount[]; answers: ExitSurvey[] }

@@ -25,7 +25,7 @@ export function Callout({ tone, icon, children, actions, className }: CalloutPro
   return (
     <div
       className={cn(
-        'flex flex-wrap items-start gap-2.5 rounded-md border px-3 py-2.5 text-[13px]',
+        'flex flex-wrap items-start gap-2.5 rounded-md border px-3 py-2.5 text-13',
         t.box,
         className
       )}

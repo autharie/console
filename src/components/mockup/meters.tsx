@@ -2,7 +2,15 @@ import type { ReactNode } from 'react'
 import { fmt } from '@/lib/seeded'
 import { cn } from '@/lib/utils'
 
-export type MeterItem = { label: ReactNode; value: number; max: number; text?: ReactNode }
+export type MeterItem = {
+  label: ReactNode
+  value: number
+  max: number
+  text?: ReactNode
+  tone?: 'brand' | 'warning' | 'error' | 'auto'
+}
+
+const FILL = { brand: 'bg-brand', warning: 'bg-wa', error: 'bg-er' }
 
 export function Meters({ items }: { items: MeterItem[] }) {
   return (
@@ -20,8 +28,14 @@ export function Meters({ items }: { items: MeterItem[] }) {
             <div className='h-1 overflow-hidden rounded-xs bg-secondary'>
               <i
                 className={cn(
-                  'block h-full bg-brand',
-                  p > 0.85 ? 'bg-er' : p > 0.6 && 'bg-wa'
+                  'block h-full',
+                  !q.tone || q.tone === 'auto'
+                    ? p > 0.85
+                      ? FILL.error
+                      : p > 0.6
+                        ? FILL.warning
+                        : FILL.brand
+                    : FILL[q.tone]
                 )}
                 style={{ width: `${Math.min(100, p * 100)}%` }}
               />

@@ -32,9 +32,11 @@ export function Timeline({ items }: { items: TimelineItem[] }) {
           </span>
           <span className='pt-[5px]'>
             <span className='block'>{x.name}</span>
-            {x.sub ? <span className='block text-[12.5px] text-subtle'>{x.sub}</span> : null}
+            {x.sub ? (
+              <span className='block text-12-5 leading-[18px] text-subtle'>{x.sub}</span>
+            ) : null}
           </span>
-          <span className='pt-1.5 text-[12.5px] whitespace-nowrap text-subtle'>{x.time}</span>
+          <span className='pt-1.5 text-12-5 leading-5 whitespace-nowrap text-subtle'>{x.time}</span>
         </li>
       ))}
     </ul>
@@ -54,7 +56,7 @@ export function ListItem({ name, detail, time }: ListItemProps) {
         <span className='font-medium'>{name}</span>{' '}
         {detail ? <span className='text-muted-foreground'>{detail}</span> : null}
       </span>
-      <span className='text-[12.5px] whitespace-nowrap text-subtle'>{time}</span>
+      <span className='text-12-5 leading-5 whitespace-nowrap text-subtle'>{time}</span>
     </li>
   )
 }

@@ -9,12 +9,28 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react'
-import * as Dialog from '@radix-ui/react-dialog'
-import * as Dropdown from '@radix-ui/react-dropdown-menu'
 
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogFooter, DialogTitle } from '@/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import {
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet'
+import { peek } from '@/api/mock/shared.db'
 import {
   useApplications,
   useDeployments,
@@ -25,7 +41,6 @@ import {
 import { NOTES } from '@/domain/shared/data/notes'
 import type { Deployment, Realm } from '@/domain/shared/types'
 import { cn } from '@/lib/utils'
-import { ID } from '@/domain/shared/data/ids'
 import {
   currentRoute,
   deploymentPath,
@@ -34,6 +49,8 @@ import {
   orgPath,
   realmPath,
   spacePath,
+  SUB,
+  TABS,
   useRoute,
   withSearch,
   type Level,
@@ -195,19 +212,19 @@ const levels: ReadonlyArray<string> = ['o', 'd', 'i', 'p']
 function ambient() {
   const route = currentRoute()
   const space = isSpaceRoute(route) ? route : null
-  return {
-    space,
-    orgId: space?.orgId || ID.org.acmeSante,
-    deploymentId: space?.deploymentId || ID.dep.acmeProd,
-    realmId: space?.realmId || ID.realm.customers,
-  }
+  const orgId = space?.orgId || peek.organisations()[0]?.id || ''
+  const deploymentId =
+    space?.deploymentId || peek.deployments().find((d) => d.orgId === orgId && !d.failure)?.id || ''
+  const realmId =
+    space?.realmId || peek.realms().find((r) => r.deploymentId === deploymentId)?.id || ''
+  return { space, orgId, deploymentId, realmId }
 }
 
 function equivalentTail(route: SpaceRoute | null) {
-  if (!route) return 'overview'
-  return route.sub && route.sub !== route.rest[0]
-    ? route.p
-    : [route.p, route.sub].filter(Boolean).join('/')
+  if (!route || !TABS[route.lv].some(([key]) => key === route.p)) return 'overview'
+  const only = route.rest.length === 1 ? route.rest[0] : undefined
+  const known = SUB[route.sk]?.some(([, items]) => items.some(([key]) => key === only))
+  return known ? `${route.p}/${only}` : route.p
 }
 
 function goTail(value: string, extra?: Record<string, string>) {
@@ -247,7 +264,12 @@ export function runPick(value: string, context: PickContext = {}) {
       go(deploymentPath(here.orgId, arg, space?.lv === 'd' ? tail : 'overview'))
     }
   } else if (kind === 'realm') {
-    go(realmPath(here.orgId, here.deploymentId, arg, space?.lv === 'i' ? tail : 'overview'))
+    const deploymentId =
+      context.realms?.find((r) => r.id === arg)?.deploymentId ??
+      peek.realms().find((r) => r.id === arg)?.deploymentId ??
+      here.deploymentId
+    const orgId = peek.deployments().find((d) => d.id === deploymentId)?.orgId ?? here.orgId
+    go(realmPath(orgId, deploymentId, arg, space?.lv === 'i' ? tail : 'overview'))
   } else if (kind === 'go') {
     goTail(arg)
   } else if (kind === 'toast') {
@@ -265,11 +287,8 @@ export function runPick(value: string, context: PickContext = {}) {
   }
 }
 
-const dimOverlay =
-  'fixed inset-0 bg-black/45 data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out'
-
 const popItem =
-  'flex min-h-7 w-full cursor-pointer items-center gap-2 rounded-sm border-0 bg-transparent px-2 text-left text-[13px] font-medium outline-none'
+  'flex min-h-7 w-full cursor-pointer items-center gap-2 rounded-sm border-0 bg-transparent px-2 text-left text-13 font-medium outline-none'
 
 const kbdClass =
   'ml-auto rounded-sm border border-border bg-surface px-1 font-mono text-[11px] leading-[18px] text-muted-foreground'
@@ -285,20 +304,13 @@ export function SheetFrame({
 }) {
   return (
     <>
-      <div className='flex items-center gap-2.5 border-b border-border py-3.5 pr-4 pl-5'>
-        <Dialog.Title className='m-0 flex flex-1 flex-wrap items-center gap-2 text-base font-medium'>
-          {title}
-        </Dialog.Title>
-        <Dialog.Close asChild>
-          <Button variant='ghost' size='sm-icon' aria-label='Close'>
-            <Icon name='x' className='size-4' />
-          </Button>
-        </Dialog.Close>
-      </div>
-      <div className='flex-1 overflow-y-auto p-5'>{children}</div>
-      <div className='flex flex-wrap justify-end gap-2 border-t border-border px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom,0px))]'>
+      <SheetHeader className='flex-row items-center gap-2.5'>
+        <SheetTitle className='m-0 flex flex-1 flex-wrap items-center gap-2'>{title}</SheetTitle>
+      </SheetHeader>
+      <SheetBody>{children}</SheetBody>
+      <SheetFooter className='pb-[calc(12px+env(safe-area-inset-bottom,0px))]'>
         {footer ?? <Button onClick={closeLayer}>Close</Button>}
-      </div>
+      </SheetFooter>
     </>
   )
 }
@@ -314,9 +326,9 @@ export function DialogFrame({
 }) {
   return (
     <>
-      <Dialog.Title className='m-0 mb-1.5 text-base font-medium'>{title}</Dialog.Title>
+      <DialogTitle className='m-0 mb-1.5'>{title}</DialogTitle>
       <div>{children}</div>
-      <div className='mt-5 flex justify-end gap-2'>{footer}</div>
+      <DialogFooter className='flex-nowrap'>{footer}</DialogFooter>
     </>
   )
 }
@@ -362,7 +374,7 @@ function ConfirmBody({
       {extra}
       {typeToConfirm !== undefined ? (
         <div className='grid gap-1.5'>
-          <label htmlFor='dlgIn' className='text-[13px] font-medium'>
+          <label htmlFor='dlgIn' className='text-13 font-medium'>
             Type <span className='font-mono'>{typeToConfirm}</span> to confirm
           </label>
           <Input
@@ -391,80 +403,65 @@ const focusMarked = (event: Event) => {
 
 function SheetHost({ open, node }: { open: boolean; node: ReactNode }) {
   return (
-    <Dialog.Root open={open} onOpenChange={(next) => !next && closeLayer()}>
-      <Dialog.Portal>
-        <Dialog.Overlay className={cn(dimOverlay, 'z-40')} />
-        <Dialog.Content
-          aria-describedby={undefined}
-          onOpenAutoFocus={focusMarked}
-          className='fixed top-0 right-0 bottom-0 z-50 flex w-[min(540px,100vw)] flex-col border-l border-border bg-background pt-[env(safe-area-inset-top,0px)] shadow-sheet outline-none data-[state=closed]:animate-sheet-out data-[state=open]:animate-sheet-in'
-        >
-          {node}
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <Sheet open={open} onOpenChange={(next) => !next && closeLayer()}>
+      <SheetContent
+        aria-describedby={undefined}
+        onOpenAutoFocus={focusMarked}
+        className='w-[min(540px,100vw)] pt-[env(safe-area-inset-top,0px)] outline-none'
+      >
+        {node}
+      </SheetContent>
+    </Sheet>
   )
 }
 
 function DialogHost({ open, node }: { open: boolean; node: ReactNode }) {
   return (
-    <Dialog.Root open={open} onOpenChange={(next) => !next && closeDialog()}>
-      <Dialog.Portal>
-        <Dialog.Overlay className={cn(dimOverlay, 'z-[65]')} />
-        <Dialog.Content
-          role='alertdialog'
-          aria-describedby={undefined}
-          onOpenAutoFocus={focusMarked}
-          className='fixed top-[16vh] left-1/2 z-[70] w-[min(460px,calc(100vw-32px))] -translate-x-1/2 rounded-xl border border-border bg-background p-5 shadow-modal outline-none data-[state=closed]:animate-spl-out data-[state=open]:animate-spl-in'
-        >
-          {node}
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <Dialog open={open} onOpenChange={(next) => !next && closeDialog()}>
+      <DialogContent
+        role='alertdialog'
+        aria-describedby={undefined}
+        onOpenAutoFocus={focusMarked}
+        className='block gap-0 outline-none'
+      >
+        {node}
+      </DialogContent>
+    </Dialog>
   )
 }
 
 export function NotesDrawer() {
   const open = useLayer().layer === 'notes'
   return (
-    <Dialog.Root open={open} onOpenChange={(next) => !next && closeLayer()}>
-      <Dialog.Portal>
-        <Dialog.Overlay className={cn(dimOverlay, 'z-40')} />
-        <Dialog.Content
-          aria-describedby={undefined}
-          className='fixed top-0 bottom-0 left-0 z-50 flex w-[min(420px,100vw)] flex-col border-r border-border bg-background pt-[env(safe-area-inset-top,0px)] outline-none data-[state=closed]:animate-notes-out data-[state=open]:animate-notes-in'
-        >
-          <div className='flex items-center border-b border-border py-3 pr-3 pl-5'>
-            <Dialog.Title className='m-0 flex-1 text-[15px] font-medium'>
-              Notes de maquette
-            </Dialog.Title>
-            <Dialog.Close asChild>
-              <Button variant='ghost' size='sm-icon' aria-label='Fermer'>
-                <Icon name='x' className='size-4' />
-              </Button>
-            </Dialog.Close>
-          </div>
-          <div className='overflow-y-auto px-5 pt-4 pb-[calc(24px+env(safe-area-inset-bottom,0px))] text-[13.5px]'>
-            {NOTES.map((group) => (
-              <section key={group.title}>
-                <h3 className='mt-5 mb-2 font-mono text-xs font-normal text-subtle first:mt-0'>
-                  {group.title}
-                </h3>
-                <ol className='m-0 grid gap-2.5 pl-[18px]'>
-                  {group.items.map((item) => (
-                    <li key={item.title}>
-                      <b className='font-medium'>{item.title}</b>
-                      <span className='block text-muted-foreground'>{item.why}</span>
-                    </li>
-                  ))}
-                </ol>
-              </section>
-            ))}
-            <p className='mt-5 text-[12.5px] text-subtle'>Données d'exemple.</p>
-          </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <Sheet open={open} onOpenChange={(next) => !next && closeLayer()}>
+      <SheetContent
+        side='left'
+        aria-describedby={undefined}
+        className='w-[min(420px,100vw)] pt-[env(safe-area-inset-top,0px)] outline-none'
+      >
+        <SheetHeader className='flex-row items-center py-3 pl-5'>
+          <SheetTitle className='m-0 flex-1 text-[15px]'>Notes de maquette</SheetTitle>
+        </SheetHeader>
+        <div className='overflow-y-auto px-5 pt-4 pb-[calc(24px+env(safe-area-inset-bottom,0px))] text-[13.5px]'>
+          {NOTES.map((group) => (
+            <section key={group.title}>
+              <h3 className='mt-5 mb-2 font-mono text-xs font-normal text-subtle first:mt-0'>
+                {group.title}
+              </h3>
+              <ol className='m-0 grid gap-2.5 pl-[18px]'>
+                {group.items.map((item) => (
+                  <li key={item.title}>
+                    <b className='font-medium'>{item.title}</b>
+                    <span className='block text-muted-foreground'>{item.why}</span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ))}
+          <p className='mt-5 text-12-5 leading-5 text-subtle'>Données d'exemple.</p>
+        </div>
+      </SheetContent>
+    </Sheet>
   )
 }
 
@@ -484,8 +481,19 @@ const STATIC_COMMANDS: Command[] = [
 ]
 
 function SpotlightBody() {
-  const deployments = useDeployments().data
-  const realms = useRealms().data
+  const route = useRoute()
+  const organisations = useOrganisations().data
+  const allDeployments = useDeployments().data
+  const allRealms = useRealms().data
+  const currentOrgId = isSpaceRoute(route) ? route.orgId : organisations?.[0]?.id
+  const deployments = useMemo(
+    () => (allDeployments ?? []).filter((d) => d.orgId === currentOrgId),
+    [allDeployments, currentOrgId]
+  )
+  const realms = useMemo(
+    () => (allRealms ?? []).filter((r) => deployments.some((d) => d.id === r.deploymentId)),
+    [allRealms, deployments]
+  )
   const applications = useApplications().data
   const users = useUsers().data
   const [query, setQuery] = useState('')
@@ -494,14 +502,14 @@ function SpotlightBody() {
 
   const commands = useMemo<Command[]>(
     () => [
-      ...(deployments ?? []).map((d) => ({
+      ...deployments.map((d) => ({
         group: 'Deployments',
-        label: d.id,
+        label: d.name,
         pick: `dep:${d.id}`,
       })),
-      ...(realms ?? []).map((r) => ({
+      ...realms.map((r) => ({
         group: 'Realms',
-        label: `${r.name} · acme-prod`,
+        label: `${r.name} · ${deployments.find((d) => d.id === r.deploymentId)?.name ?? ''}`,
         pick: `realm:${r.id}`,
       })),
       ...(applications ?? []).map((a) => ({
@@ -558,6 +566,7 @@ function SpotlightBody() {
             setIndex(0)
           }}
           onKeyDown={onKeyDown}
+          data-autofocus=''
           placeholder='Search deployments, realms, applications, users, pages'
           autoComplete='off'
           className='h-full w-full border-0 bg-transparent text-sm outline-none placeholder:text-subtle'
@@ -604,19 +613,17 @@ function SpotlightBody() {
 export function Spotlight() {
   const open = useLayer().layer === 'spotlight'
   return (
-    <Dialog.Root open={open} onOpenChange={(next) => !next && closeLayer()}>
-      <Dialog.Portal>
-        <Dialog.Overlay className={cn(dimOverlay, 'z-40')} />
-        <Dialog.Content
-          aria-label='Search'
-          aria-describedby={undefined}
-          className='fixed top-[14vh] left-1/2 z-[45] w-[min(560px,calc(100vw-32px))] -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-background shadow-spl outline-none data-[state=closed]:animate-spl-out data-[state=open]:animate-spl-in'
-        >
-          <Dialog.Title className='sr-only'>Search</Dialog.Title>
-          <SpotlightBody />
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <Dialog open={open} onOpenChange={(next) => !next && closeLayer()}>
+      <DialogContent
+        aria-label='Search'
+        aria-describedby={undefined}
+        onOpenAutoFocus={focusMarked}
+        className='top-[14vh] block w-[min(560px,calc(100vw-32px))] gap-0 overflow-hidden p-0 shadow-spl outline-none'
+      >
+        <DialogTitle className='sr-only'>Search</DialogTitle>
+        <SpotlightBody />
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -640,46 +647,38 @@ export function Menu({
   width?: number
 }) {
   return (
-    <Dropdown.Root>
-      <Dropdown.Trigger asChild>{anchor}</Dropdown.Trigger>
-      <Dropdown.Portal>
-        <Dropdown.Content
-          align='end'
-          sideOffset={6}
-          collisionPadding={8}
-          style={{ width }}
-          className='z-[45] origin-(--radix-dropdown-menu-content-transform-origin) rounded-lg border border-border bg-background p-1.5 shadow-pop data-[state=closed]:animate-pop-out data-[state=open]:animate-pop-in'
-        >
-          {items.map((entry, i) => {
-            if (entry === null) {
-              return <Dropdown.Separator key={i} className='-mx-1.5 my-1 h-px bg-border' />
-            }
-            if (typeof entry === 'string') {
-              return (
-                <Dropdown.Label
-                  key={i}
-                  className='px-2 pt-1.5 pb-0.5 font-mono text-[11.5px] text-subtle'
-                >
-                  {entry}
-                </Dropdown.Label>
-              )
-            }
-            return (
-              <Dropdown.Item
-                key={i}
-                onSelect={() => {
-                  entry.onSelect?.()
-                  if (entry.pick) runPick(entry.pick)
-                }}
-                className={cn(popItem, 'data-[highlighted]:bg-surface', entry.danger && 'text-er')}
-              >
-                {entry.label}
-              </Dropdown.Item>
-            )
-          })}
-        </Dropdown.Content>
-      </Dropdown.Portal>
-    </Dropdown.Root>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>{anchor}</DropdownMenuTrigger>
+      <DropdownMenuContent
+        align='end'
+        sideOffset={6}
+        collisionPadding={8}
+        style={{ width }}
+        className='z-[45] min-w-0 bg-background p-1.5'
+      >
+        {items.map((entry, i) => {
+          if (entry === null) {
+            return <DropdownMenuSeparator key={i} className='-mx-1.5' />
+          }
+          if (typeof entry === 'string') {
+            return <DropdownMenuLabel key={i}>{entry}</DropdownMenuLabel>
+          }
+          return (
+            <DropdownMenuItem
+              key={i}
+              variant={entry.danger ? 'destructive' : 'default'}
+              onSelect={() => {
+                entry.onSelect?.()
+                if (entry.pick) runPick(entry.pick)
+              }}
+              className='cursor-pointer'
+            >
+              {entry.label}
+            </DropdownMenuItem>
+          )
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
@@ -771,13 +770,13 @@ export function SwitcherPopover({ kind, className }: { kind: SwitcherKind; class
         </button>
       </PopoverTrigger>
       <PopoverContent aria-label={model.title} sideOffset={6} collisionPadding={8} className='pb-0'>
-        <label className='mb-1 flex h-[30px] items-center gap-2 rounded-md border border-border bg-background px-2 text-[13px] hover:border-border-strong focus-within:border-brand'>
+        <label className='mb-1 flex h-[30px] items-center gap-2 rounded-md border border-border bg-background px-2 text-13 hover:border-border-strong focus-within:border-brand'>
           <Icon name='search' className='size-4 text-subtle' />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={`Search ${model.title.toLowerCase()}`}
-            className='h-full w-full border-0 bg-transparent text-[13px] outline-none placeholder:text-subtle'
+            className='h-full w-full border-0 bg-transparent text-13 outline-none placeholder:text-subtle'
           />
         </label>
         <div className='px-2 pt-1.5 pb-0.5 font-mono text-[11.5px] text-subtle'>{model.title}</div>
@@ -825,7 +824,7 @@ function Toaster() {
       {current ? (
         <div
           className={cn(
-            'fixed right-4 bottom-[calc(16px+env(safe-area-inset-bottom,0px))] z-[60] max-w-[calc(100vw-32px)] rounded-md bg-foreground px-3.5 py-2.5 text-[13px] text-background',
+            'fixed right-4 bottom-[calc(16px+env(safe-area-inset-bottom,0px))] z-[60] max-w-[calc(100vw-32px)] rounded-md bg-foreground px-3.5 py-2.5 text-13 text-background',
             current.leaving ? 'animate-fade-out' : 'animate-toast-in'
           )}
         >
