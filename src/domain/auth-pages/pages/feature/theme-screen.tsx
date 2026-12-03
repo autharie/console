@@ -1,5 +1,14 @@
-import { useAuthPages, usePublishTheme, useUpdateTheme } from '@/api/auth-pages.api'
+import { useEffect } from 'react'
+
+import {
+  useAuthPages,
+  useDiscardTheme,
+  usePublishTheme,
+  useUpdateTheme,
+} from '@/api/auth-pages.api'
 import { toast } from '@/components/mockup/layer'
+import { Skeleton } from '@/components/ui/skeleton'
+import { QueryError } from '@/domain/branding/pages/feature/query-error'
 import { realmPath } from '@/lib/nav'
 
 import { MODE_SURFACES } from '../../data/theme'
@@ -10,10 +19,16 @@ import { useRealmIds } from './use-realm-ids'
 
 export function ThemeScreen() {
   const ids = useRealmIds()
-  const { data } = useAuthPages()
+  const { data, error, refetch } = useAuthPages()
   const update = useUpdateTheme()
   const publish = usePublishTheme()
-  if (!data) return null
+  const discard = useDiscardTheme()
+  const failure = data?.failure
+  useEffect(() => {
+    if (failure) toast(failure)
+  }, [failure])
+  if (!data && error) return <QueryError error={error} onRetry={() => void refetch()} />
+  if (!data) return <Skeleton className='h-96 w-full' />
   return (
     <ThemeView
       theme={data.theme}
@@ -21,7 +36,9 @@ export function ThemeScreen() {
       pagesDest={realmPath(ids.orgId, ids.deploymentId, ids.realmId, 'branding/pages')}
       onPatch={(patch) => update.mutate(patch)}
       onMode={(mode) => update.mutate({ mode, ...MODE_SURFACES[mode] })}
-      onDiscard={() => toast('Draft discarded')}
+      onDiscard={() => {
+        discard.mutate(undefined, { onSuccess: () => toast('Draft discarded') })
+      }}
       onPublish={() => publishTheme(publish.mutateAsync)}
     />
   )

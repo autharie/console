@@ -1,4 +1,9 @@
+import { useEffect } from 'react'
+
 import { useAuthPages, usePublishTheme } from '@/api/auth-pages.api'
+import { toast } from '@/components/mockup/layer'
+import { Skeleton } from '@/components/ui/skeleton'
+import { QueryError } from '@/domain/branding/pages/feature/query-error'
 import { realmPath } from '@/lib/nav'
 
 import { PAGE_TYPES } from '../../data/page-types'
@@ -9,9 +14,14 @@ import { useRealmIds } from './use-realm-ids'
 
 export function AuthPagesScreen() {
   const ids = useRealmIds()
-  const { data } = useAuthPages()
+  const { data, error, refetch } = useAuthPages()
   const publish = usePublishTheme()
-  if (!data) return null
+  const failure = data?.failure
+  useEffect(() => {
+    if (failure) toast(failure)
+  }, [failure])
+  if (!data && error) return <QueryError error={error} onRetry={() => void refetch()} />
+  if (!data) return <Skeleton className='h-96 w-full' />
   const cards = PAGE_TYPES.map((p) => ({
     id: p.id,
     tree: treeOf(data, p.id),

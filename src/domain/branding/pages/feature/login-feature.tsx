@@ -6,6 +6,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 
 import type { LoginSettings, LoginTheme } from '../../types'
 import { LoginPage } from '../ui/login-page'
+import { messageOf } from './message'
+import { QueryError } from './query-error'
 
 const kilobytes = (bytes: number) => Math.max(1, Math.round(bytes / 1024))
 
@@ -32,14 +34,18 @@ function LoginEditor({ saved }: { saved: LoginSettings }) {
         toast('Draft discarded')
       }}
       onPublish={() =>
-        save.mutate(draft, { onSuccess: () => toast('Published to auth.acme-sante.fr') })
+        save.mutate(draft, {
+          onSuccess: () => toast('Published to auth.acme-sante.fr'),
+          onError: (error) => toast(messageOf(error)),
+        })
       }
     />
   )
 }
 
 export function LoginFeature() {
-  const { data, dataUpdatedAt } = useLoginSettings()
+  const { data, error, refetch } = useLoginSettings()
+  if (!data && error) return <QueryError error={error} onRetry={() => void refetch()} />
   if (!data) return <Skeleton className='h-96 w-full' />
-  return <LoginEditor key={dataUpdatedAt} saved={data} />
+  return <LoginEditor key={JSON.stringify(data)} saved={data} />
 }

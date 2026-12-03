@@ -1,4 +1,4 @@
-import { Callout, Field, PageHeader } from '@/components/mockup'
+import { Callout, Field, PageHeader, StatusBadge } from '@/components/mockup'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/select'
 
 import { EMAIL_PROVIDERS, SES_REGIONS } from '../../data/providers'
+import type { SmtpBadge } from '../../adapters/smtp'
 import type { EmailProvider } from '../../types'
 import { OptionCards } from './option-cards'
 
@@ -31,6 +32,8 @@ type EmailPageProps = {
   onChange: (key: keyof EmailValues, value: string) => void
   onTest: () => void
   onSave: () => void
+  saving?: boolean
+  status?: SmtpBadge | null
 }
 
 const row = 'grid grid-cols-2 gap-4 max-sm:grid-cols-1'
@@ -42,6 +45,8 @@ export function EmailPage({
   onChange,
   onTest,
   onSave,
+  saving,
+  status,
 }: EmailPageProps) {
   const text = (key: keyof EmailValues, label: string, type?: string, placeholder?: string) => (
     <Field label={label}>
@@ -71,6 +76,11 @@ export function EmailPage({
       </Field>
       {provider === 'SMTP' ? (
         <>
+          {status ? (
+            <div className='mb-3'>
+              <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
+            </div>
+          ) : null}
           <div className={row}>
             {text('host', 'Host')}
             {text('port', 'Port')}
@@ -104,7 +114,7 @@ export function EmailPage({
       {text('from', 'From address')}
       <div className='flex flex-wrap gap-2'>
         <Button onClick={onTest}>Send test email</Button>
-        <Button variant='pri' onClick={onSave}>
+        <Button variant='pri' disabled={saving} onClick={onSave}>
           Save
         </Button>
       </div>
