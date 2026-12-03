@@ -5,7 +5,13 @@ import { NotInMockupPage } from '@/components/shell/not-in-mockup-page'
 import { RootLayout } from '@/components/shell/root-layout'
 import { SignInPage } from '@/components/shell/sign-in-page'
 import { ensureOrganisations } from '@/api/shared.api'
-import { authReady, handleCallback, isSignedIn, safeReturnTo } from '@/lib/auth'
+import {
+  authReady,
+  handleCallback,
+  isSignedIn,
+  recoverFromCallbackFailure,
+  safeReturnTo,
+} from '@/lib/auth'
 import { signInErrorHref } from '@/lib/auth/sign-in-error'
 import { bindNavigator, targetHref } from '@/lib/nav'
 import { brandingRoutes } from '@/routes/branding'
@@ -90,7 +96,8 @@ const callbackRoute = createRoute({
     let href: string
     try {
       href = await handleCallback()
-    } catch {
+    } catch (error) {
+      await recoverFromCallbackFailure(error)
       throw redirect({ href: signInErrorHref('callback_failed') })
     }
     throw redirect({ href })
