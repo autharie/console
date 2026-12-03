@@ -1,12 +1,10 @@
 import { useState } from 'react'
 
-import { useAddOrganisation } from '@/api/shared.api'
 import { useAddProfile } from '@/api/organisation.api'
 import { Box, Callout, Field } from '@/components/mockup'
 import { DialogFrame, SheetFrame, closeDialog, closeLayer, toast } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { go, orgPath } from '@/lib/nav'
 
 import { ORG_QUESTIONS } from '../../../data/org-fixtures'
 import { slug } from '../../../lib/org-math'
@@ -14,7 +12,7 @@ import { toChoices } from '../../../lib/choices'
 import { FormInput, OptionCards, SelectInput } from '../../ui/form-parts'
 import { SheetFooter } from '../../ui/sheet-footer'
 import { sheetKey, useClearSheetOnClose } from '@/lib/sheet-param'
-import { toastError } from '../toast-error'
+import { useCreateOrganisation } from '../use-create-organisation'
 
 const PLANS = [
   { value: 'Starter', title: 'Starter', hint: '€49 per deployment' },
@@ -27,26 +25,6 @@ const addressHint = (name: string) => (
     Address: console.autharie.cloud/<span className='font-mono'>{slug(name) || 'name'}</span>
   </>
 )
-
-function useCreateOrganisation() {
-  const add = useAddOrganisation()
-  const create = (name: string, after: () => void, onCreated?: () => void) => {
-    if (add.isPending) return
-    add.mutate(
-      { name },
-      {
-        onSuccess: (created) => {
-          onCreated?.()
-          after()
-          go(orgPath(created.id, 'overview'))
-          toast(`${name} created`)
-        },
-        onError: toastError,
-      }
-    )
-  }
-  return { create, pending: add.isPending }
-}
 
 export function NewOrganisationSheet() {
   useClearSheetOnClose(sheetKey('neworg'))
