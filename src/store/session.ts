@@ -10,19 +10,24 @@ export type Behalf = {
   temporaryOrg: boolean
 }
 
+export type SessionUser = {
+  name: string
+  email: string
+}
+
 type SessionData = {
   mode: ThemeChoice
   behalf: Behalf | null
-  signedIn: boolean
+  user: SessionUser | null
 }
 
 type SessionSetters = {
   setMode: (mode: ThemeChoice) => void
   setBehalf: (behalf: Behalf | null) => void
-  setSignedIn: (signedIn: boolean) => void
+  setUser: (user: SessionUser | null) => void
 }
 
-export type Session = SessionData & SessionSetters
+export type Session = SessionData & SessionSetters & { signedIn: boolean }
 
 function readMode(): ThemeChoice {
   const stored =
@@ -30,21 +35,23 @@ function readMode(): ThemeChoice {
   return stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'system'
 }
 
-let data: SessionData = { mode: readMode(), behalf: null, signedIn: true }
+let data: SessionData = { mode: readMode(), behalf: null, user: null }
 
 const listeners = new Set<() => void>()
 
 const setters: SessionSetters = {
   setMode: (mode) => patch({ mode }),
   setBehalf: (behalf) => patch({ behalf }),
-  setSignedIn: (signedIn) => patch({ signedIn }),
+  setUser: (user) => patch({ user }),
 }
 
-let snapshot: Session = { ...data, ...setters }
+const build = (): Session => ({ ...data, ...setters, signedIn: data.user !== null })
+
+let snapshot: Session = build()
 
 function patch(next: Partial<SessionData>) {
   data = { ...data, ...next }
-  snapshot = { ...data, ...setters }
+  snapshot = build()
   listeners.forEach((l) => l())
 }
 

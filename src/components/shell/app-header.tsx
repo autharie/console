@@ -78,7 +78,15 @@ const CrumbSep = () => (
 )
 
 export function AppHeader({ route }: { route: SpaceRoute }) {
-  const { mode } = useSession()
+  const { mode, user } = useSession()
+  const accountName = user?.name || 'Nathael Bonnal'
+  const accountEmail = user ? user.email : 'nathael@acme-sante.fr'
+  const initials = accountName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join('')
   const openSheet = useOpenSheet()
   const organisations = useOrganisations().data ?? []
   const deployments = useDeployments().data ?? []
@@ -214,15 +222,15 @@ export function AppHeader({ route }: { route: SpaceRoute }) {
               aria-label='Account'
               className='grid size-8 cursor-pointer place-items-center rounded-full border-0 bg-brand-container text-xs font-medium text-brand transition-colors'
             >
-              NB
+              {initials}
             </button>
           }
           items={[
             {
               label: (
                 <span className='grid'>
-                  Nathael Bonnal
-                  <small className='m-0 font-normal text-subtle'>nathael@acme-sante.fr</small>
+                  {accountName}
+                  <small className='m-0 font-normal text-subtle'>{accountEmail}</small>
                 </span>
               ),
               onSelect: () => openSheet('profile'),
