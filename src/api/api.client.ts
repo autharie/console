@@ -720,7 +720,14 @@ export namespace Schemas {
         type: "applications.list";
       }
     | { id: string; type: "applications.get" }
-    | { type: "admin_access.issue" };
+    | {
+        limit?: (number | null) | undefined;
+        page?: (number | null) | undefined;
+        search?: (string | null) | undefined;
+        type: "users.list";
+      }
+    | { type: "admin_access.issue" }
+    | { type: "admin_user.issue" };
   export type IamPending = { status: string };
   export type IamRequestData = { request_id: string };
   export type IamRequestAccepted = { data: IamRequestData };

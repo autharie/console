@@ -1,7 +1,7 @@
 import { asInt, asOneOf, asString, dropUndefined } from '@/lib/search'
 
 import { parseDay } from '../../lib/series'
-import type { DeliveryRange, MetricKey, OverviewRange, SimWhen, UserFilter } from '../../types'
+import type { DeliveryRange, MetricKey, OverviewRange, SimWhen } from '../../types'
 import { METRICS, SIM_AGENTS, SIM_TOOLS } from '../../data/constants'
 
 export type Raw = Record<string, unknown>
@@ -9,8 +9,6 @@ export type Raw = Record<string, unknown>
 const SHEET_KEY = /^[a-z]+(:[A-Za-z0-9._~:-]{1,200})?$/
 
 export const DEFAULT_PAGE_SIZE = 10
-
-export const USERS_PAGE_SIZE = 7
 
 export const sheetOf = (raw: Raw) => {
   const value = asString(raw.sheet)
@@ -37,14 +35,12 @@ export const parseApplications = (raw: Raw): ApplicationsSearch =>
     code: asOneOf(raw.code, ['js', 'rust', 'curl'] as const, 'js'),
   })
 
-export type UsersSearch = PageSearch & { q?: string; filter?: UserFilter }
+export type UsersSearch = PageSearch & { q?: string }
 
 export const parseUsers = (raw: Raw): UsersSearch =>
   dropUndefined({
     ...parsePage(raw),
-    pageSize: undefined,
     q: asString(raw.q),
-    filter: asOneOf(raw.filter, ['nomfa', 'locked', 'unv'] as const),
   })
 
 export type OverviewSearch = {

@@ -5,7 +5,7 @@ import {
   importUsers,
   setUserStatus,
   useIdentityRoles,
-  useIdentityUsers,
+  useListedUser,
 } from '@/api/identity.api'
 import {
   Box,
@@ -29,7 +29,6 @@ import {
 
 import { IMPORT_COLUMNS, IMPORT_FIELDS, IMPORT_SAMPLE } from '../../../data/constants'
 import { isEmail } from '../../../lib/text'
-import { userDisplayId } from '../../../lib/users'
 import {
   ChipPicker,
   CodeKey,
@@ -245,8 +244,7 @@ export function ImportCsvSheet() {
 }
 
 export function UserSheet({ id }: { id: string }) {
-  const users = useIdentityUsers().data
-  const user = users?.find((u) => u.id === id)
+  const user = useListedUser(id)
   if (!user) return null
   const disabled = user.statusLabel === 'Disabled'
   return (
@@ -282,7 +280,7 @@ export function UserSheet({ id }: { id: string }) {
     >
       <div className='mb-4 flex flex-wrap gap-2'>
         <StatusDot tone={user.status}>{user.statusLabel}</StatusDot>
-        {user.mfa !== '—' ? <Tag tone='ok'>MFA: {user.mfa}</Tag> : <Tag>No MFA</Tag>}
+        {user.mfa !== '—' ? <Tag tone='ok'>MFA: {user.mfa}</Tag> : null}
       </div>
       <Box>
         <RowList
@@ -303,9 +301,7 @@ export function UserSheet({ id }: { id: string }) {
             },
             {
               label: 'User ID',
-              value: (
-                <CopyButton value={userDisplayId(user)} strong onCopied={() => toast('Copied')} />
-              ),
+              value: <CopyButton value={user.id} strong onCopied={() => toast('Copied')} />,
             },
             { label: 'Created', value: user.created },
             { label: 'Last sign-in', value: user.lastSignIn },

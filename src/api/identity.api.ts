@@ -1,14 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams } from '@tanstack/react-router'
-import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 
 import { applicationType, toApplication } from '@/domain/identity/adapters/application'
+import { toUser } from '@/domain/identity/adapters/user'
 import { toDecisionRow } from '@/domain/identity/adapters/decision'
 import { mergeDeliveries, toDelivery } from '@/domain/identity/adapters/delivery'
 import {
   parseApplicationDetail,
   parseApplicationPage,
   parseJson,
+  parseUserPage,
 } from '@/domain/identity/adapters/iam-result'
 import {
   hasPendingPolicy,
@@ -69,6 +77,10 @@ export const identityKeys = {
     ['identity', 'applications', deploymentId, realm, 'page', page, limit] as const,
   application: (deploymentId: string, realm: string, id: string) =>
     ['identity', 'applications', deploymentId, realm, 'detail', id] as const,
+  userPages: (deploymentId: string, realm: string) =>
+    ['identity', 'users', deploymentId, realm] as const,
+  userPage: (deploymentId: string, realm: string, page: number, limit: number, search: string) =>
+    ['identity', 'users', deploymentId, realm, 'page', page, limit, search] as const,
   policies: (deploymentId: string) => ['identity', 'policies', deploymentId] as const,
   agents: (deploymentId: string) => ['identity', 'agents', deploymentId] as const,
   activeUsers: (deploymentId: string) => ['identity', 'active-users', deploymentId] as const,
@@ -239,6 +251,46 @@ export function useApplicationDetail(id: string) {
     refetchOnReconnect: false,
     retry: false,
   })
+}
+
+export function useIdentityUsersPage(page: number, limit: number, search: string) {
+  const scope = useScope()
+  const realm = useRealmName()
+  const listed = useQuery({
+    queryKey: identityKeys.userPage(scope.deploymentId, realm.name ?? '', page, limit, search),
+    queryFn: async ({ signal }) => {
+      const result = await runIam(
+        scope,
+        realm.name ?? '',
+        { type: 'users.list', page, limit, ...(search ? { search } : {}) },
+        parseUserPage,
+        signal
+      )
+      return { rows: result.items.map(toUser), hasMore: result.nextPage !== null }
+    },
+    enabled: Boolean(scope.orgId && scope.deploymentId && realm.name),
+    staleTime: IAM_STALE_MS,
+    placeholderData: keepPreviousData,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retry: false,
+  })
+  return {
+    data: listed.data,
+    isLoading: realm.isLoading || listed.isLoading,
+    error: realm.error ?? listed.error,
+    refetch: () => listed.refetch(),
+  }
+}
+
+export function useListedUser(id: string): User | undefined {
+  const scope = useScope()
+  const realm = useRealmName()
+  const client = useQueryClient()
+  const pages = client.getQueriesData<{ rows: User[] }>({
+    queryKey: identityKeys.userPages(scope.deploymentId, realm.name ?? ''),
+  })
+  return pages.flatMap(([, data]) => data?.rows ?? []).find((user) => user.id === id)
 }
 
 export function useCreatedApplication(id: string) {
