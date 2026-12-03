@@ -12,7 +12,7 @@ import { FunnelView, type FunnelStep } from '../ui/funnel-view'
 import { toastError } from './toast-error'
 import { useOrgPage } from './use-org-page'
 
-const INITIAL: FunnelDraft = { name: 'acme-eu-2', region: '', tier: 'Business', mau: 8000 }
+const INITIAL: FunnelDraft = { name: 'acme-eu-2', region: '', tier: 'Business', mau: 10000 }
 
 const sanitizeName = (value: string) => value.toLowerCase().replace(/[^a-z0-9-]/g, '')
 

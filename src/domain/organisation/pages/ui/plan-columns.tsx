@@ -2,16 +2,34 @@ import type { ReactNode } from 'react'
 
 import { fmt } from '@/lib/seeded'
 import { cn } from '@/lib/utils'
+
+import { estimateCost } from '../../adapters/funnel'
 import type { Tier } from '@/domain/shared/types'
 
 type PlanColumnsProps = {
   tiers: ReadonlyArray<Tier>
+  mau: number
   value: string
   onValueChange: (name: string) => void
 }
 
-const ROWS: ReadonlyArray<{ label: string; value: (t: Tier) => ReactNode }> = [
-  { label: 'Price', value: (t) => (t.basePrice ? `€${t.basePrice} / month` : 'Contact sales') },
+const priceOf = (t: Tier, mau: number): ReactNode => {
+  const estimate = estimateCost(t, mau)
+  if (estimate.custom) return 'Contact sales'
+  return (
+    <>
+      <b className='font-medium tabular-nums'>€{fmt(Math.round(estimate.total))} / month</b>
+      {estimate.extraMau ? (
+        <span className='block text-[12px] text-subtle'>
+          €{t.basePrice} + €{fmt(Math.round(estimate.extraCost))} extra users
+        </span>
+      ) : null}
+    </>
+  )
+}
+
+const ROWS: ReadonlyArray<{ label: string; value: (t: Tier, mau: number) => ReactNode }> = [
+  { label: 'Price', value: priceOf },
   {
     label: 'Included users',
     value: (t) => (t.includedMau ? `${fmt(t.includedMau)} MAU` : 'Custom'),
@@ -26,7 +44,7 @@ const ROWS: ReadonlyArray<{ label: string; value: (t: Tier) => ReactNode }> = [
 
 const SPAN = ROWS.length + 1
 
-export function PlanColumns({ tiers, value, onValueChange }: PlanColumnsProps) {
+export function PlanColumns({ tiers, mau, value, onValueChange }: PlanColumnsProps) {
   return (
     <div
       role='radiogroup'
@@ -64,7 +82,7 @@ export function PlanColumns({ tiers, value, onValueChange }: PlanColumnsProps) {
                 )}
               >
                 <span className='text-[11.5px] text-subtle'>{row.label}</span>
-                <span className='text-[13px] text-foreground'>{row.value(tier)}</span>
+                <span className='text-[13px] text-foreground'>{row.value(tier, mau)}</span>
               </span>
             ))}
           </button>

@@ -12,6 +12,7 @@ import { estimateCost } from '../../adapters/funnel'
 import type { FunnelDraft } from '../../types'
 import { OptionCards } from './form-parts'
 import { PlanColumns } from './plan-columns'
+import { UserScale } from './user-scale'
 import { StepIndicator } from './step-indicator'
 
 export type FunnelStep = 1 | 2 | 3
@@ -102,19 +103,8 @@ function PlanStep({ draft, tiers, onTier, onMau }: FunnelViewProps) {
   return (
     <div className='relative grid gap-6'>
       <div className='grid gap-5'>
-        <Field label={`Expected monthly active users: ${fmt(draft.mau)}`}>
-          <input
-            type='range'
-            aria-label='Expected monthly active users'
-            min={0}
-            max={60000}
-            step={500}
-            value={draft.mau}
-            onChange={(e) => onMau(Number(e.target.value))}
-            className='w-full accent-brand'
-          />
-        </Field>
-        <PlanColumns tiers={tiers} value={draft.tier} onValueChange={onTier} />
+        <UserScale mau={draft.mau} onChange={onMau} />
+        <PlanColumns tiers={tiers} mau={draft.mau} value={draft.tier} onValueChange={onTier} />
       </div>
       <aside
         aria-label='Estimated cost'

@@ -37,6 +37,35 @@ export const deploymentRequest = (
   }
 }
 
+export type ScaleStop = { value: number; label: string }
+
+export const MAU_SCALE: ReadonlyArray<ScaleStop> = [
+  { value: 0, label: '0' },
+  { value: 250, label: '250' },
+  { value: 500, label: '500' },
+  { value: 1_000, label: '1k' },
+  { value: 5_000, label: '5k' },
+  { value: 10_000, label: '10k' },
+  { value: 50_000, label: '50k' },
+  { value: 250_000, label: '250k' },
+  { value: 1_000_000, label: '1M' },
+  { value: 5_000_000, label: '5M' },
+  { value: 10_000_000, label: '10M' },
+  { value: 10_000_001, label: '+10M' },
+]
+
+export const MAU_QUOTE_ABOVE = 10_000_000
+
+export const scaleIndexOf = (mau: number) => {
+  const at = MAU_SCALE.findIndex((stop) => mau <= stop.value)
+  return at === -1 ? MAU_SCALE.length - 1 : at
+}
+
+export const scaleCaption = (mau: number) =>
+  mau > MAU_QUOTE_ABOVE
+    ? 'More than 10M users'
+    : `Up to ${MAU_SCALE[scaleIndexOf(mau)].label} users`
+
 type PlanTier = { name: string; basePrice: number; includedMau: number; overagePerMau: number }
 
 export type Estimate = {
@@ -48,7 +77,8 @@ export type Estimate = {
 }
 
 export const estimateCost = (tier: PlanTier, mau: number): Estimate => {
-  if (!tier.basePrice) return { custom: true, base: 0, extraMau: 0, extraCost: 0, total: 0 }
+  if (!tier.basePrice || mau > MAU_QUOTE_ABOVE)
+    return { custom: true, base: 0, extraMau: 0, extraCost: 0, total: 0 }
   const extraMau = Math.max(0, mau - tier.includedMau)
   const extraCost = extraMau * tier.overagePerMau
   return {
