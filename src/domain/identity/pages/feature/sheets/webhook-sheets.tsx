@@ -1,15 +1,15 @@
 import {
-  createEndpoint,
-  saveEndpoint,
-  sendTestEvent,
+  useCreateEndpoint,
   useDeliveries,
   useEndpoints,
   useIdentityUsers,
+  useSaveEndpoint,
 } from '@/api/identity.api'
 import {
   Box,
   Callout,
   CopyButton,
+  EmptyState,
   DataTable,
   Field,
   Icon,
@@ -17,11 +17,12 @@ import {
   SectionTitle,
   StatusDot,
 } from '@/components/mockup'
-import { closeLayer, confirmByKey, openSheetByKey, runPick, toast } from '@/components/mockup/layer'
+import { closeLayer, openSheetByKey, runPick, toast } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
 import { fmt } from '@/lib/seeded'
 
-import { hostOf, randomToken } from '../../../lib/text'
+import { messageOf } from '../../../lib/errors'
+import { hostOf } from '../../../lib/text'
 import {
   cumulativeDelay,
   deliveryDate,
@@ -35,24 +36,25 @@ import {
   formatDuration,
   formatSeconds,
   deliveryRef,
+  clockOf,
   relativeTime,
   replayTargets,
-  secretTail,
   withinRetention,
 } from '../../../lib/webhooks'
 import { CodeBlock, CodeKey, Mono, Muted, Spacer, Subtle } from '../../ui/form'
 import { REDO_PATH } from '../../ui/paths'
 import { DeliveryStatusDot } from '../../ui/webhooks-head'
+import { useEndpointActions, useReplayActions } from '../confirms'
 import { reportErrors } from '../form-state'
 import { SheetShell, SubmitFooter } from '../sheet-kit'
-import type { Endpoint } from '../../../types'
+import type { ApiEndpoint } from '../../../types'
 import { useEndpointForm, validateEndpoint } from './endpoint-draft'
 import { EndpointFields } from './endpoint-form'
-import { secretNotice } from './secret-notice'
 
 export function NewEndpointSheet() {
   const endpoints = useEndpoints().data ?? []
   const form = useEndpointForm(null)
+  const create = useCreateEndpoint()
 
   const submit = async () => {
     const result = validateEndpoint(form.values, null, endpoints)
@@ -61,23 +63,26 @@ export function NewEndpointSheet() {
       else form.setErrors(result.errors)
       return
     }
-    const created = await createEndpoint(result.draft)
-    openSheetByKey(`hook:${created.id}`)
-    secretNotice(`whsec_${randomToken(24)}`)
-    toast('Endpoint added')
+    try {
+      const created = await create.mutateAsync(result.draft)
+      openSheetByKey(`hook:${created.id}`)
+      toast('Endpoint added')
+    } catch (error) {
+      toast(messageOf(error))
+    }
   }
 
   return (
     <SheetShell
       sheetKey='newhook'
       title='Add endpoint'
-      footer={<SubmitFooter label='Add endpoint' onSubmit={submit} />}
+      footer={<SubmitFooter label='Add endpoint' onSubmit={submit} disabled={create.isPending} />}
     >
       <EndpointFields form={form} />
       <div className='mt-6' />
       <Callout tone='neutral' icon='info'>
-        A signing secret is created with the endpoint and shown once. Check the{' '}
-        <Mono>Autharie-Signature</Mono> header before trusting a call.
+        A signing secret is created with the endpoint. Reveal it from the endpoint once it is ready,
+        then check the <Mono>Autharie-Signature</Mono> header before trusting a call.
       </Callout>
     </SheetShell>
   )
@@ -89,10 +94,13 @@ export function EndpointSheet({ id }: { id: string }) {
   return <EndpointEditor key={endpoint.id} endpoint={endpoint} />
 }
 
-function EndpointEditor({ endpoint }: { endpoint: Endpoint }) {
+function EndpointEditor({ endpoint }: { endpoint: ApiEndpoint }) {
   const endpoints = useEndpoints().data ?? []
   const deliveries = useDeliveries().data ?? []
   const form = useEndpointForm(endpoint)
+  const save = useSaveEndpoint()
+  const actions = useEndpointActions()
+  const replays = useReplayActions()
   const mine = deliveries.filter((d) => d.endpointId === endpoint.id)
   const targets = replayTargets(withinRetention(mine))
   const health = endpointHealth(endpoint, deliveries)
@@ -104,12 +112,16 @@ function EndpointEditor({ endpoint }: { endpoint: Endpoint }) {
       else form.setErrors(result.errors)
       return
     }
-    await saveEndpoint(endpoint.id, result.draft)
+    try {
+      await save.mutateAsync({ id: endpoint.id, draft: result.draft })
+    } catch (error) {
+      toast(messageOf(error))
+      return
+    }
     closeLayer()
     toast('Endpoint saved')
   }
 
-  const masked = `whsec_••••••••${secretTail(endpoint.id)}`
   return (
     <SheetShell
       sheetKey={`hook:${endpoint.id}`}
@@ -123,25 +135,13 @@ function EndpointEditor({ endpoint }: { endpoint: Endpoint }) {
         <SubmitFooter
           label='Save'
           onSubmit={submit}
+          disabled={save.isPending}
           left={
             <>
-              <Button
-                variant='outlineDanger'
-                onClick={() => confirmByKey(`delhook:${endpoint.id}`)}
-              >
+              <Button variant='outlineDanger' onClick={() => actions.confirmDelete(endpoint)}>
                 Delete
               </Button>
-              <Button
-                variant='ghost'
-                onClick={async () => {
-                  if (!endpoint.enabled) {
-                    toast('This endpoint is disabled. Enable it to send a test.')
-                    return
-                  }
-                  const sent = await sendTestEvent(endpoint.id)
-                  if (sent) toast(`Test event sent · ${deliveryLabel(sent)}`)
-                }}
-              >
+              <Button variant='ghost' onClick={() => void actions.testEvent(endpoint)}>
                 Send test event
               </Button>
             </>
@@ -150,10 +150,18 @@ function EndpointEditor({ endpoint }: { endpoint: Endpoint }) {
       }
     >
       <EndpointFields form={form} />
-      <Field label='Signing secret' hint='Rotation keeps the old secret valid for 24 h.'>
+      <Field label='Signing secret' hint='Rotating replaces the secret: the old one stops working.'>
         <div className='flex flex-wrap items-center gap-3'>
-          <CopyButton value={masked} strong onCopied={() => toast('Copied')} />
-          <Button size='sm' onClick={() => confirmByKey(`rotatehook:${endpoint.id}`)}>
+          <Mono>whsec_••••••••</Mono>
+          {endpoint.secretVersion ? <Subtle>v{endpoint.secretVersion}</Subtle> : null}
+          <Button
+            size='sm'
+            disabled={!endpoint.secretVersion || actions.revealing}
+            onClick={() => void actions.revealSecret(endpoint)}
+          >
+            {endpoint.secretVersion ? 'Reveal' : 'Being generated…'}
+          </Button>
+          <Button size='sm' onClick={() => actions.confirmRotate(endpoint)}>
             Rotate…
           </Button>
         </div>
@@ -175,7 +183,7 @@ function EndpointEditor({ endpoint }: { endpoint: Endpoint }) {
               <b className='font-medium'>{targets.length}</b> failed deliveries in the last 14 days.
               Click one to run it alone, or replay them all.
             </div>
-            <Button size='sm' onClick={() => confirmByKey(`replayhook:${endpoint.id}`)}>
+            <Button size='sm' onClick={() => replays.confirmEndpoint(endpoint, targets)}>
               <Icon d={REDO_PATH} />
               Replay {targets.length}
             </Button>
@@ -207,15 +215,33 @@ function EndpointEditor({ endpoint }: { endpoint: Endpoint }) {
   )
 }
 
+function CloseOnly() {
+  return (
+    <>
+      <Spacer />
+      <Button onClick={closeLayer}>Close</Button>
+    </>
+  )
+}
+
 export function DeliverySheet({ id }: { id: string }) {
   const deliveries = useDeliveries().data
   const endpoints = useEndpoints().data
   const users = useIdentityUsers().data
+  const replays = useReplayActions()
   const delivery = deliveries?.find((d) => d.id === id)
   const endpoint = endpoints?.find((e) => e.id === delivery?.endpointId)
-  if (!delivery || !endpoint || !users?.length) return null
+  if (deliveries && endpoints && (!delivery || !endpoint)) {
+    return (
+      <SheetShell sheetKey={`del:${id}`} title='Delivery' footer={<CloseOnly />}>
+        <EmptyState>This delivery is no longer in the log.</EmptyState>
+      </SheetShell>
+    )
+  }
+  const api = Boolean(delivery?.api)
+  if (!delivery || !endpoint || (!api && !users?.length)) return null
   const policy = effectiveRetry(endpoint.retry)
-  const user = users[delivery.userIndex % users.length]
+  const user = users?.length ? users[delivery.userIndex % users.length] : undefined
   const tries = Array.from({ length: delivery.attempts }, (_, k) => ({
     number: k + 1,
     at: delivery.at + cumulativeDelay(policy, k) * 1000,
@@ -240,7 +266,7 @@ export function DeliverySheet({ id }: { id: string }) {
           </Button>
           <Button
             variant={delivery.status === 'ok' ? 'default' : 'pri'}
-            onClick={() => confirmByKey(`replay:${id}`)}
+            onClick={() => replays.confirmOne({ delivery, endpoint })}
           >
             {replayLabel}
           </Button>
@@ -256,7 +282,8 @@ export function DeliverySheet({ id }: { id: string }) {
               label: 'Date',
               value: (
                 <>
-                  {deliveryDate(delivery.at)} <Subtle>· {relativeTime(delivery.at)}</Subtle>
+                  {deliveryDate(delivery.at)}{' '}
+                  <Subtle>· {relativeTime(delivery.at, clockOf(delivery))}</Subtle>
                 </>
               ),
             },
@@ -276,13 +303,16 @@ export function DeliverySheet({ id }: { id: string }) {
                 </>
               ),
             },
-            { label: 'Duration', value: formatDuration(delivery.ms) },
-            { label: 'Attempts', value: `${delivery.attempts} of ${policy.att}` },
+            ...(api ? [] : [{ label: 'Duration', value: formatDuration(delivery.ms) }]),
+            {
+              label: 'Attempts',
+              value: api ? `${delivery.attempts}` : `${delivery.attempts} of ${policy.att}`,
+            },
             {
               label: 'Delivery ID',
               value: (
                 <CopyButton
-                  value={deliveryRef(delivery.id)}
+                  value={api ? delivery.id : deliveryRef(delivery.id)}
                   strong
                   onCopied={() => toast('Copied')}
                 />
@@ -322,7 +352,7 @@ export function DeliverySheet({ id }: { id: string }) {
           ]}
         />
       </Box>
-      {delivery.attempts > 1 || delivery.status === 'er' ? (
+      {!api && (delivery.attempts > 1 || delivery.status === 'er') ? (
         <>
           <SectionTitle
             title='Attempts'
@@ -353,15 +383,33 @@ export function DeliverySheet({ id }: { id: string }) {
           </Box>
         </>
       ) : null}
-      <SectionTitle title='Request' />
-      <CodeBlock>
-        {`POST ${endpoint.url}\nContent-Type: application/json\nAutharie-Signature: t=${Math.round(delivery.at / 1000)},v1=9f2c…e41a\nAutharie-Event: ${delivery.event}\n\n${deliveryPayload(delivery, user)}`}
-      </CodeBlock>
-      <SectionTitle title='Response' />
-      <div className='mb-2'>
-        <DeliveryStatusDot delivery={delivery} />
-      </div>
-      <CodeBlock>{response || <Muted>No response: the connection timed out.</Muted>}</CodeBlock>
+      {api ? (
+        <>
+          <SectionTitle title='Last answer' />
+          <div className='mb-2'>
+            <DeliveryStatusDot delivery={delivery} />
+          </div>
+          <CodeBlock>
+            {delivery.api?.lastError ?? <Muted>No error reported for this delivery.</Muted>}
+          </CodeBlock>
+          <Callout tone='neutral' icon='info' className='mt-4'>
+            The request and the response body are not kept by the API.
+          </Callout>
+        </>
+      ) : null}
+      {api || !user ? null : (
+        <>
+          <SectionTitle title='Request' />
+          <CodeBlock>
+            {`POST ${endpoint.url}\nContent-Type: application/json\nAutharie-Signature: t=${Math.round(delivery.at / 1000)},v1=9f2c…e41a\nAutharie-Event: ${delivery.event}\n\n${deliveryPayload(delivery, user)}`}
+          </CodeBlock>
+          <SectionTitle title='Response' />
+          <div className='mb-2'>
+            <DeliveryStatusDot delivery={delivery} />
+          </div>
+          <CodeBlock>{response || <Muted>No response: the connection timed out.</Muted>}</CodeBlock>
+        </>
+      )}
     </SheetShell>
   )
 }

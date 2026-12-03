@@ -24,6 +24,18 @@ export type IdentityRole = {
 
 export type PolicyEntry = Policy
 
+export type EndpointPhase = 'Pending' | 'Active' | 'Failed'
+
+export type ApiEndpoint = Endpoint & {
+  phase?: EndpointPhase
+  reason?: string
+  secretVersion?: number | null
+}
+
+export type EndpointDraft = Omit<Endpoint, 'id' | 'broken'>
+
+export type EndpointOverlay = { enabled?: boolean; retry?: RetryPolicy | null }
+
 export type DeliveryStatus = 'ok' | 'er' | 'wa'
 
 export type Delivery = {
@@ -39,6 +51,7 @@ export type Delivery = {
   replayOf?: string
   replays: number
   replayResult?: 'ok' | 'er'
+  api?: { lastError: string | null; updatedAt: number }
 }
 
 export type ApplicationKind = 'spa' | 'web' | 'native' | 'm2m' | 'mcp'

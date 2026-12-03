@@ -1,17 +1,22 @@
-import { useBindIdentityClient, useIdentityPolicies } from '@/api/identity.api'
+import { useAgentDecisions, useIdentityPolicies } from '@/api/identity.api'
+import { EmptyState } from '@/components/mockup'
 
 import { evaluateCall } from '../../lib/policy'
 import type { SimInput } from '../../types'
 import { AgentsPage } from '../ui/agents-page'
-import { paging } from './hooks'
+import { paging, useToastOnError } from './hooks'
+import { ErrorNotice, SkeletonRows } from './query-state'
 import { parseAgents } from './search'
 import { useSearchState, useSheetFromUrl } from './url'
 
 export function AgentsFeature() {
-  useBindIdentityClient()
   const [search, update] = useSearchState(parseAgents)
   useSheetFromUrl(search.sheet)
-  const policies = useIdentityPolicies().data ?? []
+  const policyQuery = useIdentityPolicies()
+  const policies = policyQuery.data ?? []
+  const decisionQuery = useAgentDecisions(policies)
+  useToastOnError(policyQuery.error)
+  useToastOnError(decisionQuery.error)
   const page = paging(policies, search, update)
   const sim: SimInput = {
     agent: search.agent ?? 'support-bot',
@@ -25,6 +30,25 @@ export function AgentsFeature() {
       total={page.total}
       page={page.page}
       pageSize={page.pageSize}
+      policiesStatus={
+        policyQuery.error ? (
+          <ErrorNotice error={policyQuery.error} retry={() => void policyQuery.refetch()} />
+        ) : policyQuery.isLoading ? (
+          <SkeletonRows />
+        ) : policies.length === 0 ? (
+          <EmptyState>No policy yet. Every call is denied until a policy permits it.</EmptyState>
+        ) : undefined
+      }
+      decisions={decisionQuery.data}
+      decisionsStatus={
+        decisionQuery.error ? (
+          <ErrorNotice error={decisionQuery.error} retry={() => void decisionQuery.refetch()} />
+        ) : decisionQuery.isLoading ? (
+          <SkeletonRows rows={3} />
+        ) : decisionQuery.data?.length === 0 ? (
+          <EmptyState>No decision recorded yet.</EmptyState>
+        ) : undefined
+      }
       sim={sim}
       result={evaluateCall(policies, sim)}
       onPage={page.onPage}
