@@ -5,20 +5,26 @@ import { fmt } from '@/lib/seeded'
 import { cn } from '@/lib/utils'
 import type { Deployment } from '@/domain/shared/types'
 
-import { isOutdated } from '../../lib/org-math'
+import { isOutdated, quotaRatio } from '../../lib/org-math'
 
 type DeploymentsTableProps = {
   deployments: ReadonlyArray<Deployment>
   compact?: boolean
+  latestVersion: string | null
   onOpen: (deployment: Deployment) => void
   menuFor: (deployment: Deployment) => ReadonlyArray<MenuEntry>
   onRetry: (deployment: Deployment) => void
   onContactSupport: () => void
 }
 
-const quotaOf = (d: Deployment) => (d.failure ? '—' : `${Math.round((d.mau / d.maxMau) * 100)}%`)
+const quotaOf = (d: Deployment) =>
+  d.failure || !d.maxMau ? '—' : `${Math.round(quotaRatio(d) * 100)}%`
 
-function columnsFor({ compact, menuFor }: Pick<DeploymentsTableProps, 'compact' | 'menuFor'>) {
+function columnsFor({
+  compact,
+  menuFor,
+  latestVersion,
+}: Pick<DeploymentsTableProps, 'compact' | 'menuFor' | 'latestVersion'>) {
   const columns: Column<Deployment>[] = [
     {
       key: 'name',
@@ -50,10 +56,10 @@ function columnsFor({ compact, menuFor }: Pick<DeploymentsTableProps, 'compact' 
       cell: (d) => (
         <>
           <span className='font-mono text-[12.5px]'>{d.version}</span>
-          {isOutdated(d) && d.status === 'ok' ? (
+          {isOutdated(d, latestVersion) && d.status === 'ok' ? (
             <>
               {' '}
-              <Tag tone='br'>0.9.2 available</Tag>
+              <Tag tone='br'>{latestVersion} available</Tag>
             </>
           ) : null}
         </>
@@ -86,7 +92,7 @@ function columnsFor({ compact, menuFor }: Pick<DeploymentsTableProps, 'compact' 
     key: 'quota',
     header: 'Quota',
     align: 'right',
-    cell: (d) => <span className={cn(d.mau / d.maxMau > 0.8 && 'text-wa')}>{quotaOf(d)}</span>,
+    cell: (d) => <span className={cn(quotaRatio(d) > 0.8 && 'text-wa')}>{quotaOf(d)}</span>,
   })
   if (!compact) {
     columns.push({

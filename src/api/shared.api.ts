@@ -11,7 +11,7 @@ import { toDataPlane } from '@/domain/shared/adapters/dataplane'
 import { toDeployment, toDeployments } from '@/domain/shared/adapters/deployment'
 import { toMember } from '@/domain/shared/adapters/member'
 import { toOrganisation, toOrganisationDetail } from '@/domain/shared/adapters/organisation'
-import { toPermissionMask } from '@/domain/shared/adapters/permissions'
+import { toPermissionMask, type RawMask } from '@/domain/shared/adapters/permissions'
 import { toRealms } from '@/domain/shared/adapters/realm'
 import type {
   DataPlane,
@@ -30,6 +30,7 @@ import { createApi, isApiError } from './http'
 import * as db from './mock/shared.db'
 import { queryClient } from './query-client'
 import { sharedKeys } from './shared.keys'
+import { readWithMasks } from './shared.masked'
 
 export { sharedKeys } from './shared.keys'
 
@@ -126,8 +127,10 @@ export const useMyPermissions = (orgId: string) =>
   useQuery({
     queryKey: sharedKeys.permissions(orgId),
     queryFn: async ({ signal }) => {
-      const response = await createApi(signal).get('/organisations/{organisation_id}/permissions', {
-        path: { organisation_id: orgId },
+      const response = await readWithMasks<{ data: { permissions: RawMask } }>({
+        path: '/organisations/{organisation_id}/permissions',
+        params: { organisation_id: orgId },
+        signal,
       })
       return toPermissionMask(response.data.permissions)
     },
@@ -370,12 +373,14 @@ export const useAddDeployment = () => {
   const client = useQueryClient()
   return useMutation({
     mutationFn: async (v: NewDeployment): Promise<Deployment | null> => {
+      const version = v.version?.trim()
+      if (!version) throw new Error('The latest release is not loaded yet')
       const response = await createApi().post('/organisations/{organisation_id}/deployments', {
         path: { organisation_id: v.orgId },
         body: {
           name: v.name,
           kind: 'ferriskey',
-          version: v.version ?? '',
+          version,
           environment: v.environment ?? 'production',
           offer: v.offer ?? 'free',
           tier: v.tier ?? null,
@@ -422,14 +427,6 @@ export const useRemoveDeployment = () => {
         client.invalidateQueries({ queryKey: sharedKeys.orgDeployments(v.orgId) }),
         client.invalidateQueries({ queryKey: sharedKeys.realms }),
       ]),
-  })
-}
-
-export const useRetryDeployment = () => {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: db.retryDeployment,
-    onSuccess: () => client.invalidateQueries({ queryKey: sharedKeys.fleetDeployments }),
   })
 }
 
@@ -581,14 +578,10 @@ export const useRecordExitSurvey = () => {
   })
 }
 
-type SetMemberRole =
-  { orgId: string; userId: string; roleIds: string[] } | { email: string; role: string }
-
 export const useSetMemberRole = () => {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: async (v: SetMemberRole) => {
-      if (!('userId' in v)) return null
+    mutationFn: async (v: { orgId: string; userId: string; roleIds: string[] }) => {
       const response = await createApi().put(
         '/organisations/{organisation_id}/members/{user_id}/roles',
         {
@@ -599,9 +592,7 @@ export const useSetMemberRole = () => {
       return response.data
     },
     onSuccess: (_member, v) =>
-      'orgId' in v
-        ? client.invalidateQueries({ queryKey: sharedKeys.orgMembers(v.orgId) })
-        : undefined,
+      client.invalidateQueries({ queryKey: sharedKeys.orgMembers(v.orgId) }),
   })
 }
 

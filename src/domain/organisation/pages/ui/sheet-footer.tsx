@@ -8,9 +8,10 @@ type SheetFooterProps = {
   onConfirm: () => void
   danger?: boolean
   left?: ReactNode
+  pending?: boolean
 }
 
-export function SheetFooter({ confirmLabel, onConfirm, danger, left }: SheetFooterProps) {
+export function SheetFooter({ confirmLabel, onConfirm, danger, left, pending }: SheetFooterProps) {
   return (
     <>
       {left}
@@ -18,7 +19,7 @@ export function SheetFooter({ confirmLabel, onConfirm, danger, left }: SheetFoot
       <Button variant='ghost' onClick={closeLayer}>
         Cancel
       </Button>
-      <Button variant={danger ? 'danger' : 'pri'} onClick={onConfirm}>
+      <Button variant={danger ? 'danger' : 'pri'} disabled={pending} onClick={onConfirm}>
         {confirmLabel}
       </Button>
     </>

@@ -1,11 +1,14 @@
 export type AuditEvent = {
   id: string
+  ref: string
   time: string
+  recordedAt: string
   actor: string
   action: string
   target: string
   source: string
   ageDays: number
+  change: { before: unknown; after: unknown } | null
 }
 
 export type Invitation = {
@@ -31,6 +34,8 @@ export type CustomRole = {
   name: string
   description: string
   permissions: string[]
+  mask: bigint
+  members: number
 }
 
 export type ProviderKey = 'SCW' | 'OVH' | 'AWS'
@@ -55,12 +60,35 @@ export type Credential = {
   provider: ProviderKey
   region: string
   lastChecked: string
+  created?: string
 }
+
+export type StatusTone = 'ok' | 'er' | 'wa' | 'in'
 
 export type Billing = {
   plan: string
   card: string
   cardExpiry: string
+  email: string
+  hasAccount: boolean
+  paymentMethod: 'missing' | 'valid' | 'failing'
+}
+
+export type BillingSummary = {
+  title: string
+  total: string
+  deployments: number
+  monthly: string
+}
+
+export type DeploymentUsage = { mau: number; maxMau: number }
+
+export type AvailabilityDay = { tone: 'ok' | 'er' | 'wa' | 'neutral'; date: string; label: string }
+
+export type AvailabilitySummary = {
+  uptime: number | null
+  days: AvailabilityDay[]
+  caption: string
 }
 
 export type OrgProfile = {
@@ -74,6 +102,8 @@ export type Invoice = {
   period: string
   number: string
   amount: string
+  status: { tone: StatusTone; label: string }
+  url: string | null
 }
 
 export type PermissionRow = {

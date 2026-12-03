@@ -20,6 +20,9 @@ type FunnelViewProps = {
   draft: FunnelDraft
   tiers: ReadonlyArray<Tier>
   regions: ReadonlyArray<Region>
+  version: string | null
+  submitting?: boolean
+  canCreate?: boolean
   onName: (name: string) => void
   onRegion: (region: string) => void
   onTier: (tier: string) => void
@@ -148,7 +151,7 @@ function PlanStep({ draft, tiers, onTier, onMau }: FunnelViewProps) {
   )
 }
 
-function SummaryStep({ draft, regions }: FunnelViewProps) {
+function SummaryStep({ draft, regions, version }: FunnelViewProps) {
   const region = regions.find((r) => r.key === draft.region) ?? regions[0]
   return (
     <Box>
@@ -157,7 +160,7 @@ function SummaryStep({ draft, regions }: FunnelViewProps) {
           { label: 'Name', value: <span className='font-mono'>{draft.name}</span> },
           { label: 'Region', value: `${region.city} (${region.dataPlane})` },
           { label: 'Plan', value: draft.tier },
-          { label: 'Version', value: 'FerrisKey 0.9.2' },
+          { label: 'Version', value: version ? `FerrisKey ${version}` : 'Latest available' },
           { label: 'Backups', value: 'Daily, kept 30 days' },
           { label: 'Maintenance window', value: 'Sunday 03:00–05:00' },
         ]}
@@ -229,7 +232,11 @@ export function FunnelView(props: FunnelViewProps) {
             </Button>
           )}
           <span className='flex-1' />
-          <Button variant='pri' onClick={props.onNext}>
+          <Button
+            variant='pri'
+            disabled={props.submitting || (step === 3 && props.canCreate === false)}
+            onClick={props.onNext}
+          >
             {step < 3 ? 'Continue' : 'Create deployment'}
           </Button>
         </div>

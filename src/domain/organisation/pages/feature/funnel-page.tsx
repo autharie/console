@@ -1,12 +1,15 @@
 import { useState } from 'react'
 
+import { useCan, useLatestRelease, useOrgTiers } from '@/api/organisation.api'
 import { useAddDeployment, useRegions, useTiers } from '@/api/shared.api'
 import { toast } from '@/components/mockup/layer'
-import { deploymentPath, go } from '@/lib/nav'
-import type { Deployment } from '@/domain/shared/types'
+import { deploymentPath, go, orgPath } from '@/lib/nav'
 
+import { deploymentRequest } from '../../adapters/funnel'
+import { PERM } from '../../adapters/permissions'
 import type { FunnelDraft } from '../../types'
 import { FunnelView, type FunnelStep } from '../ui/funnel-view'
+import { toastError } from './toast-error'
 import { useOrgPage } from './use-org-page'
 
 const INITIAL: FunnelDraft = { name: 'acme-eu-2', region: 'fr-par', tier: 'Business', mau: 8000 }
@@ -17,6 +20,9 @@ export function FunnelPage() {
   const { orgId, search, update } = useOrgPage('deployments/new')
   const regions = useRegions().data
   const tiers = useTiers().data
+  const apiTiers = useOrgTiers(orgId).data ?? []
+  const latest = useLatestRelease().data ?? null
+  const canCreate = useCan(orgId, PERM.createInstances)
   const addDeployment = useAddDeployment()
   const [draft, setDraft] = useState<FunnelDraft>(INITIAL)
   const step: FunnelStep = search.step ?? 1
@@ -26,29 +32,15 @@ export function FunnelPage() {
   const patch = (next: Partial<FunnelDraft>) => setDraft((c) => ({ ...c, ...next }))
 
   const create = () => {
-    const region = regions.find((r) => r.key === draft.region) ?? regions[0]
-    const tier = tiers.find((t) => t.name === draft.tier) ?? tiers[0]
-    const deployment: Deployment = {
-      id: crypto.randomUUID(),
-      orgId,
-      name: draft.name,
-      status: 'in',
-      label: 'Provisioning',
-      region: region.city,
-      dataPlane: region.dataPlane,
-      plan: tier.name,
-      version: '0.9.2',
-      mau: 0,
-      maxMau: tier.includedMau,
-      realms: 0,
-      updated: 'Just now',
-      updatedBy: 'Nathael B.',
-    }
-    addDeployment.mutate(deployment, {
-      onSuccess: () => {
-        go(deploymentPath(orgId, deployment.id, 'overview'))
+    if (addDeployment.isPending) return
+    const request = deploymentRequest(orgId, draft, latest, apiTiers)
+    if (!request) return toast('The latest release is still loading, try again in a moment')
+    addDeployment.mutate(request, {
+      onSuccess: (created) => {
+        go(created ? deploymentPath(orgId, created.id, 'overview') : orgPath(orgId, 'deployments'))
         toast(`${draft.name} is being created`)
       },
+      onError: toastError,
     })
   }
 
@@ -67,6 +59,9 @@ export function FunnelPage() {
       draft={draft}
       tiers={tiers}
       regions={regions}
+      version={latest}
+      submitting={addDeployment.isPending}
+      canCreate={canCreate && latest !== null}
       onName={(name) => patch({ name: sanitizeName(name) })}
       onRegion={(region) => patch({ region })}
       onTier={(tier) => patch({ tier })}

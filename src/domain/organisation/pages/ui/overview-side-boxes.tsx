@@ -1,4 +1,4 @@
-import { Box, Icon, ListItem } from '@/components/mockup'
+import { Box, EmptyState, Icon, ListItem } from '@/components/mockup'
 import { NavLink } from '@/components/shell/nav-link'
 import { Button } from '@/components/ui/button'
 import { orgPath, type Target } from '@/lib/nav'
@@ -14,6 +14,7 @@ export type OnboardingTargets = { email: Target | null; backups: Target | null }
 type OnboardingBoxProps = {
   orgId: string
   seatsUsed: number
+  maxUsers: number
   targets: OnboardingTargets
 }
 
@@ -34,7 +35,7 @@ function TodoLink({ target, children }: { target: Target | null; children: strin
   )
 }
 
-export function OnboardingBox({ orgId, seatsUsed, targets }: OnboardingBoxProps) {
+export function OnboardingBox({ orgId, seatsUsed, maxUsers, targets }: OnboardingBoxProps) {
   const total = DONE.length + 3
   return (
     <Box
@@ -62,7 +63,7 @@ export function OnboardingBox({ orgId, seatsUsed, targets }: OnboardingBoxProps)
           <TodoLink target={targets.email}>Configure</TodoLink>
         </ListRow>
         <ListRow>
-          <RowText name='Invite your team' sub={`${seatsUsed} of 5 seats used`} />
+          <RowText name='Invite your team' sub={`${seatsUsed} of ${maxUsers} seats used`} />
           <Button size='sm' asChild>
             <NavLink dest={orgPath(orgId, 'settings/members')}>Invite</NavLink>
           </Button>
@@ -139,14 +140,15 @@ export function ForecastBox({ deployments }: { deployments: ReadonlyArray<Deploy
   )
 }
 
-const ACTIVITY = [
-  { name: 'acme-staging', detail: 'upgrade to 0.9.2 started', time: '09:30' },
-  { name: 'Léa Martin', detail: 'joined as Developer', time: 'Dec 1' },
-  { name: 'acme-prod', detail: 'restore test passed', time: 'Dec 1' },
-  { name: 'Hugo Petit', detail: 'updated the payment method', time: 'Nov 29' },
-]
+export type ActivityItem = { id: string; name: string; detail: string; time: string }
 
-export function ActivityBox({ orgId }: { orgId: string }) {
+export function ActivityBox({
+  orgId,
+  items,
+}: {
+  orgId: string
+  items: ReadonlyArray<ActivityItem> | null
+}) {
   return (
     <Box
       title='Recent activity'
@@ -159,11 +161,15 @@ export function ActivityBox({ orgId }: { orgId: string }) {
         </NavLink>
       }
     >
-      <ul className='m-0 list-none p-0'>
-        {ACTIVITY.map((a) => (
-          <ListItem key={a.name + a.detail} {...a} />
-        ))}
-      </ul>
+      {items?.length ? (
+        <ul className='m-0 list-none p-0'>
+          {items.map(({ id, ...a }) => (
+            <ListItem key={id} {...a} />
+          ))}
+        </ul>
+      ) : (
+        <EmptyState>{items ? 'No activity yet.' : 'Loading activity…'}</EmptyState>
+      )}
     </Box>
   )
 }

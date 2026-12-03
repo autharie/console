@@ -2,37 +2,73 @@ import { CopyButton, Field, PageHeader } from '@/components/mockup'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 
+export type GeneralForm = {
+  name: string
+  email: string
+  vat: string
+  line1: string
+  line2: string
+  postalCode: string
+  city: string
+  country: string
+}
+
 type GeneralViewProps = {
   orgRef: string
   orgName: string
+  form: GeneralForm
+  canSave?: boolean
+  saving?: boolean
+  onFormChange: (patch: Partial<GeneralForm>) => void
   onSave: () => void
   onCopied: () => void
 }
 
-export function GeneralView({ orgRef, orgName, onSave, onCopied }: GeneralViewProps) {
+export function GeneralView({
+  orgRef,
+  orgName,
+  form,
+  canSave,
+  saving,
+  onFormChange,
+  onSave,
+  onCopied,
+}: GeneralViewProps) {
+  const field = (key: keyof GeneralForm, label: string, hint?: string) => (
+    <Field label={label} hint={hint}>
+      <Input
+        value={form[key]}
+        aria-label={label}
+        onChange={(e) => onFormChange({ [key]: e.target.value })}
+      />
+    </Field>
+  )
   return (
     <>
       <PageHeader title='General' description='Name and legal details of the organisation.' />
       <Field label='Organisation name'>
-        <Input key={orgName} defaultValue={orgName} aria-label='Organisation name' />
+        <Input key={orgName} defaultValue={orgName} aria-label='Organisation name' readOnly />
       </Field>
       <div className='grid grid-cols-2 gap-4 max-sm:grid-cols-1'>
-        <Field label='Legal entity'>
-          <Input defaultValue='Acme Santé SAS' aria-label='Legal entity' />
-        </Field>
-        <Field label='VAT number' hint='Printed on invoices.'>
-          <Input defaultValue='FR 12 345678901' aria-label='VAT number' />
-        </Field>
+        {field('name', 'Legal entity')}
+        {field('vat', 'VAT number', 'Printed on invoices.')}
       </div>
-      <Field label='Billing address'>
-        <Input defaultValue='14 rue de la Paix, 75002 Paris, France' aria-label='Billing address' />
-      </Field>
+      {field('email', 'Billing email')}
+      <div className='grid grid-cols-2 gap-4 max-sm:grid-cols-1'>
+        {field('line1', 'Billing address')}
+        {field('line2', 'Address line 2')}
+      </div>
+      <div className='grid grid-cols-3 gap-4 max-sm:grid-cols-1'>
+        {field('postalCode', 'Postal code')}
+        {field('city', 'City')}
+        {field('country', 'Country code', 'Two letters, for example FR.')}
+      </div>
       <Field label='Organisation ID'>
         <div>
           <CopyButton value={orgRef} strong onCopied={onCopied} />
         </div>
       </Field>
-      <Button variant='pri' onClick={onSave}>
+      <Button variant='pri' disabled={canSave === false || saving} onClick={onSave}>
         Save changes
       </Button>
     </>

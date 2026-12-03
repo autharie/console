@@ -1,12 +1,16 @@
 import { useState } from 'react'
 
-import { useSwitchToStarter, useUpdateCard } from '@/api/organisation.api'
+import { useBilling, useUpdateCard } from '@/api/organisation.api'
 import { Callout } from '@/components/mockup'
 import { SheetFrame, closeLayer, toast } from '@/components/mockup/layer'
 
-import { FormInput, OptionCards } from '../../ui/form-parts'
+import { go, orgPath } from '@/lib/nav'
+
+import { OptionCards } from '../../ui/form-parts'
 import { CloseOnlyFooter, SheetFooter } from '../../ui/sheet-footer'
 import { sheetKey, useClearSheetOnClose } from '@/lib/sheet-param'
+import { toastError } from '../toast-error'
+import { useOrgId } from '../use-org-id'
 
 const PLANS = [
   {
@@ -35,7 +39,6 @@ const PLAN_NOTE: Record<string, string> = {
 
 export function PlansSheet() {
   useClearSheetOnClose(sheetKey('plans'))
-  const switchToStarter = useSwitchToStarter()
   const [plan, setPlan] = useState('Business')
 
   const submit = () => {
@@ -44,12 +47,8 @@ export function PlansSheet() {
       toast('Sales will email compta@acme-sante.fr today')
       return
     }
-    switchToStarter.mutate(undefined, {
-      onSuccess: () => {
-        closeLayer()
-        toast('Plan changes to Starter on Jan 1')
-      },
-    })
+    closeLayer()
+    toast('Changing to Starter is not available yet')
   }
 
   return (
@@ -75,99 +74,46 @@ export function PlansSheet() {
   )
 }
 
-const digits = (value: string) => value.replace(/\s/g, '')
-
-const VALIDATORS = {
-  num: (v: string) => /^\d{16}$/.test(digits(v)),
-  exp: (v: string) => /^(0[1-9]|1[0-2])\s*\/\s*\d{2}$/.test(v),
-  cvc: (v: string) => /^\d{3,4}$/.test(v),
-}
-
-const MESSAGES = {
-  num: 'Enter the 16 digits of the card',
-  exp: 'Enter the expiry as MM / YY',
-  cvc: 'Enter the 3 digits on the back',
-}
-
-type CardField = keyof typeof VALIDATORS
-
 export function CardSheet() {
   useClearSheetOnClose(sheetKey('card'))
+  const orgId = useOrgId()
+  const billing = useBilling(orgId)
   const update = useUpdateCard()
-  const [form, setForm] = useState({ num: '', exp: '', cvc: '', holder: 'Hugo Petit' })
-  const [errors, setErrors] = useState<Partial<Record<CardField, string>>>({})
-
-  const set = (key: keyof typeof form) => (value: string) => {
-    setForm((c) => ({ ...c, [key]: value }))
-    setErrors((c) => ({ ...c, [key]: undefined }))
-  }
 
   const submit = () => {
-    const failed = (Object.keys(VALIDATORS) as CardField[]).filter(
-      (k) => !VALIDATORS[k](form[k].trim())
-    )
-    setErrors(Object.fromEntries(failed.map((k) => [k, MESSAGES[k]])))
-    if (failed.length) {
-      toast('Check the highlighted fields')
+    if (update.isPending) return
+    if (billing.account === null) {
+      closeLayer()
+      toast('Add your billing details first')
+      go(orgPath(orgId, 'settings/general'))
       return
     }
-    const n = digits(form.num)
-    update.mutate(
-      {
-        card: `${n[0] === '5' ? 'Mastercard' : 'Visa'} •••• ${n.slice(-4)}`,
-        cardExpiry: form.exp.replace(/\s/g, '').replace('/', ' / '),
-      },
-      {
-        onSuccess: () => {
-          closeLayer()
-          toast('Payment method updated')
-        },
-      }
-    )
+    update.mutate(orgId, {
+      onSuccess: (url) => window.location.assign(url),
+      onError: toastError,
+    })
   }
 
   return (
     <SheetFrame
       title='Update payment method'
-      footer={<SheetFooter confirmLabel='Save card' onConfirm={submit} />}
+      footer={
+        <SheetFooter
+          confirmLabel='Continue to payment page'
+          pending={update.isPending}
+          onConfirm={submit}
+        />
+      }
     >
-      <FormInput
-        label='Card number'
-        inputMode='numeric'
-        autoComplete='cc-number'
-        placeholder='4242 4242 4242 4242'
-        value={form.num}
-        error={errors.num}
-        onValueChange={set('num')}
-      />
-      <div className='grid grid-cols-2 gap-4 max-sm:grid-cols-1'>
-        <FormInput
-          label='Expiry'
-          autoComplete='cc-exp'
-          placeholder='MM / YY'
-          value={form.exp}
-          error={errors.exp}
-          onValueChange={set('exp')}
-        />
-        <FormInput
-          label='CVC'
-          inputMode='numeric'
-          autoComplete='cc-csc'
-          placeholder='123'
-          value={form.cvc}
-          error={errors.cvc}
-          onValueChange={set('cvc')}
-        />
-      </div>
-      <FormInput
-        label='Name on card'
-        autoComplete='cc-name'
-        value={form.holder}
-        onValueChange={set('holder')}
-      />
-      <p className='m-0 text-[13px] text-subtle'>
-        Card details go straight to the payment provider. Autharie keeps the last 4 digits only.
+      <p className='m-0 text-[13.5px] text-muted-foreground'>
+        You enter the card on a page hosted by the payment provider. Autharie keeps the last 4
+        digits only.
       </p>
+      {billing.account === null ? (
+        <Callout tone='wa' icon='tri'>
+          The organisation has no billing details yet. Fill them in General first.
+        </Callout>
+      ) : null}
     </SheetFrame>
   )
 }

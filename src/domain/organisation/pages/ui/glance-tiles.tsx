@@ -7,9 +7,9 @@ import { fmt } from '@/lib/seeded'
 import { cn } from '@/lib/utils'
 import type { Deployment, Member } from '@/domain/shared/types'
 
-import { AVAILABILITY_30 } from '../../data/availability'
-import { SEATS } from '../../data/org-fixtures'
+import { uptimeLabel } from '../../adapters/usage'
 import { forecastOf, initialsOf, isOverQuota } from '../../lib/org-math'
+import type { AvailabilitySummary, BillingSummary } from '../../types'
 
 const TONE_BG = {
   ok: 'bg-ok',
@@ -44,27 +44,33 @@ const Sub = ({ children }: { children: ReactNode }) => (
   <span className='text-[12.5px] text-subtle'>{children}</span>
 )
 
-function AvailabilityTile({ deployments }: { deployments: ReadonlyArray<Deployment> }) {
+function AvailabilityTile({
+  deployments,
+  availability,
+}: {
+  deployments: ReadonlyArray<Deployment>
+  availability: AvailabilitySummary | null
+}) {
   const counts = new Map<string, number>()
   deployments.forEach((d) => counts.set(d.label, (counts.get(d.label) ?? 0) + 1))
   const summary = [...counts].map(([label, n]) => `${n} ${label.toLowerCase()}`).join(' · ')
   return (
     <GlanceTile label='Availability, 30 days'>
       <Row>
-        <Big>99.95%</Big>
+        <Big>{availability ? uptimeLabel(availability.uptime) : '—'}</Big>
       </Row>
-      <Sub>{summary}</Sub>
+      <Sub>{summary || 'no deployment'}</Sub>
       <div className='mt-auto flex h-[30px] gap-[3px]'>
-        {AVAILABILITY_30.map((u, i) => (
+        {(availability?.days ?? []).map((u) => (
           <span
-            key={i}
+            key={u.date}
             title={`${u.date} · ${u.label}`}
             className={cn('flex-1 rounded-[2px] hover:opacity-65', TONE_BG[u.tone])}
           />
         ))}
       </div>
       <div className='mt-1.5 flex justify-between font-mono text-[11px] text-subtle'>
-        <span>1 incident, 22 min</span>
+        <span>{availability?.caption ?? 'No data yet'}</span>
         <span>today</span>
       </div>
     </GlanceTile>
@@ -82,7 +88,7 @@ function QuotaTile({ deployments }: { deployments: ReadonlyArray<Deployment> }) 
     <GlanceTile label='MAU against quota'>
       <Row>
         <Big>{Math.round(usedPct)}%</Big>
-        <Chip>~{quota ? Math.round((forecast / quota) * 100) : 0}% by Dec 31</Chip>
+        <Chip>~{quota ? Math.round((forecast / quota) * 100) : 0}% by month end</Chip>
       </Row>
       <Sub>
         {fmt(used)} of {fmt(quota)} included
@@ -116,35 +122,21 @@ function QuotaTile({ deployments }: { deployments: ReadonlyArray<Deployment> }) 
   )
 }
 
-const BILL_MONTHS = [
-  { month: 'Dec', value: 0, label: '€0' },
-  { month: 'Jan', value: 0, label: '€0' },
-  { month: 'Feb', value: 439, label: '€439' },
-]
-
-function BillTile() {
+function BillTile({ bill }: { bill: BillingSummary | null }) {
   return (
     <GlanceTile label='Bill'>
       <Row>
-        <Big>€0</Big>
-        <Chip>pilot</Chip>
+        <Big>{bill?.total ?? '—'}</Big>
       </Row>
-      <Sub>this month · free until Jan 31</Sub>
-      <div className='mt-auto flex h-[84px] items-end gap-3'>
-        {BILL_MONTHS.map((m, i) => (
-          <div key={m.month} className='flex h-full flex-1 flex-col justify-end gap-1 text-center'>
-            <b className='text-xs font-medium text-muted-foreground'>{m.label}</b>
-            <i
-              className={cn(
-                'block max-h-11 min-h-[3px] flex-none rounded-t-[3px]',
-                i === 2 ? 'bg-brand' : 'bg-track'
-              )}
-              style={{ height: m.value ? '100%' : '3px' }}
-            />
-            <span className='font-mono text-[11px] text-subtle'>{m.month}</span>
-          </div>
-        ))}
-      </div>
+      <Sub>{bill ? `${bill.title}, estimate so far` : 'no statement yet'}</Sub>
+      {bill ? (
+        <div className='mt-auto grid gap-0.5'>
+          <b className='text-xs font-medium text-muted-foreground'>{bill.monthly} per month</b>
+          <span className='text-[11px] text-subtle'>
+            {bill.deployments} deployment{bill.deployments === 1 ? '' : 's'} billed
+          </span>
+        </div>
+      ) : null}
     </GlanceTile>
   )
 }
@@ -153,17 +145,19 @@ function SeatsTile({
   members,
   pending,
   orgId,
+  maxUsers,
 }: {
   members: ReadonlyArray<Member>
   pending: ReadonlyArray<string>
   orgId: string
+  maxUsers: number
 }) {
-  const free = Math.max(0, SEATS - members.length - pending.length)
+  const free = Math.max(0, maxUsers - members.length - pending.length)
   return (
     <GlanceTile label='Team seats'>
       <Row>
         <Big>
-          {members.length} of {SEATS}
+          {members.length} of {maxUsers}
         </Big>
       </Row>
       <Sub>{pending.length ? `${pending.length} invitation pending` : 'no pending invitation'}</Sub>
@@ -204,15 +198,26 @@ type OrgGlanceProps = {
   members: ReadonlyArray<Member>
   pendingEmails: ReadonlyArray<string>
   orgId: string
+  maxUsers: number
+  availability: AvailabilitySummary | null
+  bill: BillingSummary | null
 }
 
-export function OrgGlance({ deployments, members, pendingEmails, orgId }: OrgGlanceProps) {
+export function OrgGlance({
+  deployments,
+  members,
+  pendingEmails,
+  orgId,
+  maxUsers,
+  availability,
+  bill,
+}: OrgGlanceProps) {
   return (
     <div className='grid grid-cols-4 overflow-hidden rounded-lg border border-border max-lg:grid-cols-2'>
-      <AvailabilityTile deployments={deployments} />
+      <AvailabilityTile deployments={deployments} availability={availability} />
       <QuotaTile deployments={deployments} />
-      <BillTile />
-      <SeatsTile members={members} pending={pendingEmails} orgId={orgId} />
+      <BillTile bill={bill} />
+      <SeatsTile members={members} pending={pendingEmails} orgId={orgId} maxUsers={maxUsers} />
     </div>
   )
 }

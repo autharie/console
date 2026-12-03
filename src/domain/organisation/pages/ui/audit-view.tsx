@@ -2,7 +2,7 @@ import { Box, DataTable, EmptyState, FilterBar, PageHeader, Pagination } from '@
 import { Button } from '@/components/ui/button'
 import { Segmented } from '@/components/ui/segmented'
 
-import { AUDIT_ACTORS, AUDIT_DAYS, type AuditDays } from '../../data/audit'
+import { AUDIT_DAYS, type AuditDays } from '../../data/audit'
 import type { AuditEvent } from '../../types'
 import { toChoices } from '../../lib/choices'
 import { SelectInput } from './form-parts'
@@ -13,6 +13,7 @@ type AuditViewProps = {
   page: number
   pageSize: number
   actor: string
+  actors: ReadonlyArray<string>
   deployment: string
   days: AuditDays
   deploymentNames: ReadonlyArray<string>
@@ -39,7 +40,7 @@ export function AuditView(props: AuditViewProps) {
           <SelectInput
             label='Actor'
             value={props.actor}
-            choices={toChoices(AUDIT_ACTORS)}
+            choices={toChoices(props.actors)}
             onValueChange={props.onActorChange}
           />
         </div>

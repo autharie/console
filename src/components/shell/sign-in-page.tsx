@@ -5,19 +5,20 @@ import { Logo } from '@/components/mockup/icons'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { safeReturnTo, signIn } from '@/lib/auth'
+import { SIGN_IN_ERRORS, signInErrorCopy } from '@/lib/auth/sign-in-error'
 
 export function SignInPage() {
   const searchStr = useRouterState({ select: (s) => s.location.searchStr })
   const params = new URLSearchParams(searchStr)
   const returnTo = safeReturnTo(params.get('redirect'))
-  const callbackError = params.get('error')
+  const callbackError = signInErrorCopy(params.get('error'))
   const [failure, setFailure] = useState<string | null>(null)
   const started = useRef(false)
 
   const start = () => {
     setFailure(null)
-    signIn(returnTo).catch((e: unknown) => {
-      setFailure(e instanceof Error ? e.message : 'Could not reach the identity provider')
+    signIn(returnTo).catch(() => {
+      setFailure(SIGN_IN_ERRORS.provider_unreachable)
     })
   }
 

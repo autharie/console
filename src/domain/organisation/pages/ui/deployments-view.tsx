@@ -19,6 +19,9 @@ type DeploymentsViewProps = {
   page: number
   pageSize: number
   total: number
+  latestVersion: string | null
+  canUpgrade?: boolean
+  canCreate?: boolean
   onFilterChange: (filter: DeploymentFilter) => void
   onQueryChange: (q: string) => void
   onPageChange: (page: number) => void
@@ -36,12 +39,14 @@ export function DeploymentsView(props: DeploymentsViewProps) {
       <PageHeader
         title='Deployments'
         description='Each deployment runs one identity provider on a data plane.'
-        actions={<NewDeploymentButton orgId={props.orgId} />}
+        actions={<NewDeploymentButton orgId={props.orgId} disabled={props.canCreate === false} />}
       />
       <FilterBar
         actions={
           filter === 'old' ? (
-            <Button onClick={props.onUpgradeAll}>Upgrade all to 0.9.2…</Button>
+            <Button disabled={props.canUpgrade === false} onClick={props.onUpgradeAll}>
+              Upgrade all to {props.latestVersion}…
+            </Button>
           ) : null
         }
       >
@@ -73,6 +78,7 @@ export function DeploymentsView(props: DeploymentsViewProps) {
           <>
             <DeploymentsTable
               deployments={props.rows}
+              latestVersion={props.latestVersion}
               onOpen={props.onOpen}
               menuFor={props.menuFor}
               onRetry={props.onRetry}

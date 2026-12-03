@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { useConnectProvider, useCredentials, useRotateCredential } from '@/api/organisation.api'
+import { useConnectProvider, useCredentials } from '@/api/organisation.api'
 import {
   Box,
   Callout,
@@ -13,15 +13,19 @@ import {
 import { SheetFrame, closeLayer, confirmByKey, toast } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
 
+import { scalewayRequest } from '../../../adapters/credential'
 import { CLOUD_FIELDS, CLOUD_REGIONS, PROVIDERS } from '../../../data/providers'
 import type { ProviderKey } from '../../../types'
 import { toChoices } from '../../../lib/choices'
 import { FormInput, FormSelect } from '../../ui/form-parts'
 import { CloseOnlyFooter, SheetFooter } from '../../ui/sheet-footer'
 import { sheetKey, useClearSheetOnClose } from '@/lib/sheet-param'
+import { toastError } from '../toast-error'
+import { useOrgId } from '../use-org-id'
 
 export function CloudSheet({ provider }: { provider: ProviderKey }) {
   useClearSheetOnClose(sheetKey('cloud', provider))
+  const orgId = useOrgId()
   const connect = useConnectProvider()
   const info = PROVIDERS.find((p) => p.key === provider)
   const fields = CLOUD_FIELDS[provider]
@@ -30,6 +34,7 @@ export function CloudSheet({ provider }: { provider: ProviderKey }) {
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   const submit = () => {
+    if (connect.isPending) return
     const missing = Object.fromEntries(
       fields.filter((f) => !values[f.key]?.trim()).map((f) => [f.key, 'Required'])
     )
@@ -39,12 +44,13 @@ export function CloudSheet({ provider }: { provider: ProviderKey }) {
       return
     }
     connect.mutate(
-      { provider, region },
+      { orgId, body: scalewayRequest(values) },
       {
         onSuccess: () => {
           closeLayer()
           toast(`${info?.name} connected`)
         },
+        onError: toastError,
       }
     )
   }
@@ -52,7 +58,13 @@ export function CloudSheet({ provider }: { provider: ProviderKey }) {
   return (
     <SheetFrame
       title={`Connect ${info?.name ?? provider}`}
-      footer={<SheetFooter confirmLabel='Test and connect' onConfirm={submit} />}
+      footer={
+        <SheetFooter
+          confirmLabel='Test and connect'
+          pending={connect.isPending}
+          onConfirm={submit}
+        />
+      }
     >
       {provider === 'AWS' ? (
         <>
@@ -88,12 +100,14 @@ export function CloudSheet({ provider }: { provider: ProviderKey }) {
           }}
         />
       ))}
-      <FormSelect
-        label='Default region'
-        value={region}
-        choices={toChoices(CLOUD_REGIONS[provider])}
-        onValueChange={setRegion}
-      />
+      {provider === 'SCW' ? null : (
+        <FormSelect
+          label='Default region'
+          value={region}
+          choices={toChoices(CLOUD_REGIONS[provider])}
+          onValueChange={setRegion}
+        />
+      )}
       <Callout tone='in' icon='info'>
         We check the credentials can create a Kubernetes cluster. Secrets are encrypted and never
         shown again.
@@ -104,8 +118,8 @@ export function CloudSheet({ provider }: { provider: ProviderKey }) {
 
 export function CredentialSheet({ id }: { id: string }) {
   useClearSheetOnClose(sheetKey('cred', id))
-  const credential = useCredentials().data?.find((c) => c.id === id)
-  const rotate = useRotateCredential()
+  const orgId = useOrgId()
+  const credential = useCredentials(orgId).data?.find((c) => c.id === id)
   if (!credential) return <SheetFrame title='Credential' />
   const provider = PROVIDERS.find((p) => p.key === credential.provider)
 
@@ -119,14 +133,7 @@ export function CredentialSheet({ id }: { id: string }) {
               <Button variant='outlineDanger' onClick={() => confirmByKey(`rmcred:${id}`)}>
                 Remove
               </Button>
-              <Button
-                variant='ghost'
-                onClick={() =>
-                  rotate.mutate(id, {
-                    onSuccess: () => toast('Keys rotated, the old ones are revoked'),
-                  })
-                }
-              >
+              <Button variant='ghost' onClick={() => toast('Key rotation is not available yet')}>
                 Rotate keys
               </Button>
             </>
@@ -141,13 +148,13 @@ export function CredentialSheet({ id }: { id: string }) {
             { label: 'Region', value: credential.region },
             { label: 'Status', value: <StatusDot tone='ok'>Valid</StatusDot> },
             { label: 'Last checked', value: credential.lastChecked },
-            { label: 'Created', value: 'Mar 4, 2026 by Nathael B.' },
+            { label: 'Created', value: credential.created ?? '—' },
           ]}
         />
       </Box>
       <SectionTitle title='What Autharie can do with it' />
       <ul className='m-0 mb-5 grid list-none gap-2 p-0 text-[13.5px]'>
-        <li>Create and delete Kubernetes clusters in {credential.region}</li>
+        <li>Create and delete Kubernetes clusters</li>
         <li>Create block storage and load balancers</li>
         <li>Read the bill of these resources</li>
       </ul>

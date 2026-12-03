@@ -1,6 +1,7 @@
 import {
   Box,
   DataTable,
+  EmptyState,
   PageHeader,
   RowList,
   SectionTitle,
@@ -9,12 +10,16 @@ import {
 } from '@/components/mockup'
 import { Button } from '@/components/ui/button'
 
-import type { Billing, Invoice } from '../../types'
+import { priceLabel } from '../../adapters/billing'
+import type { Billing, BillingSummary, Invoice } from '../../types'
 
 type BillingViewProps = {
   billing: Billing
   seatsUsed: number
+  seatsMax: number
+  summary: BillingSummary
   invoices: ReadonlyArray<Invoice>
+  canManageBilling?: boolean
   onChangePlan: () => void
   onUpdateCard: () => void
   onDownload: (invoice: Invoice) => void
@@ -23,12 +28,14 @@ type BillingViewProps = {
 export function BillingView({
   billing,
   seatsUsed,
+  seatsMax,
+  summary,
   invoices,
+  canManageBilling,
   onChangePlan,
   onUpdateCard,
   onDownload,
 }: BillingViewProps) {
-  const starter = billing.plan === 'Starter'
   return (
     <>
       <PageHeader title='Plan & invoices' />
@@ -37,13 +44,8 @@ export function BillingView({
           <RowList
             rows={[
               { label: 'Plan', value: billing.plan },
-              {
-                label: 'Price',
-                value: starter
-                  ? '€49 per deployment per month from Jan 1'
-                  : 'Free until Jan 31, 2027, then €390 per deployment per month',
-              },
-              { label: 'Seats', value: `${seatsUsed} of 5 used` },
+              { label: 'Price', value: priceLabel(billing.plan) },
+              { label: 'Seats', value: `${seatsUsed} of ${seatsMax} used` },
             ]}
           />
           <div className='px-4 pb-4'>
@@ -55,49 +57,62 @@ export function BillingView({
             rows={[
               { label: 'Card', value: billing.card },
               { label: 'Expires', value: billing.cardExpiry },
-              { label: 'Billing email', value: 'compta@acme-sante.fr' },
+              { label: 'Billing email', value: billing.email },
             ]}
           />
           <div className='px-4 pb-4'>
-            <Button onClick={onUpdateCard}>Update card</Button>
+            <Button disabled={canManageBilling === false} onClick={onUpdateCard}>
+              {billing.hasAccount ? 'Update card' : 'Add billing details'}
+            </Button>
           </div>
         </Box>
       </div>
-      <SectionTitle title='This month so far' description='December, closes Dec 31' />
+      <SectionTitle title='This month so far' description={summary.title} />
       <Stats
         items={[
-          { label: 'deployments', value: '€0', sub: 'pilot' },
-          { label: 'extra MAU', value: '€0', sub: 'none above quota' },
-          { label: 'support', value: '€0', sub: 'included' },
-          { label: 'after the pilot', value: '€439', sub: 'per month at current usage' },
+          { label: 'this month', value: summary.total, sub: 'estimate so far' },
+          {
+            label: 'deployments',
+            value: String(summary.deployments),
+            sub: 'billed this month',
+          },
+          { label: 'per month', value: summary.monthly, sub: 'at current deployments' },
         ]}
       />
       <SectionTitle title='Invoices' />
       <Box>
-        <DataTable
-          rows={[...invoices]}
-          rowKey={(i) => i.number}
-          columns={[
-            { key: 'period', header: 'Period', cell: (i) => i.period },
-            {
-              key: 'number',
-              header: 'Number',
-              cell: (i) => <span className='font-mono text-[12.5px]'>{i.number}</span>,
-            },
-            { key: 'amount', header: 'Amount', align: 'right', cell: (i) => i.amount },
-            { key: 'status', header: 'Status', cell: () => <StatusDot tone='ok'>Paid</StatusDot> },
-            {
-              key: 'pdf',
-              header: '',
-              shrink: true,
-              cell: (i) => (
-                <Button size='sm' variant='ghost' onClick={() => onDownload(i)}>
-                  PDF
-                </Button>
-              ),
-            },
-          ]}
-        />
+        {invoices.length ? (
+          <DataTable
+            rows={[...invoices]}
+            rowKey={(i) => i.number}
+            columns={[
+              { key: 'period', header: 'Period', cell: (i) => i.period },
+              {
+                key: 'number',
+                header: 'Reference',
+                cell: (i) => <span className='font-mono text-[12.5px]'>{i.number}</span>,
+              },
+              { key: 'amount', header: 'Amount', align: 'right', cell: (i) => i.amount },
+              {
+                key: 'status',
+                header: 'Status',
+                cell: (i) => <StatusDot tone={i.status.tone}>{i.status.label}</StatusDot>,
+              },
+              {
+                key: 'pdf',
+                header: '',
+                shrink: true,
+                cell: (i) => (
+                  <Button size='sm' variant='ghost' disabled={!i.url} onClick={() => onDownload(i)}>
+                    PDF
+                  </Button>
+                ),
+              },
+            ]}
+          />
+        ) : (
+          <EmptyState>No invoice yet. Closed months appear here.</EmptyState>
+        )}
       </Box>
     </>
   )
