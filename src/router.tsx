@@ -4,6 +4,7 @@ import { NotInMockupPage } from '@/components/shell/not-in-mockup-page'
 import { RootLayout } from '@/components/shell/root-layout'
 import { SignInPage } from '@/components/shell/sign-in-page'
 import { ID } from '@/domain/shared/data/ids'
+import { authReady, handleCallback, isSignedIn, safeReturnTo } from '@/lib/auth'
 import { bindNavigator, targetHref } from '@/lib/nav'
 import { brandingRoutes } from '@/routes/branding'
 import { identityRoutes } from '@/routes/identity'
@@ -14,7 +15,23 @@ import { pageBuilderRoutes } from '@/routes/page-builder'
 import { platformRoutes } from '@/routes/platform'
 import { supportRoutes } from '@/routes/support'
 
+const signInHref = (returnTo: string) =>
+  returnTo === '/' ? '/signin' : `/signin?redirect=${encodeURIComponent(returnTo)}`
+
+const errorHref = (message: string) => `/signin?error=${encodeURIComponent(message)}`
+
 export const rootRoute = createRootRoute({
+  beforeLoad: async ({ location }) => {
+    await authReady
+    if (location.pathname === '/callback') return
+    const signedIn = isSignedIn()
+    if (location.pathname === '/signin') {
+      if (!signedIn) return
+      const target = safeReturnTo(new URLSearchParams(location.searchStr).get('redirect'))
+      throw redirect({ href: target ?? `/o/${ID.org.acmeSante}/overview` })
+    }
+    if (!signedIn) throw redirect({ href: signInHref(location.href) })
+  },
   component: RootLayout,
   notFoundComponent: NotInMockupPage,
 })
@@ -56,9 +73,25 @@ const signInRoute = createRoute({
   component: SignInPage,
 })
 
+const callbackRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/callback',
+  beforeLoad: async () => {
+    let href: string
+    try {
+      href = await handleCallback()
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Sign-in failed'
+      throw redirect({ href: errorHref(message) })
+    }
+    throw redirect({ href })
+  },
+})
+
 const routeTree = rootRoute.addChildren([
   ...redirects,
   signInRoute,
+  callbackRoute,
   ...orgRoutes,
   ...infraRoutes,
   ...identityRoutes,

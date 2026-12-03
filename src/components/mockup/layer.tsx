@@ -40,6 +40,7 @@ import {
 } from '@/api/shared.api'
 import { NOTES } from '@/domain/shared/data/notes'
 import type { Deployment, Realm } from '@/domain/shared/types'
+import { signOut } from '@/lib/auth'
 import { cn } from '@/lib/utils'
 import {
   currentRoute,
@@ -199,10 +200,8 @@ registerAction('theme', (mode) => {
     toast(`Theme: ${mode}`)
   }
 })
-registerAction('signout', () => getSession().setSignedIn(false))
-registerAction('signin', () => {
-  getSession().setSignedIn(true)
-  toast('Signed in')
+registerAction('signout', () => {
+  void signOut()
 })
 
 type PickContext = { deployments?: ReadonlyArray<Deployment>; realms?: ReadonlyArray<Realm> }
