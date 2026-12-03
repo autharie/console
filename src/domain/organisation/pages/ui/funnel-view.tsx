@@ -10,6 +10,7 @@ import type { Region, Tier } from '@/domain/shared/types'
 
 import type { FunnelDraft } from '../../types'
 import { OptionCards } from './form-parts'
+import { StepIndicator } from './step-indicator'
 
 export type FunnelStep = 1 | 2 | 3
 
@@ -49,6 +50,8 @@ const STEPS: Record<FunnelStep, StepCopy> = {
     description: 'Provisioning takes about 4 minutes.',
   },
 }
+
+const STEP_LIST = [STEPS[1], STEPS[2], STEPS[3]].map((s) => ({ title: s.label }))
 
 function GeneralStep({ draft, regions, onName, onRegion }: FunnelViewProps) {
   return (
@@ -179,16 +182,10 @@ export function FunnelView(props: FunnelViewProps) {
   const copy = STEPS[step]
   return (
     <div className='flex min-h-full flex-col'>
-      <div className='h-[3px] bg-secondary'>
-        <i
-          className='block h-full bg-brand transition-[width] duration-200'
-          style={{ width: `${(step / 3) * 100}%` }}
-        />
-      </div>
       <div className='flex-1 px-4 pt-8 pb-[120px]'>
         <div key={step} className='mx-auto max-w-[712px] animate-page-in'>
-          <div className='mb-1.5 font-mono text-xs text-subtle'>
-            Step {step} of 3 · {copy.label}
+          <div className='mb-8'>
+            <StepIndicator steps={STEP_LIST} current={step - 1} />
           </div>
           <h2 className='m-0 mb-1 text-xl/7 font-medium'>{copy.title}</h2>
           <p className='m-0 mb-6 text-muted-foreground'>{copy.description}</p>
