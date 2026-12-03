@@ -26,8 +26,10 @@ config:
   supportUrl: ''
   docsUrl: ''
 
-# The port nginx listens on inside the image.
-containerPort: 80
+# The port nginx listens on inside the image. The image built from this
+# repository runs nginx unprivileged on 8080; the console image from the former
+# monorepo listens on 80.
+containerPort: 8080
 
 service:
   port: 80
@@ -40,14 +42,23 @@ resources:
     memory: 128Mi
 
 podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 101
+  runAsGroup: 101
   seccompProfile:
     type: RuntimeDefault
 
-# The image's nginx starts as root, copies the site into place and drops to
-# its worker user, so it needs its default capabilities and a writable root
-# filesystem. Tighten this once the image runs unprivileged.
+# The image writes /tmp/config.json when it starts, and nginx keeps its pid and
+# temporary files there: /tmp is an emptyDir, everything else is read-only.
+#
+# The console image from the former monorepo runs nginx as root and writes
+# into its web root: see the README for the values that relax this for it.
 securityContext:
   allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
 
 podDisruptionBudget:
   # Only rendered with more than one replica: with one, minAvailable 1 would

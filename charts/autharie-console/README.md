@@ -28,10 +28,25 @@ starts:
 }
 ```
 
-The console image built from the former monorepo
-(`ghcr.io/ferrislabs/autharie-console`) does this. A console that reads
-`import.meta.env.VITE_*` instead has its configuration baked in at build time,
-and these values do nothing to it.
+The image built from this repository (`ghcr.io/autharie/autharie-console`)
+does this, and so does the console image from the former monorepo
+(`ghcr.io/ferrislabs/autharie-console`). The defaults fit the first: nginx
+unprivileged on 8080, read-only root filesystem, `/tmp` as an emptyDir. The
+second listens on 80 and runs as root, so it needs the hardening removed. Helm
+merges maps, hence the nulls:
+
+```yaml
+image:
+  repository: ghcr.io/ferrislabs/autharie-console
+containerPort: 80
+podSecurityContext:
+  runAsNonRoot: null
+  runAsUser: null
+  runAsGroup: null
+securityContext:
+  readOnlyRootFilesystem: null
+  capabilities: null
+```
 
 ## Values
 
@@ -44,5 +59,5 @@ and these values do nothing to it.
 | `config.oidc.issuerUrl`               | required                            |                                                   |
 | `config.oidc.clientId`                | required                            | the realm's public client                         |
 | `config.supportUrl`, `config.docsUrl` | empty                               | links in the user menu, hidden when empty         |
-| `containerPort`                       | `80`                                | where nginx listens inside the image              |
+| `containerPort`                       | `8080`                              | where nginx listens inside the image              |
 | `httpRoute.enabled`                   | `false`                             | off when another route already serves the Service |
