@@ -56,8 +56,6 @@ export type Delivery = {
 
 export type ApplicationKind = 'spa' | 'web' | 'native' | 'm2m' | 'mcp'
 
-export type UserFilter = 'all' | 'nomfa' | 'locked' | 'unv'
-
 export type SimWhen = 'wk' | 'we'
 
 export type SimInput = { agent: string; tool: string; when: SimWhen }

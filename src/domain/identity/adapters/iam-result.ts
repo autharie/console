@@ -25,6 +25,19 @@ export type ApplicationDetail = ApplicationSummary & {
 
 export type ApplicationPage = { items: ApplicationSummary[]; nextPage: number | null }
 
+export type UserSummary = {
+  id: string
+  username: string
+  email: string
+  firstname: string
+  lastname: string
+  enabled: boolean
+  emailVerified: boolean
+  createdAt: string
+}
+
+export type UserPage = { items: UserSummary[]; nextPage: number | null }
+
 export type AdminAccess = { clientId: string; clientSecret: string }
 
 type Record_ = Record<string, unknown>
@@ -100,6 +113,26 @@ export function parseApplicationDetail(value: unknown): ApplicationDetail {
     idTokenLifetime: optionalNumber(source, 'id_token_lifetime'),
     updatedAt: typeof source.updated_at === 'string' ? source.updated_at : null,
   }
+}
+
+function userSummary(source: Record_): UserSummary {
+  return {
+    id: text(source, 'id'),
+    username: text(source, 'username'),
+    email: text(source, 'email'),
+    firstname: text(source, 'firstname'),
+    lastname: text(source, 'lastname'),
+    enabled: flag(source, 'enabled'),
+    emailVerified: flag(source, 'email_verified'),
+    createdAt: text(source, 'created_at'),
+  }
+}
+
+export function parseUserPage(value: unknown): UserPage {
+  const source = record(value)
+  const items = source.items
+  if (!Array.isArray(items)) throw new Error(MALFORMED)
+  return { items: items.map((item) => userSummary(record(item))), nextPage: nextPageOf(source) }
 }
 
 export function parseAdminAccess(value: unknown): AdminAccess {

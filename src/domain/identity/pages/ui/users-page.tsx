@@ -5,29 +5,24 @@ import {
   FilterBar,
   Icon,
   PageHeader,
+  Pagination,
   StatusDot,
 } from '@/components/mockup'
 import { Button } from '@/components/ui/button'
 import type { User } from '@/domain/shared/types'
-import { fmt } from '@/lib/seeded'
 
-import type { UserFilter } from '../../types'
-import { USER_FILTERS } from '../../lib/users'
-import { Muted, Strong, Sub, Subtle } from './form'
+import { Strong, Sub, Subtle } from './form'
 
 type UsersPageProps = {
   rows: User[]
-  title: string
+  description: string
   query: string
-  filter: UserFilter
+  total: number
   page: number
-  from: number
-  to: number
-  totalLabel: number
-  pageCount: number
+  pageSize: number
   onQuery: (value: string) => void
-  onFilter: (filter: UserFilter) => void
   onPage: (page: number) => void
+  onPageSize: (size: number) => void
   onClear: () => void
   onOpen: (user: User) => void
   onImport: () => void
@@ -35,12 +30,12 @@ type UsersPageProps = {
 }
 
 export function UsersPage(props: UsersPageProps) {
-  const { rows, filter, query, page, pageCount } = props
+  const { rows, query, page, pageSize, total } = props
   return (
     <>
       <PageHeader
         title='Users'
-        description={props.title}
+        description={props.description}
         actions={
           <>
             <Button onClick={props.onImport}>Import CSV</Button>
@@ -57,11 +52,6 @@ export function UsersPage(props: UsersPageProps) {
           onChange: props.onQuery,
           placeholder: 'Search by email or name',
           className: 'w-[min(300px,100%)]',
-        }}
-        segmented={{
-          value: filter,
-          onValueChange: props.onFilter,
-          options: USER_FILTERS,
         }}
       />
       <Box>
@@ -87,18 +77,6 @@ export function UsersPage(props: UsersPageProps) {
                 cell: (u) => <StatusDot tone={u.status}>{u.statusLabel}</StatusDot>,
               },
               {
-                key: 'mfa',
-                header: 'MFA',
-                hideOnMobile: true,
-                cell: (u) => (u.mfa === '—' ? <Subtle>None</Subtle> : u.mfa),
-              },
-              {
-                key: 'last',
-                header: 'Last sign-in',
-                hideOnMobile: true,
-                cell: (u) => <Muted>{u.lastSignIn}</Muted>,
-              },
-              {
                 key: 'created',
                 header: 'Created',
                 hideOnMobile: true,
@@ -106,30 +84,20 @@ export function UsersPage(props: UsersPageProps) {
               },
             ]}
             footer={
-              <div className='flex items-center justify-between gap-2 border-t border-border p-4 text-[13px]'>
-                <span className='text-subtle tabular-nums'>
-                  {props.from}–{props.to} of {fmt(props.totalLabel)}
-                </span>
-                <span className='flex items-center gap-2'>
-                  <Button size='sm' disabled={page <= 1} onClick={() => props.onPage(page - 1)}>
-                    Previous
-                  </Button>
-                  <Button
-                    size='sm'
-                    disabled={page >= pageCount}
-                    onClick={() => props.onPage(page + 1)}
-                  >
-                    Next
-                  </Button>
-                </span>
-              </div>
+              <Pagination
+                page={page}
+                pageSize={pageSize}
+                total={total}
+                onPageChange={props.onPage}
+                onPageSizeChange={total > 10 ? props.onPageSize : undefined}
+              />
             }
           />
         ) : (
           <EmptyState>
             No user matches.{' '}
             <Button size='sm' onClick={props.onClear}>
-              Clear filters
+              Clear search
             </Button>
           </EmptyState>
         )}

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-OPENAPI_PATH="${OPENAPI_PATH:-${ROOT}/../api/openapi.json}"
+OPENAPI_PATH="${OPENAPI_PATH:-${ROOT}/../autharie/openapi.json}"
 OUTPUT="src/api/api.client.ts"
 
 cd "${ROOT}"
