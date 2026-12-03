@@ -1,20 +1,25 @@
 import { createRoute } from '@tanstack/react-router'
 
-import { ScreenStub } from '@/components/shell/screen-stub'
+import { parseBuilderSearch } from '@/domain/email-templates/search'
+import { EmailBuilderPage } from '@/domain/email-templates/pages/feature/builder-page'
+import { TemplatesListPage } from '@/domain/email-templates/pages/feature/templates-list-page'
 import { parseListSearch } from '@/lib/search'
 import { rootRoute } from '@/router'
 
-const stub = (path: string, name: string) =>
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path,
-    validateSearch: parseListSearch,
-    component: () => <ScreenStub name={name} />,
-  })
-
 const base = '/o/$orgId/deployments/$deploymentId/realms/$realmId/branding'
 
-export const mailBuilderRoutes = [
-  stub(`${base}/templates`, 'i-branding-templates'),
-  stub(`${base}/templates/$templateId/edit`, 'i-branding-templates-edit'),
-]
+const templatesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: `${base}/templates`,
+  validateSearch: parseListSearch,
+  component: TemplatesListPage,
+})
+
+const editRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: `${base}/templates/$templateId/edit`,
+  validateSearch: parseBuilderSearch,
+  component: EmailBuilderPage,
+})
+
+export const mailBuilderRoutes = [templatesRoute, editRoute]

@@ -1,21 +1,33 @@
 import { createRoute } from '@tanstack/react-router'
 
-import { ScreenStub } from '@/components/shell/screen-stub'
+import { BuilderRoute } from '@/domain/auth-pages/pages/feature/builder-route'
+import { parseBuilderSearch } from '@/domain/auth-pages/pages/feature/builder-search'
+import { AuthPagesScreen } from '@/domain/auth-pages/pages/feature/pages-screen'
+import { ThemeScreen } from '@/domain/auth-pages/pages/feature/theme-screen'
 import { parseListSearch } from '@/lib/search'
 import { rootRoute } from '@/router'
 
-const stub = (path: string, name: string) =>
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path,
-    validateSearch: parseListSearch,
-    component: () => <ScreenStub name={name} />,
-  })
-
 const base = '/o/$orgId/deployments/$deploymentId/realms/$realmId/branding'
 
-export const pageBuilderRoutes = [
-  stub(`${base}/pages`, 'i-branding-pages'),
-  stub(`${base}/theme`, 'i-branding-theme'),
-  stub(`${base}/pages/$pageType/edit`, 'i-branding-pages-edit'),
-]
+const pagesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: `${base}/pages`,
+  validateSearch: parseListSearch,
+  component: AuthPagesScreen,
+})
+
+const themeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: `${base}/theme`,
+  validateSearch: parseListSearch,
+  component: ThemeScreen,
+})
+
+const builderRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: `${base}/pages/$pageType/edit`,
+  validateSearch: parseBuilderSearch,
+  component: BuilderRoute,
+})
+
+export const pageBuilderRoutes = [pagesRoute, themeRoute, builderRoute]
