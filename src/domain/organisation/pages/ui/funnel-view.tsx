@@ -26,6 +26,7 @@ type FunnelViewProps = {
   version: string | null
   submitting?: boolean
   canCreate?: boolean
+  blockedReason?: string
   onName: (name: string) => void
   onRegion: (region: string) => void
   onTier: (tier: string) => void
@@ -144,23 +145,37 @@ function PlanStep({ draft, tiers, regions, onTier, onMau, onRegion }: FunnelView
   )
 }
 
-function SummaryStep({ draft, tiers, regions, version }: FunnelViewProps) {
+function SummaryStep({
+  draft,
+  tiers,
+  regions,
+  version,
+  canCreate,
+  blockedReason,
+}: FunnelViewProps) {
   const tier = tiers.find((t) => t.name === draft.tier) ?? tiers[0]
   const region = effectiveRegion(tier, tiers, regions, draft.region)
   const placement = region ? `${region.city} (${region.dataPlane})` : 'Chosen by Autharie'
   return (
-    <Box>
-      <RowList
-        rows={[
-          { label: 'Name', value: <span className='font-mono'>{draft.name}</span> },
-          { label: 'Region', value: placement },
-          { label: 'Plan', value: draft.tier },
-          { label: 'Version', value: version ? `FerrisKey ${version}` : 'Latest available' },
-          { label: 'Backups', value: 'Daily, kept 30 days' },
-          { label: 'Maintenance window', value: 'Sunday 03:00–05:00' },
-        ]}
-      />
-    </Box>
+    <>
+      <Box>
+        <RowList
+          rows={[
+            { label: 'Name', value: <span className='font-mono'>{draft.name}</span> },
+            { label: 'Region', value: placement },
+            { label: 'Plan', value: draft.tier },
+            { label: 'Version', value: version ? `FerrisKey ${version}` : 'Latest available' },
+            { label: 'Backups', value: 'Daily, kept 30 days' },
+            { label: 'Maintenance window', value: 'Sunday 03:00–05:00' },
+          ]}
+        />
+      </Box>
+      {canCreate === false && blockedReason ? (
+        <Callout tone='wa' icon='info' className='mt-3'>
+          {blockedReason}
+        </Callout>
+      ) : null}
+    </>
   )
 }
 

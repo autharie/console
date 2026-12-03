@@ -6,7 +6,7 @@ import { toast } from '@/components/mockup/layer'
 import { deploymentPath, go, orgPath } from '@/lib/nav'
 
 import { deploymentRequest } from '../../adapters/funnel'
-import { PERM } from '../../adapters/permissions'
+import { PERM, missingPermissionMessage } from '../../adapters/permissions'
 import type { FunnelDraft } from '../../types'
 import { FunnelView, type FunnelStep } from '../ui/funnel-view'
 import { toastError } from './toast-error'
@@ -16,13 +16,21 @@ const INITIAL: FunnelDraft = { name: 'acme-eu-2', region: '', tier: 'Business', 
 
 const sanitizeName = (value: string) => value.toLowerCase().replace(/[^a-z0-9-]/g, '')
 
+const blockedReason = (allowed: boolean, noRelease: boolean) => {
+  if (!allowed) return missingPermissionMessage('create deployments')
+  if (noRelease)
+    return 'No FerrisKey release is available on this installation yet. An operator can publish one in Platform, Releases.'
+  return undefined
+}
+
 export function FunnelPage() {
   const { orgId, search, update } = useOrgPage('deployments/new')
   const regionsQuery = useRegions()
   const regions = regionsQuery.data ?? []
   const tiers = useTiers().data
   const apiTiers = useOrgTiers(orgId).data ?? []
-  const latest = useLatestRelease().data ?? null
+  const release = useLatestRelease()
+  const latest = release.data ?? null
   const canCreate = useCan(orgId, PERM.createInstances)
   const addDeployment = useAddDeployment()
   const [draft, setDraft] = useState<FunnelDraft>(INITIAL)
@@ -63,6 +71,7 @@ export function FunnelPage() {
       version={latest}
       submitting={addDeployment.isPending}
       canCreate={canCreate && latest !== null}
+      blockedReason={blockedReason(canCreate, release.isSuccess && latest === null)}
       onName={(name) => patch({ name: sanitizeName(name) })}
       onRegion={(region) => patch({ region })}
       onTier={(tier) => patch({ tier })}
