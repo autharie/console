@@ -10,7 +10,7 @@ export type Metric = {
   byRange: Record<TrafficRange, { value: number; delta: number }>
 }
 
-export type UptimeDay = { status: 'ok' | 'wa' | 'er'; date: string; note: string }
+export type UptimeDay = { status: 'ok' | 'wa' | 'er' | 'na'; date: string; note: string }
 
 export type LogLevel = 'info' | 'warn' | 'error'
 export type LogLevelFilter = 'all' | LogLevel
@@ -40,6 +40,7 @@ export type Trace = {
   realm: string
   client: string
   smtp: boolean
+  spans: number
 }
 
 export type ServiceKey = 'gateway' | 'api' | 'db' | 'crypto' | 'smtp' | 'policy' | 'cache'
@@ -69,7 +70,7 @@ export type Snapshot = {
   statusLabel: string
 }
 
-export type BackupSchedule = { frequency: string; at: string; retention: string }
+export type BackupSchedule = { frequency: string; at: string; retention: string; day?: string }
 
 export type Cidr = { id: string; range: string; label: string }
 
@@ -85,17 +86,4 @@ export type GeneralSettings = { name: string; description: string; window: strin
 
 export type DeploymentToggles = { auto: boolean; minor: boolean; extcopy: boolean }
 
-export type DeploymentState = {
-  saved: GeneralSettings
-  toggles: DeploymentToggles
-  schedule: BackupSchedule
-  snapshots: Snapshot[]
-  restored: string | null
-  cidrs: Cidr[]
-  grants: Grant[]
-  offer: string
-}
-
 export type VersionHistoryEntry = { id: string; date: string; change: string; by: string }
-
-export type Offer = { name: string; price: string; spec: string }

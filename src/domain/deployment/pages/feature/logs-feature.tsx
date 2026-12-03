@@ -1,23 +1,30 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
-import {
-  locateLine,
-  useDeployment,
-  useExportLogs,
-  useLogs,
-  useTickLogs,
-} from '@/api/deployment.api'
-import { Icon, PageHeader } from '@/components/mockup'
+import { useDeployment, useLogs, useLogStream } from '@/api/deployment.api'
+import { Callout, EmptyState, Icon, PageHeader } from '@/components/mockup'
 import { toast } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
 import { deploymentPath, go, orgPath, withSearch } from '@/lib/nav'
 
-import { formatLineTime, downloadText } from '../../logic/format'
+import {
+  filterLines,
+  histogramOf,
+  locateLine,
+  matchesWords,
+  mergeLive,
+  SEARCH_LIMIT,
+  sourcesOf,
+  splitQuery,
+  toLogLines,
+  toStreamLine,
+} from '../../adapters/logs'
+import { downloadText, formatLineTime } from '../../logic/format'
 import { highlightWords, LOG_RANGES, lineAsJson, parseLogQuery, quoteValue } from '../../logic/logs'
 import { LOGS_STEP, omitDefault, type LogsSearch } from '../../search'
 import type { FieldValue, LogLevelFilter, LogLine, LogRange } from '../../types'
 import { LogsFilters } from '../ui/logs-filters'
 import { LogsPanel } from '../ui/logs-panel'
+import { ErrorState, Loading } from './query-state'
 
 type Props = {
   orgId: string
@@ -28,7 +35,8 @@ type Props = {
 
 type StreamMode = 'live' | 'manual' | 'auto'
 
-const TICK_MS = 2600
+const QUERY_DEBOUNCE_MS = 400
+const NEVER_FRESH = Number.MAX_SAFE_INTEGER
 
 const parseLevel = (value: FieldValue): LogsSearch['level'] =>
   value === 'info' || value === 'warn' || value === 'error' ? value : undefined
@@ -36,12 +44,13 @@ const parseLevel = (value: FieldValue): LogsSearch['level'] =>
 export function LogsFeature({ orgId, deploymentId, search, onSearch }: Props) {
   const deployment = useDeployment(deploymentId)
   const range: LogRange = search.range ?? '15m'
-  const level: LogLevelFilter = search.level ?? 'all'
-  const source = search.source ?? 'all'
   const bucket = search.bucket ?? null
   const open = search.open ?? null
   const q = search.q ?? ''
   const limit = search.limit ?? LOGS_STEP
+  const split = useMemo(() => splitQuery(q), [q])
+  const level: LogLevelFilter = split.level ?? search.level ?? 'all'
+  const source = split.source ?? search.source ?? 'all'
 
   const [mode, setMode] = useState<StreamMode>('live')
   const [text, setText] = useState(q)
@@ -50,24 +59,38 @@ export function LogsFeature({ orgId, deploymentId, search, onSearch }: Props) {
     setSyncedQ(q)
     setText(q)
   }
+  const timer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(timer.current), [])
 
-  const logs = useLogs({ q, level, source, range, bucket, limit })
-  const { mutate: tickLogs } = useTickLogs()
-  const exporter = useExportLogs()
-
+  const logs = useLogs(deploymentId, { q: split.q, range, level })
   const live = range === '15m' && mode === 'live' && bucket === null
-  const firstScreen = limit === LOGS_STEP
-  const tickRef = useRef(live && firstScreen)
-  useEffect(() => {
-    tickRef.current = live && firstScreen
-  }, [live, firstScreen])
-  useEffect(() => {
-    const id = setInterval(() => {
-      const scrolled = (document.getElementById('app')?.scrollTop ?? window.scrollY) > 8
-      if (tickRef.current && !scrolled && !document.hidden) tickLogs()
-    }, TICK_MS)
-    return () => clearInterval(id)
-  }, [tickLogs])
+  const stream = useLogStream(deploymentId, 15, range === '15m' && mode !== 'manual')
+
+  const histogram = useMemo(
+    () => (logs.data?.result ? histogramOf(logs.data.result, logs.data.errorSeries) : null),
+    [logs.data]
+  )
+  const searched = useMemo(() => toLogLines(logs.data?.hits ?? []), [logs.data])
+  const streamed = useMemo(
+    () =>
+      stream.lines
+        .map(toStreamLine)
+        .filter(
+          (l) =>
+            matchesWords(l, split.q) &&
+            (level === 'all' || l.level === level) &&
+            (source === 'all' || l.source === source)
+        ),
+    [stream.lines, split.q, level, source]
+  )
+  const all = useMemo(
+    () => (range === '15m' && mode !== 'manual' ? mergeLive(searched, streamed) : searched),
+    [range, mode, searched, streamed]
+  )
+  const matched = useMemo(
+    () => filterLines(all, { level, source, bucket: histogram, index: bucket }),
+    [all, level, source, histogram, bucket]
+  )
 
   const resumeAuto = () => {
     if (mode === 'auto') setMode('live')
@@ -104,8 +127,9 @@ export function LogsFeature({ orgId, deploymentId, search, onSearch }: Props) {
     onSearch({ open: id })
   }
 
-  const showAround = async (line: LogLine) => {
-    const hit = await locateLine(range, line.id, LOGS_STEP)
+  const showAround = (line: LogLine) => {
+    if (!histogram) return
+    const hit = locateLine(all, histogram, line, LOGS_STEP)
     if (!hit) return
     onSearch({
       q: undefined,
@@ -117,17 +141,13 @@ export function LogsFeature({ orgId, deploymentId, search, onSearch }: Props) {
     })
   }
 
-  const downloadLogs = () =>
-    exporter.mutate(
-      { q, level, source, range, bucket },
-      {
-        onSuccess: (rows) => {
-          const name = `${deployment?.name ?? 'deployment'}-logs-${range}.json`
-          downloadText(name, 'application/json', JSON.stringify(rows.map(lineAsJson), null, 1))
-          toast(`${name} saved`)
-        },
-      }
-    )
+  const truncated = (logs.data?.result?.total_hits ?? 0) > SEARCH_LIMIT
+
+  const downloadLogs = () => {
+    const name = `${deployment?.name ?? 'deployment'}-logs-${range}.json`
+    downloadText(name, 'application/json', JSON.stringify(matched.map(lineAsJson), null, 1))
+    toast(truncated ? `${name} saved, newest ${SEARCH_LIMIT} lines` : `${name} saved`)
+  }
 
   const askSupport = (ref: string) =>
     go(
@@ -138,15 +158,16 @@ export function LogsFeature({ orgId, deploymentId, search, onSearch }: Props) {
       })
     )
 
-  const result = logs.data
   const paused = mode !== 'live'
   const anyFilter = Boolean(q) || level !== 'all' || source !== 'all' || bucket !== null
+  const liveNow = live && stream.connection.state === 'live'
+  const panelBuckets = histogram?.buckets ?? []
 
   return (
     <>
       <PageHeader
         title='Logs'
-        description={`${deployment?.name ?? ''}, ${LOG_RANGES[range].label}${live ? ', live' : ''}.`}
+        description={`${deployment?.name ?? ''}, ${LOG_RANGES[range].label}${liveNow ? ', live' : ''}.`}
         actions={
           <>
             <Button variant='ghost' onClick={() => askSupport('logs page')}>
@@ -162,7 +183,9 @@ export function LogsFeature({ orgId, deploymentId, search, onSearch }: Props) {
             >
               {paused ? 'Resume stream' : 'Pause stream'}
             </Button>
-            <Button onClick={downloadLogs}>Download</Button>
+            <Button onClick={downloadLogs} disabled={!matched.length}>
+              Download
+            </Button>
           </>
         }
       />
@@ -170,11 +193,18 @@ export function LogsFeature({ orgId, deploymentId, search, onSearch }: Props) {
         query={text}
         level={level}
         source={source}
+        sources={Array.from(
+          new Set([...sourcesOf(logs.data?.result?.facets), ...(source === 'all' ? [] : [source])])
+        )}
         range={range}
         onQuery={(value) => {
           setText(value)
           resumeAuto()
-          onSearch({ q: value || undefined, limit: undefined }, true)
+          window.clearTimeout(timer.current)
+          timer.current = window.setTimeout(
+            () => onSearch({ q: value || undefined, limit: undefined }, true),
+            QUERY_DEBOUNCE_MS
+          )
         }}
         onLevel={(value) => filter({ level: parseLevel(value) })}
         onSource={(value) => filter({ source: omitDefault(value, 'all') })}
@@ -182,49 +212,68 @@ export function LogsFeature({ orgId, deploymentId, search, onSearch }: Props) {
           onSearch({ range: omitDefault(value, '15m'), bucket: undefined, limit: undefined })
         }
       />
-      {result ? (
-        <LogsPanel
-          lines={result.lines}
-          buckets={result.buckets}
-          from={result.from}
-          span={LOG_RANGES[range].span}
-          size={LOG_RANGES[range].size}
-          range={range}
-          bucket={bucket}
-          open={open}
-          fresh={result.fresh}
-          matched={result.matched}
-          totalInRange={result.totalInRange}
-          anyFilter={anyFilter}
-          live={live}
-          paused={paused}
-          autoPaused={mode === 'auto'}
-          words={highlightWords(parseLogQuery(q))}
-          onBucket={(i) => {
-            resumeAuto()
-            onSearch({ bucket: bucket === i ? undefined : i, limit: undefined, open: undefined })
-          }}
-          onClearFilters={clearFilters}
-          onToggleLine={toggleLine}
-          limit={limit}
-          onMore={() => onSearch({ limit: limit + LOGS_STEP })}
-          detail={{
-            onAddFilter: addFilter,
-            onViewTrace: (traceId) =>
-              go(
-                withSearch(deploymentPath(orgId, deploymentId, 'observability/traces'), {
-                  trace: traceId,
-                })
-              ),
-            onCopyJson: (line) => {
-              void navigator.clipboard?.writeText(JSON.stringify(lineAsJson(line)))
-              toast('Copied')
-            },
-            onAround: (line) => void showAround(line),
-            onAskSupport: (line) => askSupport(`log line ${formatLineTime(line.t)}`),
-          }}
-        />
+      {stream.connection.state === 'stopped' ? (
+        <Callout tone='wa' icon='tri' className='mb-3'>
+          {stream.connection.why}
+        </Callout>
       ) : null}
+      {logs.error ? (
+        <ErrorState error={logs.error} onRetry={() => void logs.refetch()} />
+      ) : logs.isLoading ? (
+        <Loading />
+      ) : logs.data?.unavailable ? (
+        <EmptyState>Log search is not set up on this installation.</EmptyState>
+      ) : (
+        <>
+          <LogsPanel
+            lines={matched.slice(0, limit)}
+            buckets={panelBuckets}
+            from={histogram?.from ?? 0}
+            span={histogram?.span ?? LOG_RANGES[range].span}
+            size={histogram?.size ?? LOG_RANGES[range].size}
+            range={range}
+            bucket={bucket}
+            open={open}
+            fresh={NEVER_FRESH}
+            matched={matched.length}
+            totalInRange={Math.max(logs.data?.result?.total_hits ?? 0, all.length)}
+            anyFilter={anyFilter}
+            live={liveNow}
+            paused={paused}
+            autoPaused={mode === 'auto'}
+            words={highlightWords(parseLogQuery(q))}
+            onBucket={(i) => {
+              resumeAuto()
+              onSearch({ bucket: bucket === i ? undefined : i, limit: undefined, open: undefined })
+            }}
+            onClearFilters={clearFilters}
+            onToggleLine={toggleLine}
+            limit={limit}
+            onMore={() => onSearch({ limit: limit + LOGS_STEP })}
+            detail={{
+              onAddFilter: addFilter,
+              onViewTrace: (traceId) =>
+                go(
+                  withSearch(deploymentPath(orgId, deploymentId, 'observability/traces'), {
+                    trace: traceId,
+                  })
+                ),
+              onCopyJson: (line) => {
+                void navigator.clipboard?.writeText(JSON.stringify(lineAsJson(line)))
+                toast('Copied')
+              },
+              onAround: showAround,
+              onAskSupport: (line) => askSupport(`log line ${formatLineTime(line.t)}`),
+            }}
+          />
+          {truncated ? (
+            <p className='mt-3 text-[12.5px] text-subtle'>
+              Showing the newest {SEARCH_LIMIT} lines of this period. Narrow the range or the
+              filters to see older ones.
+            </p>
+          ) : null}
+        </>
+      )}
     </>
   )
 }

@@ -1,43 +1,53 @@
-import { useDeployment } from '@/api/deployment.api'
+import {
+  apiMessage,
+  useDeploymentDetail,
+  useIssueGrant,
+  useReleaseAvailability,
+  useUpgradeInFlight,
+  useDeployment,
+} from '@/api/deployment.api'
 import { useIssuer } from '@/api/shared.api'
-import { Box, Icon, RowList } from '@/components/mockup'
-import { DialogText, infoDialog, Menu, toast } from '@/components/mockup/layer'
+import { Icon } from '@/components/mockup'
+import { Menu, toast } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
 import { deploymentPath, go, orgPath, withSearch } from '@/lib/nav'
 
+import { nextRelease } from '../../adapters/upgrade'
+import { isStopped } from '../../adapters/status'
 import { DeploymentHeader } from '../ui/deployment-header'
-import { confirmPause, confirmRestart } from './lifecycle'
+import { showAdminAccess } from './admin-access'
+import { confirmPause, confirmRestart, resumeDeployment } from './lifecycle'
 
 type Props = { orgId: string; deploymentId: string; onUpgrade: () => void }
 
-function openAdminConsole() {
-  infoDialog(
-    'Admin console opened',
-    <>
-      <DialogText>
-        A new tab signed you in with a service account. It expires on its own.
-      </DialogText>
-      <Box>
-        <RowList
-          rows={[
-            { label: 'Account', value: <span className='font-mono'>sa-nathael-7f3k</span> },
-            { label: 'Expires', value: '10:11, in 15 min' },
-            { label: 'Logged in', value: 'Audit logs' },
-          ]}
-        />
-      </Box>
-    </>
-  )
-}
-
 export function DeploymentHeaderFeature({ orgId, deploymentId, onUpgrade }: Props) {
   const deployment = useDeployment(deploymentId)
+  const detail = useDeploymentDetail(deploymentId).data?.view
+  const releases = useReleaseAvailability(deploymentId).data
+  useUpgradeInFlight(deploymentId)
+  const issue = useIssueGrant(deploymentId)
   const issuer = useIssuer().data ?? ''
-  const host = issuer ? new URL(issuer).host : ''
+  const host = detail?.hostname ?? (issuer ? new URL(issuer).host : '')
+  const next = detail && releases ? nextRelease(releases, detail.version) : null
+  const stopped = isStopped(detail?.status)
+
   const copyIssuer = () => {
-    void navigator.clipboard?.writeText(issuer)
+    void navigator.clipboard?.writeText(host ? `https://${host}` : issuer)
     toast('Copied')
   }
+
+  const openAdminConsole = () => {
+    if (issue.isPending) return
+    toast('Requesting admin access')
+    issue.mutate(
+      { who: 'You' },
+      {
+        onSuccess: (access) => showAdminAccess('Admin access issued', access),
+        onError: (error) => toast(apiMessage(error)),
+      }
+    )
+  }
+
   const actions = (
     <Menu
       anchor={
@@ -46,7 +56,7 @@ export function DeploymentHeaderFeature({ orgId, deploymentId, onUpgrade }: Prop
         </Button>
       }
       items={[
-        { label: 'Upgrade to 0.9.2…', onSelect: onUpgrade },
+        ...(next ? [{ label: `Upgrade to ${next.version}…`, onSelect: onUpgrade }] : []),
         { label: 'Restart…', onSelect: () => confirmRestart(deploymentId) },
         {
           label: 'View logs',
@@ -60,7 +70,9 @@ export function DeploymentHeaderFeature({ orgId, deploymentId, onUpgrade }: Prop
             ),
         },
         null,
-        { label: 'Pause…', onSelect: () => confirmPause(deploymentId) },
+        stopped
+          ? { label: 'Resume', onSelect: () => resumeDeployment(deploymentId) }
+          : { label: 'Pause…', onSelect: () => confirmPause(deploymentId) },
         {
           label: 'Delete…',
           danger: true,
@@ -78,6 +90,7 @@ export function DeploymentHeaderFeature({ orgId, deploymentId, onUpgrade }: Prop
       actionsMenu={actions}
       onCopyIssuer={copyIssuer}
       onOpenAdmin={openAdminConsole}
+      adminPending={issue.isPending}
     />
   )
 }

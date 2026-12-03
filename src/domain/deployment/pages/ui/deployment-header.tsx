@@ -13,6 +13,7 @@ type DeploymentHeaderProps = {
   actionsMenu: ReactNode
   onCopyIssuer: () => void
   onOpenAdmin: () => void
+  adminPending?: boolean
 }
 
 export function DeploymentHeader({
@@ -23,6 +24,7 @@ export function DeploymentHeader({
   actionsMenu,
   onCopyIssuer,
   onOpenAdmin,
+  adminPending = false,
 }: DeploymentHeaderProps) {
   return (
     <PageHeader
@@ -45,7 +47,7 @@ export function DeploymentHeader({
             <Icon name='copy' />
             Copy issuer
           </Button>
-          <Button variant='pri' onClick={onOpenAdmin}>
+          <Button variant='pri' onClick={onOpenAdmin} disabled={adminPending}>
             Open admin console <Icon name='ext' />
           </Button>
         </>

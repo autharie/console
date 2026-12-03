@@ -1,7 +1,11 @@
-import { confirmDialog, toast, type ConfirmOptions } from '@/components/mockup/layer'
-import { readDeploymentState, setRestored } from '@/api/mock/deployment.db'
+import { apiMessage, deploymentKeys, startDeployment, stopDeployment } from '@/api/deployment.api'
+import { createApi } from '@/api/http'
+import { queryClient } from '@/api/query-client'
+import { sharedKeys } from '@/api/shared.keys'
+import { useRemoveDeployment } from '@/api/shared.api'
 import * as shared from '@/api/mock/shared.db'
-import { ID } from '@/domain/shared/data/ids'
+import { confirmDialog, toast, type ConfirmOptions } from '@/components/mockup/layer'
+import type { Recovery } from '../../adapters/backups'
 import { currentRoute, go, isSpaceRoute, orgPath } from '@/lib/nav'
 
 export const deploymentLabel = (deploymentId: string): string =>
@@ -10,42 +14,74 @@ export const deploymentLabel = (deploymentId: string): string =>
 export const deploymentSubject = (deploymentId: string): string =>
   shared.peek.deployment(deploymentId)?.name ?? 'This deployment'
 
-export function currentDeploymentId(): string {
+export function currentDeploymentId(): string | null {
   const route = currentRoute()
-  return isSpaceRoute(route) && route.deploymentId ? route.deploymentId : ID.dep.acmeProd
+  return isSpaceRoute(route) && route.deploymentId ? route.deploymentId : null
 }
 
-export const startUpgrade = (deploymentId: string) => {
-  void shared.updateDeployment(deploymentId, {
-    status: 'in',
-    label: 'Upgrading',
-    updated: 'Just now',
-    updatedBy: 'Nathael B.',
-  })
+const orgOf = (deploymentId: string): string => {
+  const route = currentRoute()
+  return shared.peek.deployment(deploymentId)?.orgId ?? (isSpaceRoute(route) ? route.orgId : '')
 }
 
-export const pauseDeployment = (deploymentId: string) => {
-  void shared.updateDeployment(deploymentId, { status: 'wa', label: 'Paused' })
-  toast(`${deploymentSubject(deploymentId)} is paused`)
+const refresh = (orgId: string, deploymentId: string) =>
+  Promise.all([
+    queryClient.invalidateQueries({ queryKey: deploymentKeys.state(deploymentId) }),
+    queryClient.invalidateQueries({ queryKey: sharedKeys.orgDeployments(orgId) }),
+  ])
+
+export function pauseDeployment(deploymentId: string) {
+  const orgId = orgOf(deploymentId)
+  stopDeployment(orgId, deploymentId)
+    .then(() => {
+      void refresh(orgId, deploymentId)
+      toast(`${deploymentSubject(deploymentId)} is paused`)
+    })
+    .catch((error: unknown) => toast(apiMessage(error)))
 }
 
-export const resumeDeployment = (deploymentId: string) => {
-  void shared.updateDeployment(deploymentId, { status: 'ok', label: 'Running' })
-  toast(`${deploymentSubject(deploymentId)} is starting`)
+export function resumeDeployment(deploymentId: string) {
+  const orgId = orgOf(deploymentId)
+  startDeployment(orgId, deploymentId)
+    .then(() => {
+      void refresh(orgId, deploymentId)
+      toast(`${deploymentSubject(deploymentId)} is starting`)
+    })
+    .catch((error: unknown) => toast(apiMessage(error)))
 }
 
-export const deleteDeployment = (deploymentId: string) => {
+export function useDeleteDeployment() {
+  const remove = useRemoveDeployment()
+  return (deploymentId: string) => {
+    const deployment = shared.peek.deployment(deploymentId)
+    if (!deployment) return
+    remove.mutate(
+      { orgId: deployment.orgId, id: deploymentId },
+      {
+        onSuccess: () => {
+          const route = currentRoute()
+          if (isSpaceRoute(route) && route.lv !== 'p') go(orgPath(deployment.orgId, 'deployments'))
+          toast(`${deployment.name} is being deleted`)
+        },
+        onError: (error) => toast(apiMessage(error)),
+      }
+    )
+  }
+}
+
+export function deleteDeploymentById(deploymentId: string) {
   const deployment = shared.peek.deployment(deploymentId)
   if (!deployment) return
-  const route = currentRoute()
-  if (isSpaceRoute(route) && route.lv !== 'p') go(orgPath(deployment.orgId, 'deployments'))
-  void shared.removeDeployment(deploymentId)
-  toast(`${deployment.name} is being deleted`)
-}
-
-export const deleteDeploymentByName = (name: string) => {
-  const deployment = shared.peek.deploymentByName(name)
-  if (deployment) deleteDeployment(deployment.id)
+  createApi()
+    .delete('/organisations/{organisation_id}/deployments/{deployment_id}', {
+      path: { organisation_id: deployment.orgId, deployment_id: deployment.id },
+    })
+    .then(() => {
+      void queryClient.invalidateQueries({ queryKey: sharedKeys.orgDeployments(deployment.orgId) })
+      void queryClient.invalidateQueries({ queryKey: sharedKeys.realms })
+      toast(`${deployment.name} is being deleted`)
+    })
+    .catch((error: unknown) => toast(apiMessage(error)))
 }
 
 export const restartDeployment = (deploymentId: string) =>
@@ -66,25 +102,24 @@ export const restartOptions = (deploymentId: string): ConfirmOptions => ({
 
 export const pauseOptions = (deploymentId: string): ConfirmOptions => ({
   title: `Pause ${deploymentLabel(deploymentId)}?`,
-  body: 'All pods stop. Users cannot sign in until you resume. Data is kept.',
+  body: 'All pods stop. Users cannot sign in until you resume. Data is kept. A paused deployment is still billed.',
   typeToConfirm: shared.peek.deployment(deploymentId)?.name,
   confirmLabel: 'Pause deployment',
   danger: true,
   onConfirm: () => pauseDeployment(deploymentId),
 })
 
-export function cutoverOptions(deploymentId: string): ConfirmOptions | null {
-  const restored = readDeploymentState(deploymentId).restored
-  if (!restored) return null
+export function cutoverConfirm(
+  source: string,
+  recovery: Recovery,
+  onConfirm: () => void
+): ConfirmOptions {
   return {
-    title: `Move traffic to ${restored}?`,
-    body: `auth.acme-sante.fr points to ${restored}. ${deploymentSubject(deploymentId)} stays available for 7 days in case you need to switch back.`,
+    title: `Move traffic to ${recovery.name}?`,
+    body: `The address of ${source} will point to ${recovery.name}. Both keep running, and running the cutover again moves traffic back.`,
     confirmLabel: 'Start cutover',
     danger: true,
-    onConfirm: () => {
-      void setRestored(deploymentId, null)
-      toast(`Traffic moves to ${restored} within a minute`)
-    },
+    onConfirm,
   }
 }
 

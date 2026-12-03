@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 
 import type { BackupSchedule, Snapshot } from '../../types'
+import { dayName } from '../../adapters/upgrade'
 import { SettingRow } from './setting-row'
 import { SimpleSelect } from './simple-select'
 
@@ -28,7 +29,12 @@ type BackupsViewProps = {
   total: number
   page: number
   pageSize: number
-  restored: string | null
+  lastSnapshot: string
+  lastRestoreTest: string
+  recoveries: Array<{ id: string; name: string }>
+  recovery: string | null
+  restored?: string | null
+  onRecovery: (id: string) => void
   onEditSchedule: () => void
   onSnapshot: () => void
   onToggleCopy: (on: boolean) => void
@@ -69,7 +75,12 @@ export function BackupsView(p: BackupsViewProps) {
   const frequency =
     p.schedule.frequency === 'Every day'
       ? `Every day at ${p.schedule.at} (Paris)`
-      : p.schedule.frequency
+      : p.schedule.day
+        ? `Every week on ${dayName(p.schedule.day)} at ${p.schedule.at} (Paris)`
+        : p.schedule.frequency
+  const named = p.restored ? { id: p.restored, name: p.restored } : null
+  const options = p.recoveries.length > 0 ? p.recoveries : named ? [named] : []
+  const restored = options.find((r) => r.id === p.recovery) ?? options[0] ?? null
   return (
     <>
       {p.header}
@@ -79,8 +90,8 @@ export function BackupsView(p: BackupsViewProps) {
             rows={[
               { label: 'Frequency', value: frequency },
               { label: 'Retention', value: p.schedule.retention },
-              { label: 'Last snapshot', value: 'Today 03:00 · 412 MB' },
-              { label: 'Last restore test', value: 'Dec 1 · passed in 4 min' },
+              { label: 'Last snapshot', value: p.lastSnapshot },
+              { label: 'Last restore test', value: p.lastRestoreTest },
             ]}
           />
           <Pad className='flex flex-wrap gap-2 pt-0'>
@@ -150,21 +161,21 @@ export function BackupsView(p: BackupsViewProps) {
           <div className='w-[260px]'>
             <SimpleSelect
               label='Restored deployment'
-              value={p.restored ?? ''}
-              onChange={() => undefined}
-              options={p.restored ? [{ value: p.restored, label: p.restored }] : []}
+              value={restored?.id ?? ''}
+              onChange={p.onRecovery}
+              options={options.map((r) => ({ value: r.id, label: r.name }))}
               placeholder='Choose a restored deployment'
-              disabled={!p.restored}
+              disabled={!restored}
               className='data-[placeholder]:text-foreground'
             />
           </div>
-          {p.restored ? (
+          {restored ? (
             <>
               <Button variant='pri' onClick={p.onCutover}>
                 Start cutover…
               </Button>
               <span className='text-[13px] text-subtle'>
-                Test {p.restored} before moving traffic.
+                Test {restored.name} before moving traffic.
               </span>
             </>
           ) : (

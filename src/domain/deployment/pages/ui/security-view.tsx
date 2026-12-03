@@ -114,6 +114,7 @@ type GrantsProps = PageProps & {
   durations: string[]
   duration: string
   onDuration: (value: string) => void
+  issuing?: boolean
   onIssue: () => void
   onRevoke: (id: string) => void
 }
@@ -167,7 +168,7 @@ function AdminAccess(p: GrantsProps) {
               options={plainOptions(p.durations)}
             />
           </div>
-          <Button variant='pri' onClick={p.onIssue}>
+          <Button variant='pri' onClick={p.onIssue} disabled={p.issuing}>
             Issue admin access
           </Button>
         </div>

@@ -1,7 +1,7 @@
 import { Field } from '@/components/mockup'
 import { cn } from '@/lib/utils'
 
-export type OptionCard = { value: string; title: string; detail?: string }
+export type OptionCard = { value: string; title: string; detail?: string; disabled?: boolean }
 
 type OptionCardsProps = {
   label: string
@@ -29,9 +29,10 @@ export function OptionCards({ label, value, options, onChange }: OptionCardsProp
               key={o.value}
               type='button'
               aria-pressed={on}
+              disabled={o.disabled}
               onClick={() => onChange(o.value)}
               className={cn(
-                'focus-ring grid cursor-pointer gap-0.5 rounded-md border border-border bg-background p-3 text-left hover:border-border-strong',
+                'focus-ring grid cursor-pointer gap-0.5 disabled:cursor-not-allowed disabled:opacity-50 rounded-md border border-border bg-background p-3 text-left hover:border-border-strong',
                 on && 'border-brand bg-brand-soft'
               )}
             >
