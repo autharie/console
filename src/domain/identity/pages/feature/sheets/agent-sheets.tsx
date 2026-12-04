@@ -4,17 +4,19 @@ import {
   useCreateAutonomousAgent,
   useCreatePolicy,
   useIdentityPolicies,
+  useStoredPolicy,
+  useUpdatePolicy,
   useRotateAutonomousSecret,
 } from '@/api/identity.api'
 import { Callout, CopyButton, Field, SectionTitle, Tag } from '@/components/mockup'
 import { closeLayer, openSheetByKey, toast } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
 
+import { canEditPolicy, policyFormOf, type PolicyForm } from '../../../adapters/policy-edit'
 import { AGENT_TOOLS, POLICY_AGENTS } from '../../../data/constants'
 import { messageOf } from '../../../lib/errors'
 import { cedarOf, policySegments } from '../../../lib/policy'
 import { isAgentName } from '../../../lib/text'
-import type { PolicyEntry } from '../../../types'
 import {
   ChipPicker,
   CodeBlock,
@@ -39,42 +41,31 @@ const WHEN_OPTIONS = [
   ['wk', 'Weekdays 08:00–19:00'],
 ] as const
 
-export function NewPolicySheet() {
-  const count = useIdentityPolicies().data?.length ?? 0
-  const create = useCreatePolicy()
-  const { values, set, errors, setErrors } = useFields({
-    effect: 'permit' as PolicyEntry['effect'],
-    agent: 'support-bot',
-    tools: ['users.read'],
-    when: 'any',
-  })
+type PolicyFormState = ReturnType<typeof usePolicyForm>
+
+function usePolicyForm(initial: PolicyForm) {
+  const fields = useFields(initial)
+  const { values } = fields
   const match = { agent: values.agent, tools: values.tools, weekdayHours: values.when === 'wk' }
-  const segments = policySegments(values.effect, match)
-
-  const submit = async () => {
-    const found = checkRules([
-      { key: 'tools', value: values.tools.join(','), message: 'Pick at least one tool' },
-    ])
-    if (reportErrors(found, setErrors)) return
-    try {
-      await create.mutateAsync({
-        effect: values.effect,
-        match: values.when === 'wk' ? match : { agent: values.agent, tools: values.tools },
-      })
-    } catch (error) {
-      toast(messageOf(error))
-      return
-    }
-    closeLayer()
-    toast(`Policy #${count + 1} added`)
+  const check = () =>
+    reportErrors(
+      checkRules([
+        { key: 'tools', value: values.tools.join(','), message: 'Pick at least one tool' },
+      ]),
+      fields.setErrors
+    )
+  return {
+    ...fields,
+    match,
+    bare: values.when === 'wk' ? match : { agent: values.agent, tools: values.tools },
+    check,
   }
+}
 
+function PolicyFormBody({ form }: { form: PolicyFormState }) {
+  const { values, set, errors, match } = form
   return (
-    <SheetShell
-      sheetKey='newpolicy'
-      title='New policy'
-      footer={<SubmitFooter label='Add policy' onSubmit={submit} disabled={create.isPending} />}
-    >
+    <>
       <OptionCards
         label='Effect'
         value={values.effect}
@@ -98,12 +89,12 @@ export function NewPolicySheet() {
         label='When'
         value={values.when}
         options={WHEN_OPTIONS}
-        onChange={(v) => set('when', v)}
+        onChange={(v) => set('when', v === 'wk' ? 'wk' : 'any')}
       />
       <SectionTitle title='Reads as' />
       <div className='rounded-lg border border-border bg-background p-4'>
         {values.tools.length ? (
-          <PolicySentence segments={segments} />
+          <PolicySentence segments={policySegments(values.effect, match)} />
         ) : (
           <Subtle>Pick at least one tool.</Subtle>
         )}
@@ -114,14 +105,86 @@ export function NewPolicySheet() {
           <CodeBlock>{cedarOf(values.effect, match)}</CodeBlock>
         </>
       ) : null}
+    </>
+  )
+}
+
+const NEW_POLICY: PolicyForm = {
+  effect: 'permit',
+  agent: 'support-bot',
+  tools: ['users.read'],
+  when: 'any',
+}
+
+export function NewPolicySheet() {
+  const count = useIdentityPolicies().data?.length ?? 0
+  const create = useCreatePolicy()
+  const form = usePolicyForm(NEW_POLICY)
+
+  const submit = async () => {
+    if (form.check()) return
+    try {
+      await create.mutateAsync({ effect: form.values.effect, match: form.bare })
+    } catch (error) {
+      toast(messageOf(error))
+      return
+    }
+    closeLayer()
+    toast(`Policy #${count + 1} added`)
+  }
+
+  return (
+    <SheetShell
+      sheetKey='newpolicy'
+      title='New policy'
+      footer={<SubmitFooter label='Add policy' onSubmit={submit} disabled={create.isPending} />}
+    >
+      <PolicyFormBody form={form} />
     </SheetShell>
   )
+}
+
+function EditPolicyForm({ id, initial }: { id: string; initial: PolicyForm }) {
+  const update = useUpdatePolicy()
+  const index = useIdentityPolicies().data?.findIndex((p) => p.id === id) ?? -1
+  const form = usePolicyForm(initial)
+
+  const submit = async () => {
+    if (form.check()) return
+    try {
+      await update.mutateAsync({ id, form: form.values })
+    } catch (error) {
+      toast(messageOf(error))
+      return
+    }
+    closeLayer()
+    toast(`Policy #${index + 1} updated`)
+  }
+
+  return (
+    <SheetShell
+      sheetKey={`editpolicy:${id}`}
+      title={`Edit policy #${index + 1}`}
+      footer={<SubmitFooter label='Save policy' onSubmit={submit} disabled={update.isPending} />}
+    >
+      <PolicyFormBody form={form} />
+    </SheetShell>
+  )
+}
+
+export function EditPolicySheet({ id }: { id: string }) {
+  const stored = useStoredPolicy(id).data
+  const initial = stored ? policyFormOf(stored) : null
+  if (!initial) return null
+  return <EditPolicyForm id={id} initial={initial} />
 }
 
 export function CedarSheet({ id }: { id: string }) {
   const policies = useIdentityPolicies().data
   const index = policies?.findIndex((p) => p.id === id) ?? -1
   const policy = policies?.[index]
+  const stored = useStoredPolicy(id).data
+  const editable = stored ? canEditPolicy(stored) : false
   const actions = usePolicyActions(
     (policyId) => policies?.findIndex((p) => p.id === policyId) ?? -1
   )
@@ -138,9 +201,14 @@ export function CedarSheet({ id }: { id: string }) {
       footer={
         <CloseFooter
           left={
-            <Button variant='outlineDanger' onClick={() => actions.confirmDelete(policy)}>
-              Delete policy
-            </Button>
+            <>
+              <Button variant='outlineDanger' onClick={() => actions.confirmDelete(policy)}>
+                Delete policy
+              </Button>
+              {editable ? (
+                <Button onClick={() => openSheetByKey(`editpolicy:${id}`)}>Edit policy</Button>
+              ) : null}
+            </>
           }
         />
       }
@@ -150,6 +218,9 @@ export function CedarSheet({ id }: { id: string }) {
       </div>
       <CodeBlock>{cedarOf(policy.effect, policy.match)}</CodeBlock>
       <p className='m-0 mt-3 text-[13px] text-subtle'>{policy.note}</p>
+      {stored && !editable ? (
+        <Subtle>This policy was written outside the builder, so it cannot be edited here.</Subtle>
+      ) : null}
     </SheetShell>
   )
 }
