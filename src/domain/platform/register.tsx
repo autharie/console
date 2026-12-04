@@ -108,6 +108,24 @@ const drainConfirm = (id: string): ConfirmOptions | null => {
   }
 }
 
+const removePlaneConfirm = (id: string): ConfirmOptions | null => {
+  const plane = planeOf(id)
+  if (!plane) return null
+  return {
+    title: `Remove ${plane.name}?`,
+    body: 'The data plane is deleted from the platform. It can only be removed once no live deployment is hosted on it.',
+    typeToConfirm: plane.name,
+    confirmLabel: 'Remove data plane',
+    danger: true,
+    onConfirm: () =>
+      attempt(async () => {
+        await platformActions.removeDataPlane(plane.id)
+        go(platformPath('dataplanes'))
+        toast(`${plane.name} removed, logged in Trail`)
+      }),
+  }
+}
+
 const startUpgradeConfirm = (arg: string): ConfirmOptions => {
   const [target, version] = arg.split('|')
   const all = target === 'all'
@@ -168,6 +186,7 @@ registerConfirm('suspend', suspendConfirm)
 registerConfirm('behalf', behalfConfirm)
 registerConfirm('reissue', reissueConfirm)
 registerConfirm('drain', drainConfirm)
+registerConfirm('rmplane', removePlaneConfirm)
 registerConfirm('startup', startUpgradeConfirm)
 registerConfirm('withdraw', withdrawConfirm)
 registerConfirm('delflag', deleteFlagConfirm)

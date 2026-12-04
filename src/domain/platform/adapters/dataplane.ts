@@ -36,3 +36,6 @@ export function refinePlane(
     owner: ownerName(allocation, plane.owner, orgNames),
   }
 }
+
+export const canRemovePlane = (status: Schemas.DataPlaneStatus): boolean =>
+  status === 'disabled' || status === 'failed'

@@ -7,10 +7,12 @@ import { BackLink, DetailHeader, DetailTitle, Mono, NameCell, Status } from './c
 type Props = {
   plane: DataPlane
   placed: PlacedDeployment[]
+  removable: boolean
   onBack: () => void
   onReissue: () => void
   onDrain: () => void
   onUndrain: () => void
+  onRemove: () => void
   onMapStandard: () => void
 }
 
@@ -29,10 +31,12 @@ const resource = ([used, max]: [number, number], unit: string) => [
 export function DataPlanePage({
   plane,
   placed,
+  removable,
   onBack,
   onReissue,
   onDrain,
   onUndrain,
+  onRemove,
   onMapStandard,
 }: Props) {
   const draining = plane.label === 'Draining'
@@ -60,6 +64,11 @@ export function DataPlanePage({
                 Drain…
               </Button>
             )}
+            {removable ? (
+              <Button variant='outlineDanger' onClick={onRemove}>
+                Remove data plane…
+              </Button>
+            ) : null}
           </>
         }
       />

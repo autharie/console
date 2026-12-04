@@ -1,6 +1,11 @@
 import { useParams } from '@tanstack/react-router'
 
-import { platformActions, usePlacedDeployments, usePlatformDataPlanes } from '@/api/platform.api'
+import {
+  platformActions,
+  usePlacedDeployments,
+  usePlatformDataPlane,
+  usePlatformDataPlanes,
+} from '@/api/platform.api'
 import { EmptyState, paginate } from '@/components/mockup'
 import { confirmByKey, toast } from '@/components/mockup/layer'
 import { go, platformPath } from '@/lib/nav'
@@ -37,8 +42,8 @@ export function DataPlanesContainer() {
 
 export function DataPlaneContainer() {
   const { dataplaneId } = useParams({ strict: false }) as { dataplaneId?: string }
-  const query = usePlatformDataPlanes()
-  const plane = query.data?.find((d) => d.id === dataplaneId)
+  const query = usePlatformDataPlane(dataplaneId ?? '')
+  const plane = query.data?.plane
   const placedQuery = usePlacedDeployments(dataplaneId ?? '')
   const placed = placedQuery.data ?? []
   const state = gate(query, placedQuery)
@@ -48,9 +53,11 @@ export function DataPlaneContainer() {
     <DataPlanePage
       plane={plane}
       placed={placed}
+      removable={query.data?.removable ?? false}
       onBack={() => go(platformPath('dataplanes'))}
       onReissue={() => confirmByKey(`reissue:${plane.id}`)}
       onDrain={() => confirmByKey(`drain:${plane.id}`)}
+      onRemove={() => confirmByKey(`rmplane:${plane.id}`)}
       onUndrain={() =>
         void attempt(async () => {
           await platformActions.undrain(plane.id)
