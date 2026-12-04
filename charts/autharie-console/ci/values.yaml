@@ -1,0 +1,15 @@
+image:
+  tag: sha-0000000000000000000000000000000000000000
+replicaCount: 2
+config:
+  apiUrl: https://app.autharie.test/api
+  oidc:
+    issuerUrl: https://iam.autharie.test/realms/autharie
+    clientId: console
+httpRoute:
+  enabled: true
+  hostnames:
+    - app.autharie.test
+  parentRefs:
+    - name: autharie-gateway
+      namespace: gateway
