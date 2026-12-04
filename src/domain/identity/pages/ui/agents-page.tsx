@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 
 import { Box, DataTable, Icon, PageHeader, Pagination, StatusDot } from '@/components/mockup'
 import { Button } from '@/components/ui/button'
@@ -8,6 +8,7 @@ import { SIM_AGENTS, SIM_TOOLS } from '../../data/constants'
 import type { DecisionRow } from '../../adapters/decision'
 import { DECISIONS } from '../../lib/policy'
 import type { PolicyEntry, SimInput, SimResult, SimWhen } from '../../types'
+import { AgentClientsBox } from './agent-clients-box'
 import { Mono, SelectField, Sub, Subtle } from './form'
 import { PolicySentence } from './policy-sentence'
 
@@ -28,6 +29,7 @@ type AgentsPageProps = {
   policiesStatus?: ReactNode
   decisions?: ReadonlyArray<DecisionRow>
   decisionsStatus?: ReactNode
+  clients: ComponentProps<typeof AgentClientsBox>
 }
 
 const WHEN_OPTIONS: ReadonlyArray<readonly [SimWhen, string]> = [
@@ -54,6 +56,7 @@ export function AgentsPage(props: AgentsPageProps) {
       />
       <div className='grid grid-cols-[minmax(0,1fr)_360px] gap-6 max-lg:grid-cols-1'>
         <div className='grid content-start gap-6'>
+          <AgentClientsBox {...props.clients} />
           <Box
             title='Policies'
             actions={

@@ -1,8 +1,10 @@
 import {
+  useAgentClients,
   useAgentSettings,
   useCreateAutonomousAgent,
   useCreatePolicy,
   useIdentityPolicies,
+  useRotateAutonomousSecret,
 } from '@/api/identity.api'
 import { Callout, CopyButton, Field, SectionTitle, Tag } from '@/components/mockup'
 import { closeLayer, openSheetByKey, toast } from '@/components/mockup/layer'
@@ -266,6 +268,72 @@ export function ConnectAgentSheet() {
             onChange={(v) => set('origin', v)}
           />
         </>
+      )}
+    </SheetShell>
+  )
+}
+
+export function RotateAgentSheet({ clientId }: { clientId: string }) {
+  const rows = useAgentClients().data?.rows
+  const name = rows?.find((row) => row.id === clientId)?.name ?? clientId
+  const rotate = useRotateAutonomousSecret()
+
+  const submit = async () => {
+    try {
+      await rotate.mutateAsync({ clientId })
+    } catch (error) {
+      toast(messageOf(error))
+    }
+  }
+
+  const done = () => {
+    rotate.reset()
+    closeLayer()
+  }
+
+  const rotated = rotate.data
+  return (
+    <SheetShell
+      sheetKey={`rotateagent:${clientId}`}
+      title={`Rotate secret of ${name}`}
+      footer={
+        rotated ? (
+          <>
+            <Spacer />
+            <Button variant='pri' onClick={done}>
+              Done
+            </Button>
+          </>
+        ) : (
+          <SubmitFooter
+            label={rotate.isPending ? 'Rotating…' : 'Rotate secret'}
+            onSubmit={submit}
+            disabled={rotate.isPending}
+          />
+        )
+      }
+    >
+      {rotated ? (
+        <>
+          <Callout tone='ok' icon='okc' className='mb-6'>
+            <b className='font-medium'>{name}</b> has a new secret. Copy it now: it is shown once.
+          </Callout>
+          <Field label='Client ID'>
+            <div>
+              <CopyButton value={rotated.clientId} strong onCopied={() => toast('Copied')} />
+            </div>
+          </Field>
+          <Field label='New client secret'>
+            <div>
+              <CopyButton value={rotated.secret} strong onCopied={() => toast('Copied')} />
+            </div>
+          </Field>
+        </>
+      ) : (
+        <Callout tone='wa' icon='tri'>
+          A new secret is generated for <b className='font-medium'>{name}</b> and the old one stops
+          working. Update the agent right after.
+        </Callout>
       )}
     </SheetShell>
   )

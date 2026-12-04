@@ -10,6 +10,7 @@ import {
 
 import { applicationType, toApplication } from '@/domain/identity/adapters/application'
 import { toUser, toUserView } from '@/domain/identity/adapters/user'
+import { clientRow } from '@/domain/identity/adapters/agent-client'
 import { toDecisionRow } from '@/domain/identity/adapters/decision'
 import { mergeDeliveries, toDelivery } from '@/domain/identity/adapters/delivery'
 import {
@@ -90,6 +91,7 @@ export const identityKeys = {
     ['identity', 'users', deploymentId, realm, 'page', page, limit, search] as const,
   policies: (deploymentId: string) => ['identity', 'policies', deploymentId] as const,
   agents: (deploymentId: string) => ['identity', 'agents', deploymentId] as const,
+  agentClients: (deploymentId: string) => ['identity', 'agents', deploymentId, 'clients'] as const,
   activeUsers: (deploymentId: string) => ['identity', 'active-users', deploymentId] as const,
   decisions: (deploymentId: string) => ['identity', 'decisions', deploymentId] as const,
   webhooks: (deploymentId: string) => ['identity', 'webhooks', deploymentId] as const,
@@ -474,6 +476,80 @@ export function useAgentSettings() {
         )
       ).data,
     enabled: Boolean(orgId && deploymentId),
+  })
+}
+
+export function useAgentClients() {
+  const { orgId, deploymentId } = useScope()
+  return useQuery({
+    queryKey: identityKeys.agentClients(deploymentId),
+    queryFn: async ({ signal }) =>
+      await createApi(signal).get(
+        '/organisations/{organisation_id}/deployments/{deployment_id}/agents/clients',
+        { path: deploymentPath({ orgId, deploymentId }) }
+      ),
+    select: (response) => ({
+      approvalRequired: response.approval_required,
+      truncated: response.truncated,
+      rows: response.data.map((client) => clientRow(client, Date.now())),
+    }),
+    enabled: Boolean(orgId && deploymentId),
+  })
+}
+
+export type AgentClientCommand = 'approve' | 'block' | 'unblock' | 'delete'
+
+export function useAgentClientAction() {
+  const client = useQueryClient()
+  const { orgId, deploymentId } = useScope()
+  return useMutation({
+    mutationFn: async (v: { clientId: string; command: AgentClientCommand }) => {
+      const path = { ...deploymentPath({ orgId, deploymentId }), client_id: v.clientId }
+      const api = createApi()
+      switch (v.command) {
+        case 'approve':
+          return api.post(
+            '/organisations/{organisation_id}/deployments/{deployment_id}/agents/clients/{client_id}/approve',
+            { path }
+          )
+        case 'block':
+          return api.post(
+            '/organisations/{organisation_id}/deployments/{deployment_id}/agents/clients/{client_id}/block',
+            { path }
+          )
+        case 'unblock':
+          return api.post(
+            '/organisations/{organisation_id}/deployments/{deployment_id}/agents/clients/{client_id}/unblock',
+            { path }
+          )
+        case 'delete':
+          return api.delete(
+            '/organisations/{organisation_id}/deployments/{deployment_id}/agents/clients/{client_id}',
+            { path }
+          )
+      }
+    },
+    onSettled: () =>
+      client.invalidateQueries({ queryKey: identityKeys.agentClients(deploymentId) }),
+  })
+}
+
+export function useSetAgentApproval() {
+  const client = useQueryClient()
+  const { orgId, deploymentId } = useScope()
+  return useMutation({
+    mutationFn: async (v: { approvalRequired: boolean }) =>
+      (
+        await createApi().put(
+          '/organisations/{organisation_id}/deployments/{deployment_id}/agents/access',
+          {
+            path: deploymentPath({ orgId, deploymentId }),
+            body: { approval_required: v.approvalRequired },
+          }
+        )
+      ).data,
+    onSettled: () =>
+      client.invalidateQueries({ queryKey: identityKeys.agentClients(deploymentId) }),
   })
 }
 
@@ -862,6 +938,35 @@ export type CreatedAgent = {
   audience: string
 }
 
+type AgentPath = ReturnType<typeof deploymentPath>
+
+function openAgentCredential(
+  path: AgentPath,
+  signal: AbortSignal,
+  request: (sealingKey: Schemas.SealingJwk, signal: AbortSignal) => Promise<string>
+) {
+  return runSealedFlow<Schemas.DeliveredCredential, CreatedAgent>({
+    request: (sealingKey) => request(sealingKey, signal),
+    poll: async (requestId): Promise<Poll<Schemas.DeliveredCredential>> => {
+      const result = await createApi(signal).get(
+        '/organisations/{organisation_id}/deployments/{deployment_id}/agents/credentials/{request_id}',
+        { path: { ...path, request_id: requestId } }
+      )
+      return 'sealed' in result.data ? { state: 'ready', value: result.data } : { state: 'pending' }
+    },
+    sleep: sleepFor,
+    now: Date.now,
+    timeoutMs: CREDENTIAL_TIMEOUT_MS,
+    signal,
+    open: async (answer) => ({
+      clientId: answer.value.client_id,
+      secret: await openSealed(answer.privateKey, answer.value.sealed),
+      tokenUrl: answer.value.token_url,
+      audience: answer.value.audience,
+    }),
+  })
+}
+
 export function useCreateAutonomousAgent() {
   const client = useQueryClient()
   const { orgId, deploymentId } = useScope()
@@ -870,37 +975,53 @@ export function useCreateAutonomousAgent() {
     mutationFn: async (v: { name: string }): Promise<CreatedAgent> => {
       const signal = abortScope.next()
       const path = deploymentPath({ orgId, deploymentId })
-      return runSealedFlow<Schemas.DeliveredCredential, CreatedAgent>({
-        request: async (sealingKey) =>
+      return openAgentCredential(
+        path,
+        signal,
+        async (sealingKey) =>
           (
             await createApi(signal).post(
               '/organisations/{organisation_id}/deployments/{deployment_id}/agents/autonomous',
               { path, body: { name: v.name, sealing_key: sealingKey } }
             )
-          ).data.request_id,
-        poll: async (requestId): Promise<Poll<Schemas.DeliveredCredential>> => {
-          const result = await createApi(signal).get(
-            '/organisations/{organisation_id}/deployments/{deployment_id}/agents/credentials/{request_id}',
-            { path: { ...path, request_id: requestId } }
-          )
-          return 'sealed' in result.data
-            ? { state: 'ready', value: result.data }
-            : { state: 'pending' }
-        },
-        sleep: sleepFor,
-        now: Date.now,
-        timeoutMs: CREDENTIAL_TIMEOUT_MS,
-        signal,
-        open: async (answer) => ({
-          clientId: answer.value.client_id,
-          secret: await openSealed(answer.privateKey, answer.value.sealed),
-          tokenUrl: answer.value.token_url,
-          audience: answer.value.audience,
-        }),
-      })
+          ).data.request_id
+      )
     },
     gcTime: 0,
     onSuccess: () => client.invalidateQueries({ queryKey: identityKeys.agents(deploymentId) }),
+  })
+  return {
+    ...mutation,
+    reset: () => {
+      abortScope.abort()
+      mutation.reset()
+    },
+  }
+}
+
+export function useRotateAutonomousSecret() {
+  const client = useQueryClient()
+  const { orgId, deploymentId } = useScope()
+  const abortScope = useAbortScope()
+  const mutation = useMutation({
+    mutationFn: async (v: { clientId: string }): Promise<CreatedAgent> => {
+      const signal = abortScope.next()
+      const path = deploymentPath({ orgId, deploymentId })
+      return openAgentCredential(
+        path,
+        signal,
+        async (sealingKey) =>
+          (
+            await createApi(signal).post(
+              '/organisations/{organisation_id}/deployments/{deployment_id}/agents/autonomous/{client_id}/rotate',
+              { path: { ...path, client_id: v.clientId }, body: { sealing_key: sealingKey } }
+            )
+          ).data.request_id
+      )
+    },
+    gcTime: 0,
+    onSuccess: () =>
+      client.invalidateQueries({ queryKey: identityKeys.agentClients(deploymentId) }),
   })
   return {
     ...mutation,

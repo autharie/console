@@ -17,7 +17,12 @@ import { currentRoute, go, isSpaceRoute, realmPath, withSearch } from '@/lib/nav
 import { fmt } from '@/lib/seeded'
 
 import { ApplicationSheet, NewApplicationSheet } from './pages/feature/sheets/application-sheets'
-import { CedarSheet, ConnectAgentSheet, NewPolicySheet } from './pages/feature/sheets/agent-sheets'
+import {
+  CedarSheet,
+  ConnectAgentSheet,
+  NewPolicySheet,
+  RotateAgentSheet,
+} from './pages/feature/sheets/agent-sheets'
 import {
   NewOrgSheet,
   NewRoleSheet,
@@ -45,6 +50,7 @@ registerSheet('role', (id) => <RoleSheet id={id} />)
 registerSheet('newpolicy', () => <NewPolicySheet />)
 registerSheet('cedar', (id) => <CedarSheet id={id} />)
 registerSheet('connectagent', () => <ConnectAgentSheet />)
+registerSheet('rotateagent', (id) => <RotateAgentSheet clientId={id} />)
 registerSheet('newhook', () => <NewEndpointSheet />)
 registerSheet('hook', (id) => <EndpointSheet id={id} />)
 registerSheet('del', (id) => <DeliverySheet id={id} />)

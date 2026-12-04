@@ -1,9 +1,10 @@
-import { useAgentDecisions, useIdentityPolicies } from '@/api/identity.api'
+import { useAgentClients, useAgentDecisions, useIdentityPolicies } from '@/api/identity.api'
 import { EmptyState } from '@/components/mockup'
 
 import { evaluateCall } from '../../lib/policy'
 import type { SimInput } from '../../types'
 import { AgentsPage } from '../ui/agents-page'
+import { useAgentClientActions } from './confirms'
 import { paging, useToastOnError } from './hooks'
 import { ErrorNotice, SkeletonRows } from './query-state'
 import { parseAgents } from './search'
@@ -15,7 +16,10 @@ export function AgentsFeature() {
   const policyQuery = useIdentityPolicies()
   const policies = policyQuery.data ?? []
   const decisionQuery = useAgentDecisions(policies)
+  const clientQuery = useAgentClients()
+  const clientActions = useAgentClientActions()
   useToastOnError(policyQuery.error)
+  useToastOnError(clientQuery.error)
   useToastOnError(decisionQuery.error)
   const page = paging(policies, search, update)
   const sim: SimInput = {
@@ -39,6 +43,27 @@ export function AgentsFeature() {
           <EmptyState>No policy yet. Every call is denied until a policy permits it.</EmptyState>
         ) : undefined
       }
+      clients={{
+        rows: clientQuery.data?.rows ?? [],
+        approvalRequired: clientQuery.data?.approvalRequired ?? false,
+        truncated: clientQuery.data?.truncated ?? false,
+        busyId: clientActions.busyId,
+        switching: clientActions.switching,
+        ready: clientQuery.data !== undefined,
+        onApprovalRequired: (value) => void clientActions.setApprovalRequired(value),
+        onAction: (action, row) => {
+          if (action === 'delete') clientActions.confirmDelete(row)
+          else if (action === 'rotate') clientActions.rotate(row)
+          else void clientActions[action](row)
+        },
+        status: clientQuery.error ? (
+          <ErrorNotice error={clientQuery.error} retry={() => void clientQuery.refetch()} />
+        ) : clientQuery.isLoading ? (
+          <SkeletonRows />
+        ) : clientQuery.data?.rows.length === 0 ? (
+          <EmptyState>No agent has connected yet.</EmptyState>
+        ) : undefined,
+      }}
       decisions={decisionQuery.data}
       decisionsStatus={
         decisionQuery.error ? (

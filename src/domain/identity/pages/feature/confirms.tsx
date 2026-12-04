@@ -1,20 +1,24 @@
 import {
+  type AgentClientCommand,
   isMockDelivery,
   replayMockDeliveries,
   replayMockDelivery,
+  useAgentClientAction,
   useDeletePolicy,
   useDeleteEndpoint,
   useReplayDeliveries,
   useReplayDelivery,
   useRevealEndpointSecret,
   useRotateEndpointSecret,
+  useSetAgentApproval,
   useSendTestEvent,
   useToggleEndpoint,
   useWatchRetry,
 } from '@/api/identity.api'
 import { Callout } from '@/components/mockup'
-import { closeLayer, confirmDialog, toast } from '@/components/mockup/layer'
+import { closeLayer, confirmDialog, openSheetByKey, toast } from '@/components/mockup/layer'
 
+import type { ClientRow } from '../../adapters/agent-client'
 import { messageOf } from '../../lib/errors'
 import {
   deliveryDate,
@@ -49,6 +53,60 @@ export function usePolicyActions(index: (id: string) => number) {
           }
         },
       })
+    },
+  }
+}
+
+const CLIENT_DONE: Record<AgentClientCommand, string> = {
+  approve: 'approved',
+  block: 'blocked',
+  unblock: 'unblocked',
+  delete: 'deleted',
+}
+
+export function useAgentClientActions() {
+  const action = useAgentClientAction()
+  const access = useSetAgentApproval()
+
+  async function run(row: ClientRow, command: AgentClientCommand) {
+    try {
+      await action.mutateAsync({ clientId: row.id, command })
+      toast(`${row.name} ${CLIENT_DONE[command]}`)
+    } catch (error) {
+      toast(messageOf(error))
+    }
+  }
+
+  return {
+    busyId: action.isPending ? action.variables?.clientId : undefined,
+    switching: access.isPending,
+    approve: (row: ClientRow) => run(row, 'approve'),
+    block: (row: ClientRow) => run(row, 'block'),
+    unblock: (row: ClientRow) => run(row, 'unblock'),
+    rotate: (row: ClientRow) => openSheetByKey(`rotateagent:${row.id}`),
+    confirmDelete(row: ClientRow) {
+      confirmDialog({
+        title: `Delete ${row.name}?`,
+        body: 'It loses access to this deployment and its credentials stop working. An agent that registers again must be approved again.',
+        confirmLabel: 'Delete agent',
+        danger: true,
+        onConfirm: async () => {
+          await run(row, 'delete')
+          closeLayer()
+        },
+      })
+    },
+    async setApprovalRequired(approvalRequired: boolean) {
+      try {
+        await access.mutateAsync({ approvalRequired })
+        toast(
+          approvalRequired
+            ? 'New agents now wait for approval'
+            : 'New agents are approved automatically'
+        )
+      } catch (error) {
+        toast(messageOf(error))
+      }
     },
   }
 }
