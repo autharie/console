@@ -2,12 +2,13 @@ import { Callout, Field, Icon, SectionTitle } from '@/components/mockup'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 
-import { WEBHOOK_EVENTS } from '../../../data/constants'
+import type { EventGroup } from '../../../adapters/webhook-catalog'
 import { draftPolicy, formatSeconds, type HeaderDraft } from '../../../lib/webhooks'
 import { ChipPicker, FieldRow, SwitchBox, SwitchRow, TextField } from '../../ui/form'
 import type { EndpointForm } from './endpoint-draft'
 
 type FormProps = { form: EndpointForm }
+type FieldsProps = FormProps & { events: ReadonlyArray<EventGroup> }
 
 function HeadersEditor({ form }: FormProps) {
   const { values, set, errors } = form
@@ -131,7 +132,7 @@ function RetryEditor({ form }: FormProps) {
   )
 }
 
-export function EndpointFields({ form }: FormProps) {
+export function EndpointFields({ form, events }: FieldsProps) {
   const { values, set, errors } = form
   return (
     <>
@@ -157,13 +158,16 @@ export function EndpointFields({ form }: FormProps) {
         value={values.desc}
         onChange={(v) => set('desc', v)}
       />
-      <ChipPicker
-        label='Events'
-        options={WEBHOOK_EVENTS}
-        value={values.events}
-        error={errors.events}
-        onChange={(v) => set('events', v)}
-      />
+      {events.map((group, i) => (
+        <ChipPicker
+          key={group.group}
+          label={i === 0 ? `Events · ${group.group}` : group.group}
+          options={group.names}
+          value={values.events}
+          error={i === 0 ? errors.events : undefined}
+          onChange={(v) => set('events', v)}
+        />
+      ))}
       <SwitchBox>
         <SwitchRow
           label='Enabled'

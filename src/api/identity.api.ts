@@ -12,6 +12,7 @@ import { applicationType, toApplication } from '@/domain/identity/adapters/appli
 import { toUser, toUserView } from '@/domain/identity/adapters/user'
 import { clientRow } from '@/domain/identity/adapters/agent-client'
 import { serverRow } from '@/domain/identity/adapters/agent-server'
+import { groupEvents } from '@/domain/identity/adapters/webhook-catalog'
 import { toDecisionRow } from '@/domain/identity/adapters/decision'
 import { mergeDeliveries, toDelivery } from '@/domain/identity/adapters/delivery'
 import {
@@ -96,6 +97,8 @@ export const identityKeys = {
   agentServers: (deploymentId: string) => ['identity', 'agents', deploymentId, 'servers'] as const,
   activeUsers: (deploymentId: string) => ['identity', 'active-users', deploymentId] as const,
   decisions: (deploymentId: string) => ['identity', 'decisions', deploymentId] as const,
+  webhookEvents: ['identity', 'webhook-events'] as const,
+  webhookRealms: (deploymentId: string) => ['identity', 'webhook-realms', deploymentId] as const,
   webhooks: (deploymentId: string) => ['identity', 'webhooks', deploymentId] as const,
   deliveries: (deploymentId: string) => ['identity', 'deliveries', deploymentId] as const,
   webhookDeliveries: (deploymentId: string, webhookId: string) =>
@@ -462,6 +465,32 @@ export function useActiveUsers() {
           }
         )
       ).data.active_users ?? null,
+    enabled: Boolean(orgId && deploymentId),
+  })
+}
+
+const WEBHOOK_EVENTS_STALE_MS = 60 * 60 * 1000
+
+export function useWebhookEvents() {
+  return useQuery({
+    queryKey: identityKeys.webhookEvents,
+    queryFn: async ({ signal }) => (await createApi(signal).get('/webhook-events')).data,
+    select: groupEvents,
+    staleTime: WEBHOOK_EVENTS_STALE_MS,
+  })
+}
+
+export function useWebhookRealms() {
+  const { orgId, deploymentId } = useScope()
+  return useQuery({
+    queryKey: identityKeys.webhookRealms(deploymentId),
+    queryFn: async ({ signal }) =>
+      (
+        await createApi(signal).get(
+          '/organisations/{organisation_id}/deployments/{deployment_id}/webhook-realms',
+          { path: deploymentPath({ orgId, deploymentId }) }
+        )
+      ).data,
     enabled: Boolean(orgId && deploymentId),
   })
 }

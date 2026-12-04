@@ -28,30 +28,26 @@ W3 feat/webhook-catalog `GET /webhook-events` and `GET .../webhook-realms` repla
 W4 feat/iam-settings `GET` and `PUT .../iam-settings` on the identity Overview.
 
 Acceptance
-W1
 
-1.  The Agents page lists `GET .../agents/clients` rows: name or client id, kind, source, access state, last seen.
-2.  A `pending` row offers Approve and Block; an `approved` row offers Block; a `blocked` row offers Unblock; every row offers Delete.
-3.  Each action calls its endpoint then refetches the list. A failure toasts the API message and leaves the row unchanged.
-4.  Delete asks for confirmation naming the agent.
-5.  The "Require approval for new agents" switch reflects `approval_required` and calls `PUT .../agents/access`.
-6.  Rotate secret on an `autonomous` row runs the sealed flow (`POST .../autonomous/{id}/rotate`, poll `agents/credentials/{request_id}`), then shows the new secret once with copy. Not offered on `delegated` rows.
-7.  `truncated: true` shows a one-line notice that the list is partial.
-8.  Loading, empty and error states use the existing `SkeletonRows`, `EmptyState`, `ErrorNotice`.
-    W2
-9.  A "MCP servers" box lists `GET .../agents/servers`: name, slug, url, enabled, discovery phase and tool count.
-10. Register sheet validates slug (`^[a-z][a-z0-9-]{1,30}$`, not `ferriskey` or `autharie`) and an `https://` url before calling `POST`.
-11. Change sheet edits name, url, enabled (`PUT`). Remove confirms then `DELETE`.
-12. "Discover tools" calls `POST .../discover` and toasts that it was asked; the list refetches.
-13. The generated `mcp_url` of a server is copyable.
-    W3
-14. The webhook form's event picker is fed by `GET /webhook-events`, grouped by `group`. `WEBHOOK_EVENTS` is removed.
-15. The realm choice for a webhook comes from `GET .../webhook-realms`.
-16. While loading or on error, the picker shows the existing states and submit is disabled.
-    W4
-17. The Overview reads `GET .../iam-settings` and shows branding colors and radius.
-18. Saving calls `PUT .../iam-settings` (202) and shows the request status (`request.status`) until it settles, polling like webhooks do.
-19. An unset field is sent as null, never as an empty string.
+- W1.1 The Agents page lists `GET .../agents/clients` rows: name or client id, kind, source, access state, last seen.
+- W1.2 A `pending` row offers Approve and Block; an `approved` row offers Block; a `blocked` row offers Unblock; every row offers Delete.
+- W1.3 Each action calls its endpoint then refetches the list. A failure toasts the API message and leaves the row unchanged.
+- W1.4 Delete asks for confirmation naming the agent.
+- W1.5 The "Require approval for new agents" switch reflects `approval_required` and calls `PUT .../agents/access`.
+- W1.6 Rotate secret on an `autonomous` row runs the sealed flow (`POST .../autonomous/{id}/rotate`, poll `agents/credentials/{request_id}`), then shows the new secret once with copy. Not offered on `delegated` rows.
+- W1.7 `truncated: true` shows a one-line notice that the list is partial.
+- W1.8 Loading, empty and error states use the existing `SkeletonRows`, `EmptyState`, `ErrorNotice`.
+- W2.1 A "MCP servers" box lists `GET .../agents/servers`: name, slug, url, enabled, discovery phase and tool count.
+- W2.2 Register sheet validates slug (`^[a-z][a-z0-9-]{1,30}$`, not `ferriskey` or `autharie`) and an `https://` url before calling `POST`.
+- W2.3 Change sheet edits name, url, enabled (`PUT`). Remove confirms then `DELETE`.
+- W2.4 "Discover tools" calls `POST .../discover` and toasts that it was asked; the list refetches.
+- W2.5 The generated `mcp_url` of a server is copyable.
+- W3.1 The webhook form's event picker is fed by `GET /webhook-events`, grouped by `group`. `WEBHOOK_EVENTS` is removed.
+- W3.2 The create form has no realm picker (the webhook uses the current realm). It reads `GET .../webhook-realms` and, when the current realm is not listed, shows a notice and disables submit. Amended: the picker the first draft assumed does not exist.
+- W3.3 While loading or on error, the picker shows the existing states and submit is disabled.
+- W4.1 The Overview reads `GET .../iam-settings` and shows branding colors and radius.
+- W4.2 Saving calls `PUT .../iam-settings` (202) and shows the request status (`request.status`) until it settles, polling like webhooks do.
+- W4.3 An unset field is sent as null, never as an empty string.
 
 Simulation
 No. No concurrency or time rule beyond the existing polling helpers.
