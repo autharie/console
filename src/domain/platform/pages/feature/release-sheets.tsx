@@ -1,8 +1,9 @@
 import { useState } from 'react'
 
+import type { Schemas } from '@/api/api.client'
 import { platformActions, usePlatformReleases } from '@/api/platform.api'
-import { Callout, Field, RowList, SectionTitle } from '@/components/mockup'
-import { SheetFrame, closeLayer, confirmByKey, toast } from '@/components/mockup/layer'
+import { Box, Callout, Field, RowList, SectionTitle } from '@/components/mockup'
+import { SheetFrame, closeLayer, toast } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -13,52 +14,43 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { Box } from '@/components/mockup'
-import { RiskTag } from '../ui/releases-page'
-import { Mono } from '../ui/cells'
 import { attempt } from '../../notify'
+import { EMPTY_PUBLISH_FORM, validatePublish, type PublishErrors } from '../../releases/publish'
+import { KIND_LABELS, RISK_LABELS, stillServing } from '../../releases/status'
+import { Mono } from '../ui/cells'
+import { moveRelease, offerRelease } from './release-actions'
+import { ReleaseActions, RiskTag, StatusTag } from '../ui/releases-page'
 import { SheetScope } from './sheet-scope'
 
-type Errors = { version?: string; notes?: string }
+const RISKS: Schemas.BreakingRisk[] = ['none', 'config', 'breaking']
 
-export function PublishReleaseSheet() {
-  const [version, setVersion] = useState('')
-  const [risk, setRisk] = useState<'none' | 'breaking'>('none')
-  const [from, setFrom] = useState('')
-  const [operator, setOperator] = useState('')
-  const [notes, setNotes] = useState('')
-  const [errors, setErrors] = useState<Errors>({})
+const toRisk = (value: string): Schemas.BreakingRisk =>
+  RISKS.find((risk) => risk === value) ?? 'none'
+
+export function PublishReleaseSheet({ kind }: { kind: Schemas.DeploymentKind }) {
+  const [form, setForm] = useState(EMPTY_PUBLISH_FORM)
+  const [errors, setErrors] = useState<PublishErrors>({})
+  const set = (patch: Partial<typeof form>) => setForm((current) => ({ ...current, ...patch }))
 
   const submit = async () => {
-    const next: Errors = {}
-    if (!/^\d+\.\d+\.\d+$/.test(version.trim())) next.version = 'Enter a version like 0.9.3'
-    if (!notes.trim()) next.notes = 'Say what changed'
-    setErrors(next)
-    if (next.version || next.notes) {
+    const result = validatePublish(form)
+    if ('errors' in result) {
+      setErrors(result.errors)
       toast('Check the highlighted fields')
       return
     }
+    setErrors({})
     await attempt(async () => {
-      const { resumed } = await platformActions.publishRelease({
-        version: version.trim(),
-        risk,
-        upgradesFrom: from.trim(),
-        minOperator: operator.trim(),
-        notes: notes.trim(),
-      })
+      await platformActions.publishRelease(kind, result.request)
       closeLayer()
-      toast(
-        resumed
-          ? `${version.trim()} was already created, now published`
-          : `${version.trim()} published`
-      )
+      toast(`${result.request.version} planned`)
     })
   }
 
   return (
     <SheetScope>
       <SheetFrame
-        title='Publish release'
+        title={`Publish ${KIND_LABELS[kind]} release`}
         footer={
           <>
             <Button variant='ghost' onClick={closeLayer}>
@@ -74,50 +66,55 @@ export function PublishReleaseSheet() {
           <Field label='Version' error={errors.version}>
             <Input
               aria-label='Version'
-              placeholder='0.9.3'
-              value={version}
+              placeholder='26.0.1'
+              value={form.version}
               aria-invalid={errors.version ? true : undefined}
-              onChange={(e) => setVersion(e.target.value)}
+              onChange={(e) => set({ version: e.target.value })}
             />
           </Field>
           <Field label='Risk'>
-            <Select
-              value={risk}
-              onValueChange={(v) => setRisk(v === 'breaking' ? 'breaking' : 'none')}
-            >
+            <Select value={form.risk} onValueChange={(v) => set({ risk: toRisk(v) })}>
               <SelectTrigger aria-label='Risk'>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value='none'>None</SelectItem>
-                <SelectItem value='breaking'>Breaking</SelectItem>
+                {RISKS.map((risk) => (
+                  <SelectItem key={risk} value={risk}>
+                    {RISK_LABELS[risk]}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </Field>
         </div>
-        <Field label='Upgrades from' hint='Versions that can upgrade straight to this one.'>
+        <Field
+          label='Steps through'
+          hint='Versions to pass through to reach this one, comma-separated.'
+          error={errors.stepsThrough}
+        >
           <Input
-            aria-label='Upgrades from'
-            placeholder='0.9.1, 0.9.2'
-            value={from}
-            onChange={(e) => setFrom(e.target.value)}
+            aria-label='Steps through'
+            placeholder='25.0.4, 25.1.0'
+            value={form.stepsThrough}
+            aria-invalid={errors.stepsThrough ? true : undefined}
+            onChange={(e) => set({ stepsThrough: e.target.value })}
           />
         </Field>
-        <Field label='Minimum operator version'>
+        <Field label='Minimum operator version' error={errors.minimumOperatorVersion}>
           <Input
             aria-label='Minimum operator version'
             placeholder='1.4.0'
-            value={operator}
-            onChange={(e) => setOperator(e.target.value)}
+            value={form.minimumOperatorVersion}
+            aria-invalid={errors.minimumOperatorVersion ? true : undefined}
+            onChange={(e) => set({ minimumOperatorVersion: e.target.value })}
           />
         </Field>
-        <Field label='Release notes' error={errors.notes}>
+        <Field label='Release notes' hint='Optional.'>
           <Textarea
             aria-label='Release notes'
             placeholder='What changed, and anything that needs attention.'
-            value={notes}
-            aria-invalid={errors.notes ? true : undefined}
-            onChange={(e) => setNotes(e.target.value)}
+            value={form.notes}
+            onChange={(e) => set({ notes: e.target.value })}
           />
         </Field>
       </SheetFrame>
@@ -125,29 +122,33 @@ export function PublishReleaseSheet() {
   )
 }
 
-export function ReleaseDetailSheet({ version }: { version: string }) {
-  const release = usePlatformReleases().data?.find((r) => r.version === version)
+export function ReleaseDetailSheet({
+  kind,
+  version,
+}: {
+  kind: Schemas.DeploymentKind
+  version: string
+}) {
+  const release = usePlatformReleases(kind).data?.find((r) => r.version === version)
   if (!release) return null
   return (
     <SheetScope>
       <SheetFrame
         title={
           <>
-            FerrisKey {release.version}{' '}
-            {release.risk === 'none' ? null : <RiskTag risk={release.risk} />}
+            {KIND_LABELS[kind]} {release.version} <StatusTag status={release.status} />{' '}
+            <RiskTag risk={release.risk} />
           </>
         }
         footer={
           <>
-            {release.risk === 'withdrawn' ? null : (
-              <Button
-                variant='outlineDanger'
-                className='mr-auto'
-                onClick={() => confirmByKey(`withdraw:${release.version}`)}
-              >
-                Withdraw…
-              </Button>
-            )}
+            <span className='mr-auto'>
+              <ReleaseActions
+                release={release}
+                onMove={(status) => moveRelease(kind, release, status)}
+                onOffer={() => offerRelease(kind, release)}
+              />
+            </span>
             <Button onClick={closeLayer}>Close</Button>
           </>
         }
@@ -156,14 +157,23 @@ export function ReleaseDetailSheet({ version }: { version: string }) {
           <RowList
             rows={[
               { label: 'Published', value: release.published },
+              { label: 'Audience', value: release.audience },
               { label: 'Upgrades from', value: <Mono>{release.upgradesFrom}</Mono> },
               { label: 'Minimum operator', value: <Mono>{release.minOperator}</Mono> },
-              { label: 'Deployments on it', value: String(release.deployments) },
+              {
+                label: 'Deployments on it',
+                value: release.deployments === 0 ? 'nothing runs it' : String(release.deployments),
+              },
             ]}
           />
         </Box>
+        {stillServing(release.status, release.deployments) ? (
+          <Callout tone='wa' icon='tri' className='mt-6'>
+            Withdrawn, but {release.deployments} deployments are still serving it.
+          </Callout>
+        ) : null}
         <SectionTitle title='Release notes' />
-        <p className='m-0'>{release.notes}</p>
+        <p className='m-0'>{release.notes || 'No notes.'}</p>
         {release.risk === 'breaking' ? (
           <Callout tone='wa' icon='tri' className='mt-6'>
             Upgrades to this version wait for each customer, even with automatic upgrades on.

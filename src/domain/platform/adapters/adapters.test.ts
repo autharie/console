@@ -16,7 +16,7 @@ import { changedLimits, parseLimit, toLimitRows } from './limits'
 import { PLAN_OPTIONS, currentPlan } from './plan'
 import { quotaText, toQuotaRows } from './quota'
 import { offerDisplayName, offerWrites, toOfferSwitches } from './offer'
-import { toPublishRequest, toRelease, toReleaseRisk } from './release'
+import { toRelease } from './release'
 import { signalTone, toSignal } from './signal'
 import { toTenant } from './tenant'
 import { toTrailEntry, toStaffAction } from './trail'
@@ -256,17 +256,9 @@ describe('release', () => {
       steps_through: [],
       minimum_operator_version: null,
       deployments: 4,
+      rollout: { percentage: 100, pilot_organisations: [], plans: null },
       ...patch,
     }) as unknown as Schemas.ReleaseInUse
-
-  it('maps risk and status lossy', () => {
-    expect(toReleaseRisk('available', 'none')).toBe('none')
-    expect(toReleaseRisk('available', 'config')).toBe('none')
-    expect(toReleaseRisk('available', 'breaking')).toBe('breaking')
-    expect(toReleaseRisk('upcoming', 'breaking')).toBe('breaking')
-    expect(toReleaseRisk('deprecated', 'none')).toBe('none')
-    expect(toReleaseRisk('withdrawn', 'breaking')).toBe('withdrawn')
-  })
 
   it('maps fields with dashes for empty values', () => {
     expect(toRelease(release({}))).toMatchObject({
@@ -275,30 +267,23 @@ describe('release', () => {
       minOperator: '—',
       published: 'Nov 30',
       deployments: 4,
+      status: 'available',
+      risk: 'none',
+      audience: 'Everyone',
+      global: true,
     })
+    expect(
+      toRelease(
+        release({
+          status: 'upcoming',
+          risk: 'config',
+          rollout: { percentage: 0, pilot_organisations: [], plans: null },
+        })
+      )
+    ).toMatchObject({ status: 'upcoming', risk: 'config', audience: 'Nobody yet', global: false })
     expect(
       toRelease(release({ steps_through: ['0.9.1', '0.9.2'], minimum_operator_version: '1.4.0' }))
     ).toMatchObject({ upgradesFrom: '0.9.1, 0.9.2', minOperator: '1.4.0' })
-  })
-
-  it('builds the publish request, sending the minimum operator only when typed', () => {
-    const base = {
-      version: '0.9.3',
-      risk: 'breaking' as const,
-      notes: 'x',
-      upgradesFrom: ' 0.9.1 , 0.9.2 ,',
-      minOperator: '',
-    }
-    expect(toPublishRequest(base)).toEqual({
-      version: '0.9.3',
-      risk: 'breaking',
-      notes: 'x',
-      steps_through: ['0.9.1', '0.9.2'],
-      minimum_operator_version: null,
-    })
-    expect(toPublishRequest({ ...base, minOperator: ' 1.4.0 ' }).minimum_operator_version).toBe(
-      '1.4.0'
-    )
   })
 })
 

@@ -1,3 +1,4 @@
+import type { Schemas } from '@/api/api.client'
 import {
   cachedFlags,
   cachedPlane,
@@ -18,18 +19,19 @@ import {
   type ConfirmOptions,
 } from '@/components/mockup/layer'
 import { Input } from '@/components/ui/input'
-import type { Release } from '@/domain/shared/types'
 import { go, orgPath, platformPath } from '@/lib/nav'
 import { DeleteSurveyDialog } from './pages/feature/delete-survey-dialog'
 import { RegisterSheet } from './pages/feature/register-sheet'
 import { PublishReleaseSheet, ReleaseDetailSheet } from './pages/feature/release-sheets'
 import { UptimeSheet } from './pages/feature/uptime-sheet'
 import { attempt } from './notify'
+import { KIND_LABELS, STATUS_LABELS, toKind, toStatus } from './releases/status'
+import type { Release } from './types'
 
 const tenantOf = cachedTenant
 const planeOf = cachedPlane
-const releaseOf = (version: string) =>
-  readCached<Release[]>(platformKeys.releases)?.find((r) => r.version === version)
+const releaseOf = (kind: Schemas.DeploymentKind, version: string) =>
+  readCached<Release[]>(platformKeys.releases(kind))?.find((r) => r.version === version)
 const flagOf = (key: string) => cachedFlags().find((f) => f.key === key)
 
 const suspendConfirm = (id: string): ConfirmOptions | null => {
@@ -142,20 +144,50 @@ const startUpgradeConfirm = (arg: string): ConfirmOptions => {
   }
 }
 
-const withdrawConfirm = (version: string): ConfirmOptions | null => {
-  const release = releaseOf(version)
+const moveConfirm = (arg: string): ConfirmOptions | null => {
+  const [rawKind, version = '', rawStatus] = arg.split(':')
+  const kind = toKind(rawKind)
+  const status = toStatus(rawStatus)
+  if (!kind || !status) return null
+  const release = releaseOf(kind, version)
   if (!release) return null
+  const label = STATUS_LABELS[status]
+  const body =
+    status === 'withdrawn'
+      ? release.deployments > 0
+        ? `No new deployment can use it and no upgrade goes to it. ${release.deployments} deployment${release.deployments === 1 ? ' is' : 's are'} still on it and keep running.`
+        : 'No new deployment can use it and no upgrade goes to it. Nothing runs it.'
+      : `${KIND_LABELS[kind]} ${release.version} moves to ${label.toLowerCase()}. It cannot move back.`
   return {
-    title: `Withdraw ${release.version}?`,
-    body: `No new deployment can use it and no upgrade goes to it. The ${release.deployments} deployments already on it keep running.`,
-    typeToConfirm: release.version,
-    confirmLabel: 'Withdraw release',
-    danger: true,
+    title: `Move ${release.version} to ${label.toLowerCase()}?`,
+    body,
+    typeToConfirm: status === 'withdrawn' ? release.version : undefined,
+    confirmLabel: `Move to ${label.toLowerCase()}`,
+    danger: status === 'withdrawn',
     onConfirm: () =>
       attempt(async () => {
-        await platformActions.withdrawRelease(release.version)
+        await platformActions.moveRelease(kind, release.version, status)
         closeLayer()
-        toast(`${release.version} withdrawn`)
+        toast(`${release.version} is now ${label.toLowerCase()}`)
+      }),
+  }
+}
+
+const offerConfirm = (arg: string): ConfirmOptions | null => {
+  const [rawKind, version = ''] = arg.split(':')
+  const kind = toKind(rawKind)
+  if (!kind) return null
+  const release = releaseOf(kind, version)
+  if (!release) return null
+  return {
+    title: `Offer ${release.version} to everyone?`,
+    body: 'Every organisation on every plan is offered this version. It cannot be narrowed again.',
+    confirmLabel: 'Offer to everyone',
+    onConfirm: () =>
+      attempt(async () => {
+        await platformActions.offerReleaseToEveryone(kind, release.version)
+        closeLayer()
+        toast(`${release.version} offered to everyone`)
       }),
   }
 }
@@ -180,9 +212,12 @@ const deleteFlagConfirm = (key: string): ConfirmOptions | null => {
 }
 
 registerSheet('register', () => <RegisterSheet />)
-registerSheet('release', () => <PublishReleaseSheet />)
+registerSheet('release', (kind) => <PublishReleaseSheet kind={toKind(kind) ?? 'ferriskey'} />)
 registerSheet('uptime', (id) => <UptimeSheet deploymentId={id} />)
-registerSheet('rel', (version) => <ReleaseDetailSheet version={version} />)
+registerSheet('rel', (arg) => {
+  const [rawKind, version = ''] = arg.split(':')
+  return <ReleaseDetailSheet kind={toKind(rawKind) ?? 'ferriskey'} version={version} />
+})
 
 registerConfirm('suspend', suspendConfirm)
 registerConfirm('behalf', behalfConfirm)
@@ -190,7 +225,8 @@ registerConfirm('reissue', reissueConfirm)
 registerConfirm('drain', drainConfirm)
 registerConfirm('rmplane', removePlaneConfirm)
 registerConfirm('startup', startUpgradeConfirm)
-registerConfirm('withdraw', withdrawConfirm)
+registerConfirm('move', moveConfirm)
+registerConfirm('offer', offerConfirm)
 registerConfirm('delflag', deleteFlagConfirm)
 
 registerAction('unsuspend', async (id) => {
