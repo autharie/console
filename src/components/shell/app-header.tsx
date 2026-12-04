@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useDeployments, useOrganisations, useRealms } from '@/api/shared.api'
 import {
   deploymentPath,
+  go,
   orgPath,
   platformPath,
   realmPath,
@@ -105,6 +106,7 @@ export function AppHeader({ route }: { route: SpaceRoute }) {
   const orgId = org?.id ?? route.orgId
   const homeTarget: Target =
     route.lv === 'p' ? platformPath('overview') : orgId ? orgPath(orgId) : { to: '/', params: {} }
+  const consoleTarget: Target = orgId ? orgPath(orgId) : { to: '/', params: {} }
   const supportTarget = withSearch(
     orgPath(orgId, 'support/new'),
     route.lv === 'd' || route.lv === 'i' ? { type: 'deployment', dep: dep?.id ?? '' } : {}
@@ -244,6 +246,7 @@ export function AppHeader({ route }: { route: SpaceRoute }) {
             },
             null,
             { label: 'Platform (staff)', pick: 'go:p/overview' },
+            ...(route.lv === 'p' ? [{ label: 'Console', onSelect: () => go(consoleTarget) }] : []),
             null,
             'Theme',
             { label: <>Light{check('light')}</>, pick: 'act:theme:light' },
