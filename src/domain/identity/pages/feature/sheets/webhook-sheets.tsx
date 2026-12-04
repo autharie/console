@@ -3,7 +3,10 @@ import {
   useDeliveries,
   useEndpoints,
   useIdentityUsers,
+  useRealmName,
   useSaveEndpoint,
+  useWebhookEvents,
+  useWebhookRealms,
 } from '@/api/identity.api'
 import {
   Box,
@@ -21,6 +24,7 @@ import { closeLayer, openSheetByKey, runPick, toast } from '@/components/mockup/
 import { Button } from '@/components/ui/button'
 import { fmt } from '@/lib/seeded'
 
+import { isRealmAllowed } from '../../../adapters/webhook-catalog'
 import { messageOf } from '../../../lib/errors'
 import { hostOf } from '../../../lib/text'
 import {
@@ -46,6 +50,7 @@ import { REDO_PATH } from '../../ui/paths'
 import { DeliveryStatusDot } from '../../ui/webhooks-head'
 import { useEndpointActions, useReplayActions } from '../confirms'
 import { reportErrors } from '../form-state'
+import { ErrorNotice, SkeletonRows } from '../query-state'
 import { SheetShell, SubmitFooter } from '../sheet-kit'
 import type { ApiEndpoint } from '../../../types'
 import { useEndpointForm, validateEndpoint } from './endpoint-draft'
@@ -55,6 +60,13 @@ export function NewEndpointSheet() {
   const endpoints = useEndpoints().data ?? []
   const form = useEndpointForm(null)
   const create = useCreateEndpoint()
+  const events = useWebhookEvents()
+  const realms = useWebhookRealms()
+  const realm = useRealmName()
+  const loading = events.isLoading || realms.isLoading || realm.isLoading
+  const failure = events.error ?? realms.error
+  const notAllowed = Boolean(realms.data) && !isRealmAllowed(realms.data ?? [], realm.name)
+  const ready = !loading && !failure && Boolean(events.data) && !notAllowed
 
   const submit = async () => {
     const result = validateEndpoint(form.values, null, endpoints)
@@ -76,9 +88,37 @@ export function NewEndpointSheet() {
     <SheetShell
       sheetKey='newhook'
       title='Add endpoint'
-      footer={<SubmitFooter label='Add endpoint' onSubmit={submit} disabled={create.isPending} />}
+      footer={
+        <SubmitFooter
+          label='Add endpoint'
+          onSubmit={submit}
+          disabled={create.isPending || !ready}
+        />
+      }
     >
-      <EndpointFields form={form} />
+      {notAllowed ? (
+        <Callout tone='er' icon='alert' className='mb-4'>
+          Webhooks cannot be created in this realm
+          {realm.name ? (
+            <>
+              {' '}
+              (<Mono>{realm.name}</Mono>)
+            </>
+          ) : null}
+          . Switch to a realm that supports them.
+        </Callout>
+      ) : null}
+      {loading ? <SkeletonRows rows={4} /> : null}
+      {failure ? (
+        <ErrorNotice
+          error={failure}
+          retry={() => {
+            void events.refetch()
+            void realms.refetch()
+          }}
+        />
+      ) : null}
+      {events.data ? <EndpointFields form={form} events={events.data} /> : null}
       <div className='mt-6' />
       <Callout tone='neutral' icon='info'>
         A signing secret is created with the endpoint. Reveal it from the endpoint once it is ready,
@@ -99,6 +139,7 @@ function EndpointEditor({ endpoint }: { endpoint: ApiEndpoint }) {
   const deliveries = useDeliveries().data ?? []
   const form = useEndpointForm(endpoint)
   const save = useSaveEndpoint()
+  const events = useWebhookEvents()
   const actions = useEndpointActions()
   const replays = useReplayActions()
   const mine = deliveries.filter((d) => d.endpointId === endpoint.id)
@@ -135,7 +176,7 @@ function EndpointEditor({ endpoint }: { endpoint: ApiEndpoint }) {
         <SubmitFooter
           label='Save'
           onSubmit={submit}
-          disabled={save.isPending}
+          disabled={save.isPending || !events.data}
           left={
             <>
               <Button variant='outlineDanger' onClick={() => actions.confirmDelete(endpoint)}>
@@ -149,7 +190,11 @@ function EndpointEditor({ endpoint }: { endpoint: ApiEndpoint }) {
         />
       }
     >
-      <EndpointFields form={form} />
+      {events.isLoading ? <SkeletonRows rows={4} /> : null}
+      {events.error ? (
+        <ErrorNotice error={events.error} retry={() => void events.refetch()} />
+      ) : null}
+      {events.data ? <EndpointFields form={form} events={events.data} /> : null}
       <Field label='Signing secret' hint='Rotating replaces the secret: the old one stops working.'>
         <div className='flex flex-wrap items-center gap-3'>
           <Mono>whsec_••••••••</Mono>

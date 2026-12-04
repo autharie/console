@@ -24,15 +24,6 @@ export const APPLICATION_KIND_OPTIONS: ReadonlyArray<{
   { value: 'mcp', label: 'MCP agent', hint: 'An AI agent calling tools' },
 ]
 
-export const WEBHOOK_EVENTS = [
-  'user.created',
-  'user.updated',
-  'user.deleted',
-  'login.succeeded',
-  'login.failed',
-  'password.reset',
-]
-
 export const AGENT_TOOLS = [
   'users.read',
   'users.update',
