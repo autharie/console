@@ -1,15 +1,19 @@
 import {
   useAgentClients,
+  useAgentSettings,
+  useDeploymentRealmNames,
+  useRealmName,
   useAgentDecisions,
   useAgentServers,
   useIdentityPolicies,
 } from '@/api/identity.api'
 import { EmptyState } from '@/components/mockup'
 
+import { accessStatusLines, realmOptions } from '../../adapters/agent-access'
 import { evaluateCall } from '../../lib/policy'
 import type { SimInput } from '../../types'
 import { AgentsPage } from '../ui/agents-page'
-import { useAgentClientActions, useAgentServerActions } from './confirms'
+import { useAgentAccessActions, useAgentClientActions, useAgentServerActions } from './confirms'
 import { paging, useToastOnError } from './hooks'
 import { ErrorNotice, SkeletonRows } from './query-state'
 import { parseAgents } from './search'
@@ -21,11 +25,17 @@ export function AgentsFeature() {
   const policyQuery = useIdentityPolicies()
   const policies = policyQuery.data ?? []
   const decisionQuery = useAgentDecisions(policies)
+  const settingsQuery = useAgentSettings()
+  const settings = settingsQuery.data
+  const pageRealm = useRealmName().name
+  const deploymentRealms = useDeploymentRealmNames()
+  const accessActions = useAgentAccessActions(pageRealm)
   const clientQuery = useAgentClients()
   const clientActions = useAgentClientActions()
   const serverQuery = useAgentServers()
   const serverActions = useAgentServerActions()
   useToastOnError(policyQuery.error)
+  useToastOnError(settingsQuery.error)
   useToastOnError(clientQuery.error)
   useToastOnError(serverQuery.error)
   useToastOnError(decisionQuery.error)
@@ -51,6 +61,20 @@ export function AgentsFeature() {
           <EmptyState>No policy yet. Every call is denied until a policy permits it.</EmptyState>
         ) : undefined
       }
+      access={{
+        ready: settings !== undefined && !deploymentRealms.isLoading,
+        enabled: settings?.enabled ?? false,
+        realm: settings?.realm ?? '',
+        realms: realmOptions(deploymentRealms.names, settings?.realm ?? ''),
+        lines: settings ? accessStatusLines(settings) : [],
+        saving: accessActions.saving,
+        onEnabled: (value) => {
+          if (!settings) return
+          if (value) void accessActions.enable(settings)
+          else accessActions.confirmDisable(settings)
+        },
+        onRealm: (realm) => void accessActions.changeRealm(realm),
+      }}
       clients={{
         rows: clientQuery.data?.rows ?? [],
         approvalRequired: clientQuery.data?.approvalRequired ?? false,

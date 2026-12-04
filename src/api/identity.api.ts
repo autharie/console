@@ -510,6 +510,30 @@ export function useAgentSettings() {
   })
 }
 
+export function useDeploymentRealmNames() {
+  const { deploymentId } = useScope()
+  const realms = useRealms()
+  return {
+    names: (realms.data ?? []).filter((r) => r.deploymentId === deploymentId).map((r) => r.name),
+    isLoading: realms.isLoading,
+  }
+}
+
+export function usePutAgents() {
+  const client = useQueryClient()
+  const { orgId, deploymentId } = useScope()
+  return useMutation({
+    mutationFn: async (body: Schemas.PutAgentsRequest) =>
+      (
+        await createApi().put(
+          '/organisations/{organisation_id}/deployments/{deployment_id}/agents',
+          { path: deploymentPath({ orgId, deploymentId }), body }
+        )
+      ).data,
+    onSettled: () => client.invalidateQueries({ queryKey: identityKeys.agents(deploymentId) }),
+  })
+}
+
 export function useAgentClients() {
   const { orgId, deploymentId } = useScope()
   return useQuery({
