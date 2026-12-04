@@ -3,6 +3,10 @@ import { isApiError } from '@/api/api-error'
 import { generateSealingKeyPair, type SealingJwk } from './sealing'
 
 export const POLL_INTERVAL_MS = 2000
+const FIRST_POLL_MS = 250
+
+export const pollDelay = (attempt: number) =>
+  Math.min(POLL_INTERVAL_MS, FIRST_POLL_MS * (attempt + 1))
 export const IAM_TIMEOUT_MS = 90_000
 export const CREDENTIAL_TIMEOUT_MS = 15 * 60_000
 
@@ -58,8 +62,8 @@ export async function runSealedFlow<T, R = SealedAnswer<T>>(
   deps.signal?.throwIfAborted()
   const requestId = await deps.request(keys.publicJwk)
   const deadline = deps.now() + deps.timeoutMs
-  while (deps.now() < deadline) {
-    await deps.sleep(POLL_INTERVAL_MS, deps.signal)
+  for (let attempt = 0; deps.now() < deadline; attempt += 1) {
+    await deps.sleep(pollDelay(attempt), deps.signal)
     deps.signal?.throwIfAborted()
     const answer = await pollOnce(deps, requestId)
     deps.signal?.throwIfAborted()
