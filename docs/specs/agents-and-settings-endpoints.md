@@ -59,4 +59,4 @@ Risks / open questions
 
 Verify (exit, per PR)
   export PATH=/opt/homebrew/bin:$PATH
-  pnpm tsc --noEmit -p tsconfig.app.json && pnpm vitest run && pnpm oxlint src && pnpm prettier --check src docs
+  pnpm tsc -b && pnpm test && pnpm lint && pnpm format:check
