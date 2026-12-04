@@ -90,3 +90,16 @@ Acceptance
 - G.2 Toggling calls `PATCH /organisations/{id}` with `{mcp_enabled}` and refetches the organisation; a refusal shows the API message and the switch returns to the server value.
 - G.3 Turning it off confirms first (agents on every deployment of the organisation stop).
 - G.4 In the Agent access box, when `organisation_mcp_enabled` is false, a notice says agents do not run until MCP is enabled for the organisation, with a link to Settings > General.
+
+## H. Edit an agent policy
+
+Goal: call `PUT .../agents/policies/{policy_id}`, so a policy can be changed instead of deleted and recreated.
+
+Invariants: the policy keeps its name and its enabled flag on edit. [test] A policy the builder cannot represent (no stored `rule`) is never rewritten from the form. [test]
+
+Acceptance
+
+- H.1 The policy sheet (View Cedar) offers "Edit policy" for policies the builder can represent; it opens the policy form prefilled with the effect, agent, tools and time window.
+- H.2 Saving calls `PUT` with the same name, the same enabled flag, the regenerated Cedar and rule, then refetches the policies and closes the sheet with a toast.
+- H.3 A 422 (Cedar does not parse) or any refusal shows the API message and keeps the form open.
+- H.4 For a policy without a builder `rule`, Edit is not offered and the sheet explains the policy was written outside the builder.
