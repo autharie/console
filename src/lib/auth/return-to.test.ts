@@ -37,3 +37,12 @@ describe('parseReturnTo', () => {
     expect(parseReturnTo('/signing-keys', ORIGIN)).toBe('/signing-keys')
   })
 })
+
+describe('parseReturnTo invitation fragment', () => {
+  it('keeps the token fragment of the accept link through the redirect round trip', () => {
+    const href = '/invitations/accept#token=a%2Bb'
+    const signin = `/signin?redirect=${encodeURIComponent(href)}`
+    const redirect = new URLSearchParams(signin.split('?')[1]).get('redirect')
+    expect(parseReturnTo(redirect, ORIGIN)).toBe(href)
+  })
+})

@@ -5,6 +5,7 @@ import { toAuditEvents, type AuditNames } from '@/domain/organisation/adapters/a
 import { toBilling, toBillingSummary, toInvoices } from '@/domain/organisation/adapters/billing'
 import { toCredential } from '@/domain/organisation/adapters/credential'
 import { toPendingInvitations } from '@/domain/organisation/adapters/invitation'
+import { invitationLink } from '@/domain/organisation/adapters/invitation-link'
 import { can } from '@/domain/organisation/adapters/permissions'
 import { latestVersion } from '@/domain/organisation/adapters/release'
 import { duplicateName, toCustomRole, type RoleDto } from '@/domain/organisation/adapters/role'
@@ -481,7 +482,11 @@ export function useOrgAvailability(orgId: string, deployments: ReadonlyArray<Dep
 }
 
 type InviteInput = { orgId: string; emails: string[]; roleId?: string }
-export type InviteOutcome = { sent: string[]; failed: Array<{ email: string; message: string }> }
+export type SentInvitation = { email: string; link: string }
+export type InviteOutcome = {
+  sent: SentInvitation[]
+  failed: Array<{ email: string; message: string }>
+}
 
 export const useAddInvitations = () => {
   const client = useQueryClient()
@@ -497,7 +502,11 @@ export const useAddInvitations = () => {
       )
       const outcome: InviteOutcome = { sent: [], failed: [] }
       settled.forEach((result, i) => {
-        if (result.status === 'fulfilled') outcome.sent.push(v.emails[i])
+        if (result.status === 'fulfilled')
+          outcome.sent.push({
+            email: v.emails[i],
+            link: invitationLink(window.location.origin, result.value.token),
+          })
         else
           outcome.failed.push({
             email: v.emails[i],
@@ -506,11 +515,22 @@ export const useAddInvitations = () => {
       })
       return outcome
     },
+    gcTime: 0,
     onSuccess: (_outcome, v) =>
       Promise.all([
         client.invalidateQueries({ queryKey: orgKeys.invitations(v.orgId) }),
         client.invalidateQueries({ queryKey: sharedKeys.orgMembers(v.orgId) }),
       ]),
+  })
+}
+
+export const useAcceptInvitation = () => {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (token: string): Promise<Schemas.Member> =>
+      (await api.post('/invitations/accept', { body: { token } })).data,
+    gcTime: 0,
+    onSuccess: () => client.invalidateQueries({ queryKey: sharedKeys.organisations }),
   })
 }
 

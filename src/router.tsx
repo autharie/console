@@ -1,5 +1,6 @@
 import { createRootRoute, createRoute, createRouter, redirect } from '@tanstack/react-router'
 
+import { AcceptInvitationPage } from '@/domain/invitation/accept-page'
 import { HomePage } from '@/components/shell/home-page'
 import { NotInMockupPage } from '@/components/shell/not-in-mockup-page'
 import { RootLayout } from '@/components/shell/root-layout'
@@ -89,6 +90,12 @@ const signInRoute = createRoute({
   component: SignInPage,
 })
 
+const acceptInvitationRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/invitations/accept',
+  component: AcceptInvitationPage,
+})
+
 const callbackRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/callback',
@@ -109,6 +116,7 @@ const routeTree = rootRoute.addChildren([
   homeRoute,
   signInRoute,
   callbackRoute,
+  acceptInvitationRoute,
   ...orgRoutes,
   ...infraRoutes,
   ...identityRoutes,

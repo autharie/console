@@ -7,7 +7,9 @@ import {
   useOrgMembers,
 } from '@/api/organisation.api'
 import { useOrganisation } from '@/api/shared.api'
+import { Callout, CopyButton, Field } from '@/components/mockup'
 import { SheetFrame, closeLayer, toast } from '@/components/mockup/layer'
+import { Button } from '@/components/ui/button'
 
 import { FormTextarea, OptionCards } from '../../ui/form-parts'
 import { SheetFooter } from '../../ui/sheet-footer'
@@ -54,7 +56,10 @@ export function InviteSheet() {
       { orgId, emails: list, roleId: selected === NO_ROLE ? undefined : selected },
       {
         onSuccess: ({ sent, failed }) => {
-          if (sent.length) toast(`${sent.length} invitation${sent.length > 1 ? 's' : ''} sent`)
+          if (sent.length) {
+            toast(`${sent.length} invitation${sent.length > 1 ? 's' : ''} sent`)
+            return
+          }
           if (!failed.length) {
             closeLayer()
             return
@@ -66,6 +71,39 @@ export function InviteSheet() {
         },
         onError: toastError,
       }
+    )
+  }
+
+  const sent = add.data?.sent ?? []
+  if (sent.length) {
+    const failed = add.data?.failed ?? []
+    return (
+      <SheetFrame
+        title='Invitation links'
+        footer={
+          <>
+            <span className='flex-1' />
+            <Button variant='pri' onClick={closeLayer}>
+              Done
+            </Button>
+          </>
+        }
+      >
+        <Callout tone='wa' icon='alert'>
+          These links are shown once and cannot be retrieved later. Copy them now and send each one
+          to its recipient.
+        </Callout>
+        {sent.map((s) => (
+          <Field key={s.email} label={s.email}>
+            <CopyButton value={s.link} strong onCopied={() => toast('Link copied')} />
+          </Field>
+        ))}
+        {failed.length > 0 && (
+          <p role='alert' className='m-0 text-[13px] text-er'>
+            Not sent: {failed.map((f) => `${f.email} (${f.message})`).join(', ')}
+          </p>
+        )}
+      </SheetFrame>
     )
   }
 
