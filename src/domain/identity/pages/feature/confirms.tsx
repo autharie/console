@@ -1,3 +1,4 @@
+import type { Schemas } from '@/api/api.client'
 import {
   type AgentClientCommand,
   isMockDelivery,
@@ -7,6 +8,7 @@ import {
   useDeletePolicy,
   useDeleteEndpoint,
   useDiscoverAgentServer,
+  usePutAgents,
   useRemoveAgentServer,
   useReplayDeliveries,
   useReplayDelivery,
@@ -20,6 +22,7 @@ import {
 import { Callout } from '@/components/mockup'
 import { closeLayer, confirmDialog, openSheetByKey, toast } from '@/components/mockup/layer'
 
+import { accessChange } from '../../adapters/agent-access'
 import type { ClientRow } from '../../adapters/agent-client'
 import type { ServerRow } from '../../adapters/agent-server'
 import { messageOf } from '../../lib/errors'
@@ -110,6 +113,39 @@ export function useAgentClientActions() {
       } catch (error) {
         toast(messageOf(error))
       }
+    },
+  }
+}
+
+export function useAgentAccessActions(pageRealm: string | undefined) {
+  const put = usePutAgents()
+
+  async function send(request: Schemas.PutAgentsRequest, done: string) {
+    try {
+      await put.mutateAsync(request)
+      toast(done)
+    } catch (error) {
+      toast(messageOf(error))
+    }
+  }
+
+  return {
+    saving: put.isPending,
+    enable: (view: Schemas.AgentsView) =>
+      send(accessChange(view, true, pageRealm), 'Agent access enabled'),
+    changeRealm: (realm: string) =>
+      send(accessChange({ realm }, true, pageRealm), `Agents now use the ${realm} realm`),
+    confirmDisable(view: Schemas.AgentsView) {
+      confirmDialog({
+        title: 'Turn off agent access?',
+        body: 'Existing agents stop working. Nothing is deleted; turn access back on to restore them.',
+        confirmLabel: 'Turn off',
+        danger: true,
+        onConfirm: async () => {
+          await send(accessChange(view, false, pageRealm), 'Agent access turned off')
+          closeLayer()
+        },
+      })
     },
   }
 }

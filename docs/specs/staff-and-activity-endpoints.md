@@ -60,3 +60,20 @@ export PATH=/opt/homebrew/bin:$PATH
 pnpm tsc -b && pnpm test && pnpm lint
 
 (`pnpm format:check` fails on docs/ files that predate this work.)
+
+## F. Enable agents (added after the audit)
+
+Goal: call `PUT .../deployments/{id}/agents` ({enabled, realm?}), which the console never did; without it no agent can be created (409 "agents are not enabled on this deployment").
+
+Invariants: the realm sent is one of the deployment's realms. [test] Turning agents off asks for confirmation. [test]
+
+Acceptance
+
+- F.1 The Agents page shows an "Agent access" box: enabled switch, realm select, and the status from `GET .../agents` (`status.phase`, `gateway_client_ready`, `message`).
+- F.2 Switching on calls `PUT .../agents` with `{enabled: true, realm}`; the realm defaults to the one already set, else `master`.
+- F.3 Switching off confirms, then calls `PUT` with `{enabled: false, realm}`.
+- F.4 Changing the realm while on calls `PUT` and refetches.
+- F.5 While the gateway client is not ready, the box says so and the Connect agent button stays usable (the API decides).
+- F.6 A refusal (403 feature off, 409 not a FerrisKey deployment) shows the API message.
+
+Out of scope: policy edit (`PUT .../agents/policies/{id}`).
