@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 
 import {
+  useActions,
   useActiveUsers,
   useActivity,
   useAvailability,
@@ -10,12 +11,13 @@ import {
   useTrafficMetrics,
 } from '@/api/deployment.api'
 import { useIssuer, useMembers } from '@/api/shared.api'
-import { Box } from '@/components/mockup'
+import { Box, EmptyState } from '@/components/mockup'
 import { toast } from '@/components/mockup/layer'
 import { NavLink } from '@/components/shell/nav-link'
 import { orgPath } from '@/lib/nav'
 import { RANGE } from '@/lib/seeded'
 
+import { actionRowOf } from '../../adapters/action'
 import { offerLabel, offerSpec } from '../../adapters/offer'
 import { quotaItems } from '../../adapters/quotas'
 import { summaryOf, toUptimeDays } from '../../adapters/availability'
@@ -31,6 +33,7 @@ import {
 import { METRICS } from '../../data/metrics'
 import { omitDefault, type OverviewSearch } from '../../search'
 import type { Metric } from '../../types'
+import { ActionsBox } from '../ui/actions-box'
 import { AvailabilityPanel } from '../ui/availability-panel'
 import { ActivityBox, InstanceBox, QuotasBox } from '../ui/overview-side'
 import { OverviewView } from '../ui/overview-view'
@@ -68,6 +71,7 @@ export function OverviewFeature({ orgId, deploymentId, search, onSearch }: Props
     deploymentId,
     (userId) => members?.find((m) => m.userId === userId)?.name
   )
+  const actions = useActions(deploymentId)
   const issuer = useIssuer().data ?? ''
   useSheetFromUrl(search.sheet)
 
@@ -106,6 +110,10 @@ export function OverviewFeature({ orgId, deploymentId, search, onSearch }: Props
     () => (availability.data ? toUptimeDays(availability.data, Date.now()) : []),
     [availability.data]
   )
+  const actionRows = useMemo(() => {
+    const now = Date.now()
+    return actions.data?.pages.flatMap((page) => page.data.map((a) => actionRowOf(a, now))) ?? []
+  }, [actions.data])
   const header = (
     <DeploymentHeaderFeature
       orgId={orgId}
@@ -203,6 +211,17 @@ export function OverviewFeature({ orgId, deploymentId, search, onSearch }: Props
           ) : (
             <Pending title='Activity' query={activity} />
           )}
+          <ActionsBox
+            rows={actionRows}
+            hasMore={actions.hasNextPage}
+            loadingMore={actions.isFetchingNextPage}
+            status={
+              firstProblem(actions) ??
+              (actionRows.length === 0 ? <EmptyState>No actions yet</EmptyState> : undefined)
+            }
+            onOpen={(row) => onSearch({ sheet: `action:${row.id}` })}
+            onLoadMore={() => void actions.fetchNextPage()}
+          />
         </>
       }
     />

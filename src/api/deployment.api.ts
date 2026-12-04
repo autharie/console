@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   keepPreviousData,
+  useInfiniteQuery,
   useMutation,
   useQueries,
   useQuery,
@@ -96,6 +97,9 @@ export const deploymentKeys = {
   activeUsers: (id: string, minutes: number) =>
     ['deployment', 'active-users', id, minutes] as const,
   audit: (orgId: string, id: string) => ['deployment', 'audit', orgId, id] as const,
+  actions: (orgId: string, id: string) => ['deployment', 'actions', orgId, id] as const,
+  action: (orgId: string, id: string, actionId: string) =>
+    ['deployment', 'actions', orgId, id, actionId] as const,
   logsAll: ['deployment', 'logs'] as const,
   tracesAll: ['deployment', 'traces'] as const,
 }
@@ -442,6 +446,43 @@ export function useAuditEntries(deploymentId: string, wanted: number) {
       return found
     },
     enabled: Boolean(orgId && deploymentId),
+  })
+}
+
+const ACTIONS_PAGE = 10
+
+export function useActions(deploymentId: string) {
+  const orgId = useOrgId()
+  return useInfiniteQuery({
+    queryKey: deploymentKeys.actions(orgId, deploymentId),
+    queryFn: ({ signal, pageParam }) =>
+      createApi(signal).get(
+        '/organisations/{organisation_id}/deployments/{deployment_id}/actions',
+        {
+          path: { organisation_id: orgId, deployment_id: deploymentId },
+          query: { limit: ACTIONS_PAGE, cursor: pageParam },
+        }
+      ),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.next_cursor ?? undefined,
+    enabled: Boolean(orgId && deploymentId),
+  })
+}
+
+export function useAction(deploymentId: string, actionId: string) {
+  const orgId = useOrgId()
+  return useQuery({
+    queryKey: deploymentKeys.action(orgId, deploymentId, actionId),
+    queryFn: async ({ signal }) =>
+      (
+        await createApi(signal).get(
+          '/organisations/{organisation_id}/deployments/{deployment_id}/actions/{action_id}',
+          {
+            path: { organisation_id: orgId, deployment_id: deploymentId, action_id: actionId },
+          }
+        )
+      ).data,
+    enabled: Boolean(orgId && deploymentId && actionId),
   })
 }
 
