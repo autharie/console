@@ -27,7 +27,7 @@ import { changedLimits, parseLimit, toLimitRows } from '@/domain/platform/adapte
 import type { PlanValue } from '@/domain/platform/adapters/plan'
 import { toQuotaRows } from '@/domain/platform/adapters/quota'
 import { offerWrites, toOfferSwitches } from '@/domain/platform/adapters/offer'
-import { toPublishRequest, toReleases } from '@/domain/platform/adapters/release'
+import { toReleases } from '@/domain/platform/adapters/release'
 import { toSignal } from '@/domain/platform/adapters/signal'
 import { toStaffAction, toTrailEntry } from '@/domain/platform/adapters/trail'
 import { toTenant, toTenants } from '@/domain/platform/adapters/tenant'
@@ -38,7 +38,6 @@ import type {
   FlagValue,
   NewDataPlane,
   NewFlag,
-  NewRelease,
   RegisteredCredential,
 } from '@/domain/platform/types'
 import type { DataPlane, Organisation, Tenant } from '@/domain/shared/types'
@@ -61,7 +60,7 @@ export const platformKeys = {
   dataPlaneDetails: ['platform', 'data-plane'] as const,
   dataPlane: (id: string) => ['platform', 'data-plane', id] as const,
   dataPlaneDeployments: (id: string) => ['platform', 'data-plane', id, 'deployments'] as const,
-  releases: ['platform', 'releases'] as const,
+  releases: (kind: Schemas.DeploymentKind) => ['platform', 'releases', kind] as const,
   upgrades: ['platform', 'upgrades'] as const,
   flags: ['platform', 'flags'] as const,
   mockFlags: ['platform', 'mock-flags'] as const,
@@ -348,18 +347,14 @@ export function usePlacedDeployments(dataPlaneId: string) {
   }
 }
 
-export const usePlatformReleases = () =>
+export const usePlatformReleases = (kind: Schemas.DeploymentKind) =>
   useQuery({
-    queryKey: platformKeys.releases,
+    queryKey: platformKeys.releases(kind),
     queryFn: ({ signal }) =>
       orEmpty(
         async () =>
           toReleases(
-            (
-              await createApi(signal).get('/releases/operator/{kind}', {
-                path: { kind: 'ferriskey' },
-              })
-            ).data
+            (await createApi(signal).get('/releases/operator/{kind}', { path: { kind } })).data
           ),
         []
       ),
@@ -771,43 +766,35 @@ export const platformActions = {
     await refresh(platformKeys.upgrades)
     return allAlreadyRequested(response.data)
   },
-  publishRelease: async (input: NewRelease): Promise<{ resumed: boolean }> => {
-    let resumed = false
+  publishRelease: async (kind: Schemas.DeploymentKind, request: Schemas.PublishReleaseRequest) => {
     try {
-      try {
-        await createApi().post('/releases/operator/{kind}', {
-          path: { kind: 'ferriskey' },
-          body: toPublishRequest(input),
-        })
-      } catch (error) {
-        if (!(isApiError(error) && error.status === 409)) throw error
-        resumed = true
-      }
-      try {
-        await createApi().put('/releases/operator/{kind}/{version}/status', {
-          path: { kind: 'ferriskey', version: input.version },
-          body: { status: 'available' },
-        })
-      } catch (error) {
-        const reason = error instanceof Error ? error.message : 'Request failed'
-        throw new Error(
-          `${input.version} was created but is not available yet (${reason}). Publish it again to finish.`,
-          { cause: error }
-        )
-      }
-      return { resumed }
+      await createApi().post('/releases/operator/{kind}', { path: { kind }, body: request })
     } finally {
-      await refresh(platformKeys.releases)
+      await refresh(platformKeys.releases(kind))
     }
   },
-  withdrawRelease: async (version: string) => {
+  moveRelease: async (
+    kind: Schemas.DeploymentKind,
+    version: string,
+    status: Schemas.ReleaseStatus
+  ) => {
     try {
       await createApi().put('/releases/operator/{kind}/{version}/status', {
-        path: { kind: 'ferriskey', version },
-        body: { status: 'withdrawn' },
+        path: { kind, version },
+        body: { status },
       })
     } finally {
-      await refresh(platformKeys.releases)
+      await refresh(platformKeys.releases(kind))
+    }
+  },
+  offerReleaseToEveryone: async (kind: Schemas.DeploymentKind, version: string) => {
+    try {
+      await createApi().put('/releases/operator/{kind}/{version}/rollout', {
+        path: { kind, version },
+        body: { percentage: 100, plans: null, pilot_organisations: [] },
+      })
+    } finally {
+      await refresh(platformKeys.releases(kind))
     }
   },
   setFlagValue: async (key: string, tenantId: string, value: FlagValue) => {

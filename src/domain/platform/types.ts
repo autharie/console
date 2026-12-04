@@ -1,3 +1,4 @@
+import type { Schemas } from '@/api/api.client'
 import type { StatusCode } from '@/domain/shared/types'
 
 export type PlatformDeployment = {
@@ -96,11 +97,16 @@ export type NewDataPlane = {
 
 export type RegisteredCredential = { clientId: string; secret: string }
 
-export type NewRelease = {
+export type Release = {
   version: string
-  risk: 'none' | 'breaking'
+  status: Schemas.ReleaseStatus
+  risk: Schemas.BreakingRisk
+  audience: string
+  global: boolean
   upgradesFrom: string
   minOperator: string
+  published: string
+  deployments: number
   notes: string
 }
 
