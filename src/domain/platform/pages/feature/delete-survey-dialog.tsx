@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { platformActions } from '@/api/platform.api'
+import { peek } from '@/api/mock/shared.db'
 import { Field } from '@/components/mockup'
 import { DialogFrame, DialogText, closeDialog, runPick } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
@@ -24,7 +25,8 @@ const SCORES = [
   { value: '5', label: 'Definitely' },
 ]
 
-export function DeleteSurveyDialog({ deployment }: { deployment: string }) {
+export function DeleteSurveyDialog({ deployment: deploymentId }: { deployment: string }) {
+  const deployment = peek.deployment(deploymentId)?.name ?? deploymentId
   const [reason, setReason] = useState('')
   const [better, setBetter] = useState('')
   const [score, setScore] = useState('')
@@ -42,7 +44,7 @@ export function DeleteSurveyDialog({ deployment }: { deployment: string }) {
       score: Number(score),
     })
     closeDialog()
-    runPick(`act:deldep:${deployment}`)
+    runPick(`act:deldep:${deploymentId}`)
   }
 
   return (

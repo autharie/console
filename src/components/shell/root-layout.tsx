@@ -9,6 +9,7 @@ import { useSession } from '@/store/session'
 
 import { AppHeader } from './app-header'
 import { BehalfBar } from './behalf-bar'
+import { HomePage } from './home-page'
 import { SignInPage } from './sign-in-page'
 import { SpaceTabs } from './space-tabs'
 import { SubNavLayout } from './sub-nav'
@@ -62,9 +63,11 @@ export function RootLayout() {
   }, [pathname])
 
   let content: ReactNode
-  if (!signedIn || !isSpaceRoute(route)) {
+  if (signedIn && pathname === '/') {
+    content = <HomePage />
+  } else if (!signedIn || !isSpaceRoute(route)) {
     content = <SignInPage />
-  } else if (route.screen === 'funnel' || route.screen === 'builder') {
+  } else if (route.screen === 'builder') {
     content = <Outlet />
   } else {
     const narrow =

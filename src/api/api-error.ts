@@ -1,0 +1,37 @@
+export class ApiError extends Error {
+  readonly status: number
+  readonly code: string
+
+  constructor(status: number, code: string, message: string) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.code = code
+  }
+}
+
+type ErrorBody = { code?: unknown; message?: unknown }
+
+const MAX_MESSAGE = 300
+
+function parseBody(text: string): ErrorBody {
+  try {
+    const value: unknown = JSON.parse(text)
+    return typeof value === 'object' && value !== null ? (value as ErrorBody) : {}
+  } catch {
+    return {}
+  }
+}
+
+export async function parseApiError(response: Response): Promise<ApiError> {
+  const text = await response.text().catch(() => '')
+  const body = parseBody(text)
+  const code = typeof body.code === 'string' ? body.code.slice(0, 100) : `E_HTTP_${response.status}`
+  const message =
+    typeof body.message === 'string' && body.message
+      ? body.message.slice(0, MAX_MESSAGE)
+      : `Request failed (${response.status})`
+  return new ApiError(response.status, code, message)
+}
+
+export const isApiError = (error: unknown): error is ApiError => error instanceof ApiError

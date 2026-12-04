@@ -1,8 +1,11 @@
+import type { ReactNode } from 'react'
+
 import { Box, DataTable, Icon, PageHeader, Pagination, StatusDot } from '@/components/mockup'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 import { SIM_AGENTS, SIM_TOOLS } from '../../data/constants'
+import type { DecisionRow } from '../../adapters/decision'
 import { DECISIONS } from '../../lib/policy'
 import type { PolicyEntry, SimInput, SimResult, SimWhen } from '../../types'
 import { Mono, SelectField, Sub, Subtle } from './form'
@@ -22,6 +25,9 @@ type AgentsPageProps = {
   onCedar: (policy: PolicyEntry) => void
   onConnect: () => void
   onNewPolicy: () => void
+  policiesStatus?: ReactNode
+  decisions?: ReadonlyArray<DecisionRow>
+  decisionsStatus?: ReactNode
 }
 
 const WHEN_OPTIONS: ReadonlyArray<readonly [SimWhen, string]> = [
@@ -54,27 +60,31 @@ export function AgentsPage(props: AgentsPageProps) {
               <span className='text-[13px] text-muted-foreground'>Evaluated top to bottom</span>
             }
           >
-            {policies.map((p, i) => (
-              <div
-                key={p.id}
-                className='grid grid-cols-[64px_minmax(0,1fr)_auto] items-baseline gap-3 border-b border-border px-4 py-3.5 last:border-b-0'
-              >
-                <span
-                  className={cn('font-mono text-xs', p.effect === 'permit' ? 'text-ok' : 'text-er')}
+            {props.policiesStatus ??
+              policies.map((p, i) => (
+                <div
+                  key={p.id}
+                  className='grid grid-cols-[64px_minmax(0,1fr)_auto] items-baseline gap-3 border-b border-border px-4 py-3.5 last:border-b-0'
                 >
-                  {p.effect}
-                </span>
-                <div>
-                  <PolicySentence segments={p.segments} />
-                  <Sub>
-                    #{offset + i + 1} · {p.note}
-                  </Sub>
+                  <span
+                    className={cn(
+                      'font-mono text-xs',
+                      p.effect === 'permit' ? 'text-ok' : 'text-er'
+                    )}
+                  >
+                    {p.effect}
+                  </span>
+                  <div>
+                    <PolicySentence segments={p.segments} />
+                    <Sub>
+                      #{offset + i + 1} · {p.note}
+                    </Sub>
+                  </div>
+                  <Button size='sm' variant='ghost' onClick={() => props.onCedar(p)}>
+                    View Cedar
+                  </Button>
                 </div>
-                <Button size='sm' variant='ghost' onClick={() => props.onCedar(p)}>
-                  View Cedar
-                </Button>
-              </div>
-            ))}
+              ))}
             <Pagination
               page={props.page}
               pageSize={props.pageSize}
@@ -84,26 +94,28 @@ export function AgentsPage(props: AgentsPageProps) {
             />
           </Box>
           <Box title='Decisions'>
-            <DataTable
-              rows={[...DECISIONS]}
-              rowKey={(d) => `${d.agent}${d.tool}${d.time}`}
-              columns={[
-                { key: 'agent', header: 'Agent', cell: (d) => d.agent },
-                { key: 'tool', header: 'Tool', cell: (d) => <Mono>{d.tool}</Mono> },
-                {
-                  key: 'decision',
-                  header: 'Decision',
-                  cell: (d) => <StatusDot tone={d.tone}>{d.label}</StatusDot>,
-                },
-                {
-                  key: 'time',
-                  header: 'Time',
-                  align: 'right',
-                  hideOnMobile: true,
-                  cell: (d) => <Subtle>{d.time}</Subtle>,
-                },
-              ]}
-            />
+            {props.decisionsStatus ?? (
+              <DataTable
+                rows={[...(props.decisions ?? DECISIONS)]}
+                rowKey={(d) => ('key' in d ? d.key : `${d.agent}${d.tool}${d.time}`)}
+                columns={[
+                  { key: 'agent', header: 'Agent', cell: (d) => d.agent },
+                  { key: 'tool', header: 'Tool', cell: (d) => <Mono>{d.tool}</Mono> },
+                  {
+                    key: 'decision',
+                    header: 'Decision',
+                    cell: (d) => <StatusDot tone={d.tone}>{d.label}</StatusDot>,
+                  },
+                  {
+                    key: 'time',
+                    header: 'Time',
+                    align: 'right',
+                    hideOnMobile: true,
+                    cell: (d) => <Subtle>{d.time}</Subtle>,
+                  },
+                ]}
+              />
+            )}
           </Box>
         </div>
         <Box title='Test a call'>

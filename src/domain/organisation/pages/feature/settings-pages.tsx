@@ -1,43 +1,138 @@
 import { useState } from 'react'
 
 import {
+  orgActions,
   useBilling,
+  useCan,
   useCredentials,
   useCustomRoles,
   useInvitations,
   useOrgDeployments,
   useOrgMembers,
+  useOrgUsageSeries,
+  usePutBillingAccount,
+  useStatements,
   useTokens,
   useTransfer,
-  orgActions,
 } from '@/api/organisation.api'
-import { useSetMemberRole } from '@/api/shared.api'
+import { useCloudProviders, useOrganisation, useSetMemberRole } from '@/api/shared.api'
 import { paginate } from '@/components/mockup'
 import { confirmByKey, toast, type MenuEntry } from '@/components/mockup/layer'
 import { go, orgPath } from '@/lib/nav'
+import { safeExternalUrl } from '@/lib/safe-url'
 
-import { INVOICES } from '../../data/org-fixtures'
+import { connectableProviders } from '../../adapters/credential'
+import { PERM, missingPermissionMessage } from '../../adapters/permissions'
+import { NO_ROLE } from '../../adapters/invitation'
+import { roleChoices } from '../../adapters/role'
 import { PROVIDERS } from '../../data/providers'
 import { BillingView } from '../ui/billing-view'
 import { CloudView } from '../ui/cloud-view'
 import { DangerView } from '../ui/danger-view'
-import { GeneralView } from '../ui/general-view'
+import { GeneralView, type GeneralForm } from '../ui/general-view'
 import { MembersView } from '../ui/members-view'
+import { QueryGate } from '../ui/query-state'
 import { RolesView } from '../ui/roles-view'
 import { TokensView } from '../ui/tokens-view'
 import { UsageView } from '../ui/usage-view'
+import { toastError } from './toast-error'
 import { pageNumber, pageSizeOf, useOrgPage } from './use-org-page'
 import { useOpenSheet, useSheetFromUrl } from '@/lib/sheet-param'
 
-export function GeneralPage() {
-  const { orgRef, orgName } = useOrgPage('settings/general')
+const guarded = (allowed: boolean, action: string, run: () => void) => () =>
+  allowed ? run() : toast(missingPermissionMessage(action))
+
+const EMPTY_FORM: GeneralForm = {
+  name: '',
+  email: '',
+  vat: '',
+  line1: '',
+  line2: '',
+  postalCode: '',
+  city: '',
+  country: '',
+}
+
+function GeneralForms({
+  orgId,
+  orgRef,
+  orgName,
+}: {
+  orgId: string
+  orgRef: string
+  orgName: string
+}) {
+  const billing = useBilling(orgId)
+  const save = usePutBillingAccount()
+  const canSave = useCan(orgId, PERM.manageBilling)
+  const account = billing.account
+  const [form, setForm] = useState<GeneralForm>(() =>
+    account
+      ? {
+          name: account.name,
+          email: account.email,
+          vat: account.vat_number ?? '',
+          line1: account.address.line1,
+          line2: account.address.line2 ?? '',
+          postalCode: account.address.postal_code,
+          city: account.address.city,
+          country: account.address.country,
+        }
+      : EMPTY_FORM
+  )
+
+  const submit = () => {
+    const required = [form.name, form.email, form.line1, form.postalCode, form.city, form.country]
+    if (required.some((v) => !v.trim())) {
+      toast('Legal entity, email and address are required')
+      return
+    }
+    save.mutate(
+      {
+        orgId,
+        body: {
+          name: form.name.trim(),
+          email: form.email.trim(),
+          vat_number: form.vat.trim() || null,
+          siren: account?.siren ?? null,
+          address: {
+            line1: form.line1.trim(),
+            line2: form.line2.trim() || null,
+            postal_code: form.postalCode.trim(),
+            city: form.city.trim(),
+            country: form.country.trim().toUpperCase(),
+          },
+        },
+      },
+      { onSuccess: () => toast('Saved'), onError: toastError }
+    )
+  }
+
   return (
     <GeneralView
       orgRef={orgRef}
       orgName={orgName}
-      onSave={() => toast('Saved')}
+      form={form}
+      canSave={canSave}
+      saving={save.isPending}
+      onFormChange={(patch) => setForm((current) => ({ ...current, ...patch }))}
+      onSave={submit}
       onCopied={() => toast('Copied')}
     />
+  )
+}
+
+export function GeneralPage() {
+  const { orgId, orgRef, orgName } = useOrgPage('settings/general')
+  const billing = useBilling(orgId)
+  return (
+    <QueryGate
+      error={billing.error}
+      ready={billing.account !== undefined}
+      onRetry={billing.refetch}
+    >
+      <GeneralForms orgId={orgId} orgRef={orgRef} orgName={orgName} />
+    </QueryGate>
   )
 }
 
@@ -45,168 +140,240 @@ const MEMBER_SHEETS = ['invite']
 
 export function MembersPage() {
   const { orgId, search, update } = useOrgPage('settings/members')
-  const members = useOrgMembers().data
-  const invitations = useInvitations().data
+  const members = useOrgMembers(orgId)
+  const invitations = useInvitations(orgId)
+  const roles = useCustomRoles(orgId)
   const setRole = useSetMemberRole()
+  const canInvite = useCan(orgId, PERM.inviteMembers)
+  const canManage = useCan(orgId, PERM.manageMembers)
+  const canKick = useCan(orgId, PERM.kickMembers)
   const openSheet = useOpenSheet()
   useSheetFromUrl(MEMBER_SHEETS)
 
-  if (!members || !invitations) return null
-  const page = paginate(members, pageNumber(search), pageSizeOf(search))
+  const error = members.error ?? invitations.error
+  const page = paginate(members.data ?? [], pageNumber(search), pageSizeOf(search))
 
   return (
-    <MembersView
-      members={page.rows}
-      total={page.total}
-      page={pageNumber(search)}
-      pageSize={pageSizeOf(search)}
-      invitations={invitations}
-      onInvite={() => openSheet('invite')}
-      onRoleChange={(member, role) =>
-        setRole.mutate(
-          { email: member.email, role },
-          { onSuccess: () => toast(`${member.name} is now ${role}`) }
-        )
-      }
-      menuFor={(member): MenuEntry[] => [
-        { label: 'View activity', onSelect: () => go(orgPath(orgId, 'audit')) },
-        {
-          label: 'Resend welcome email',
-          onSelect: () => toast(`Welcome email sent to ${member.email}`),
-        },
-        null,
-        {
-          label: 'Remove from organisation',
-          danger: true,
-          onSelect: () => confirmByKey(`rmmember:${member.email}`),
-        },
-      ]}
-      onResend={(invitation) => toast(`Invitation resent to ${invitation.email}`)}
-      onRevoke={(invitation) => confirmByKey(`revokeinv:${invitation.id}`)}
-      onPageChange={(next) => update({ page: next })}
-    />
+    <QueryGate
+      error={error}
+      ready={Boolean(members.data && invitations.data)}
+      onRetry={members.refetch}
+    >
+      <MembersView
+        members={page.rows}
+        total={page.total}
+        page={pageNumber(search)}
+        pageSize={pageSizeOf(search)}
+        invitations={invitations.data ?? []}
+        roleChoices={roleChoices(roles.data ?? [], NO_ROLE)}
+        canInvite={canInvite}
+        canManageMembers={canManage}
+        onInvite={() => openSheet('invite')}
+        onRoleChange={(member, role) => {
+          const target = roles.data?.find((r) => r.name === role)
+          setRole.mutate(
+            { orgId, userId: member.userId, roleIds: target ? [target.id] : [] },
+            {
+              onSuccess: () => toast(`${member.name} is now ${role}`),
+              onError: toastError,
+            }
+          )
+        }}
+        menuFor={(member): MenuEntry[] => [
+          { label: 'View activity', onSelect: () => go(orgPath(orgId, 'audit')) },
+          {
+            label: 'Resend welcome email',
+            onSelect: () => toast('Resending the welcome email is not available yet'),
+          },
+          null,
+          {
+            label: 'Remove from organisation',
+            danger: true,
+            disabled: !canKick,
+            onSelect: guarded(canKick, 'remove members', () =>
+              confirmByKey(`rmmember:${member.userId}`)
+            ),
+          },
+        ]}
+        onResend={() => toast('Resending an invitation is not available yet')}
+        onRevoke={(invitation) => confirmByKey(`revokeinv:${invitation.id}`)}
+        onPageChange={(next) => update({ page: next })}
+      />
+    </QueryGate>
   )
 }
 
 const ROLE_SHEETS = ['neworole']
 
 export function RolesPage() {
-  const { search, update } = useOrgPage('settings/roles')
-  const roles = useCustomRoles().data
+  const { orgId, search, update } = useOrgPage('settings/roles')
+  const roles = useCustomRoles(orgId)
+  const canManage = useCan(orgId, PERM.manageRoles)
   const openSheet = useOpenSheet()
   useSheetFromUrl(ROLE_SHEETS)
 
-  if (!roles) return null
-  const page = paginate(roles, pageNumber(search), pageSizeOf(search))
+  const page = paginate(roles.data ?? [], pageNumber(search), pageSizeOf(search))
 
   return (
-    <RolesView
-      roles={page.rows}
-      total={page.total}
-      page={pageNumber(search)}
-      pageSize={pageSizeOf(search)}
-      onNewRole={() => openSheet('neworole')}
-      menuFor={(role): MenuEntry[] => [
-        {
-          label: 'Duplicate',
-          onSelect: () =>
-            void orgActions.duplicateCustomRole(role.id).then(() => toast('Role duplicated')),
-        },
-        null,
-        {
-          label: 'Delete role',
-          danger: true,
-          onSelect: () => confirmByKey(`delorole:${role.id}`),
-        },
-      ]}
-      onPageChange={(next) => update({ page: next })}
-    />
+    <QueryGate error={roles.error} ready={Boolean(roles.data)} onRetry={roles.refetch}>
+      <RolesView
+        roles={page.rows}
+        total={page.total}
+        page={pageNumber(search)}
+        pageSize={pageSizeOf(search)}
+        canManage={canManage}
+        onNewRole={() => openSheet('neworole')}
+        menuFor={(role): MenuEntry[] => [
+          {
+            label: 'Duplicate',
+            disabled: !canManage,
+            onSelect: guarded(
+              canManage,
+              'manage roles',
+              () =>
+                void orgActions
+                  .duplicateCustomRole(orgId, role)
+                  .then(() => toast('Role duplicated'))
+                  .catch(toastError)
+            ),
+          },
+          null,
+          {
+            label: 'Delete role',
+            danger: true,
+            disabled: !canManage,
+            onSelect: guarded(canManage, 'manage roles', () => confirmByKey(`delorole:${role.id}`)),
+          },
+        ]}
+        onPageChange={(next) => update({ page: next })}
+      />
+    </QueryGate>
   )
 }
 
 const BILLING_SHEETS = ['plans', 'card']
 
 export function BillingPage() {
-  const billing = useBilling().data
-  const members = useOrgMembers().data
+  const { orgId } = useOrgPage('settings/billing')
+  const billing = useBilling(orgId)
+  const statements = useStatements(orgId)
+  const members = useOrgMembers(orgId)
+  const organisation = useOrganisation(orgId)
+  const canManage = useCan(orgId, PERM.manageBilling)
   const openSheet = useOpenSheet()
   useSheetFromUrl(BILLING_SHEETS)
 
-  if (!billing || !members) return null
+  const ready = Boolean(billing.data && members.data && statements.data && organisation.data)
+  const error = billing.error ?? statements.error ?? members.error ?? organisation.error
+
   return (
-    <BillingView
-      billing={billing}
-      seatsUsed={members.length}
-      invoices={INVOICES}
-      onChangePlan={() => openSheet('plans')}
-      onUpdateCard={() => openSheet('card')}
-      onDownload={(invoice) => toast(`${invoice.number}.pdf downloaded`)}
-    />
+    <QueryGate error={error} ready={ready} onRetry={billing.refetch}>
+      {billing.data && members.data && statements.data && organisation.data ? (
+        <BillingView
+          billing={billing.data}
+          seatsUsed={members.data.length}
+          seatsMax={organisation.data.maxUsers}
+          summary={statements.data.summary}
+          invoices={statements.data.invoices}
+          canManageBilling={canManage}
+          onChangePlan={() => openSheet('plans')}
+          onUpdateCard={() => openSheet('card')}
+          onDownload={(invoice) => {
+            const url = safeExternalUrl(invoice.url)
+            if (url) window.open(url, '_blank', 'noopener,noreferrer')
+          }}
+        />
+      ) : null}
+    </QueryGate>
   )
 }
 
 export function UsagePage() {
   const { orgId } = useOrgPage('settings/usage')
-  const deployments = useOrgDeployments(orgId).data
-  if (!deployments) return null
-  return <UsageView deployments={deployments} />
+  const deployments = useOrgDeployments(orgId)
+  const series = useOrgUsageSeries(orgId, deployments.data ?? [])
+  return (
+    <QueryGate
+      error={deployments.error}
+      ready={Boolean(deployments.data)}
+      onRetry={deployments.refetch}
+    >
+      {deployments.data ? (
+        <UsageView deployments={deployments.data} points={series.points} totals={series.totals} />
+      ) : null}
+    </QueryGate>
+  )
 }
 
 const CLOUD_SHEETS = ['cloud', 'cred']
 
 export function CloudPage() {
-  const { search, update } = useOrgPage('settings/cloud')
-  const credentials = useCredentials().data
+  const { orgId, search, update } = useOrgPage('settings/cloud')
+  const credentials = useCredentials(orgId)
+  const providers = useCloudProviders()
+  const canManage = useCan(orgId, PERM.manageOrganisation)
   const openSheet = useOpenSheet()
   useSheetFromUrl(CLOUD_SHEETS)
 
-  if (!credentials) return null
-  const page = paginate(credentials, pageNumber(search), pageSizeOf(search))
-  const free = PROVIDERS.filter((p) => !credentials.some((c) => c.provider === p.key))
-  const connectMenu: MenuEntry[] = free.length
-    ? free.map((p) => ({ label: p.name, onSelect: () => openSheet(`cloud:${p.key}`) }))
-    : [
-        {
-          label: 'Every provider is connected',
-          onSelect: () => toast('Manage them from the cards'),
-        },
-      ]
+  const connectable = connectableProviders(providers.data ?? [])
+  const rows = credentials.data ?? []
+  const page = paginate(rows, pageNumber(search), pageSizeOf(search))
+  const connectMenu: MenuEntry[] = PROVIDERS.map((p) => {
+    const available = connectable.includes(p.key)
+    const taken = rows.some((c) => c.provider === p.key)
+    return {
+      label: taken ? `${p.name} (connected)` : available ? p.name : `${p.name} (not available yet)`,
+      disabled: !canManage || !available || taken,
+      onSelect: guarded(canManage, 'manage cloud accounts', () => openSheet(`cloud:${p.key}`)),
+    }
+  })
 
   return (
-    <CloudView
-      credentials={page.rows}
-      total={page.total}
-      page={pageNumber(search)}
-      pageSize={pageSizeOf(search)}
-      connectMenu={connectMenu}
-      credentialMenu={(credential): MenuEntry[] => [
-        { label: 'Details', onSelect: () => openSheet(`cred:${credential.id}`) },
-        {
-          label: 'Rotate keys',
-          onSelect: () =>
-            void orgActions
-              .rotateCredential(credential.id)
-              .then(() => toast('Keys rotated, the old ones are revoked')),
-        },
-        null,
-        {
-          label: 'Remove',
-          danger: true,
-          onSelect: () => confirmByKey(`rmcred:${credential.id}`),
-        },
-      ]}
-      onManage={(credential) => openSheet(`cred:${credential.id}`)}
-      onConnect={(provider) => openSheet(`cloud:${provider}`)}
-      onPageChange={(next) => update({ page: next })}
-    />
+    <QueryGate
+      error={credentials.error}
+      ready={Boolean(credentials.data)}
+      onRetry={credentials.refetch}
+    >
+      <CloudView
+        credentials={page.rows}
+        total={page.total}
+        page={pageNumber(search)}
+        pageSize={pageSizeOf(search)}
+        connectMenu={connectMenu}
+        connectable={connectable}
+        canManage={canManage}
+        credentialMenu={(credential): MenuEntry[] => [
+          { label: 'Details', onSelect: () => openSheet(`cred:${credential.id}`) },
+          {
+            label: 'Rotate keys',
+            disabled: !canManage,
+            onSelect: guarded(canManage, 'manage cloud accounts', () =>
+              toast('Key rotation is not available yet')
+            ),
+          },
+          null,
+          {
+            label: 'Remove',
+            danger: true,
+            disabled: !canManage,
+            onSelect: guarded(canManage, 'manage cloud accounts', () =>
+              confirmByKey(`rmcred:${credential.id}`)
+            ),
+          },
+        ]}
+        onManage={(credential) => openSheet(`cred:${credential.id}`)}
+        onConnect={(provider) => openSheet(`cloud:${provider}`)}
+        onPageChange={(next) => update({ page: next })}
+      />
+    </QueryGate>
   )
 }
 
 const TOKEN_SHEETS = ['newtoken']
 
 export function TokensPage() {
-  const { search, update } = useOrgPage('settings/tokens')
-  const tokens = useTokens().data
+  const { orgId, search, update } = useOrgPage('settings/tokens')
+  const tokens = useTokens(orgId).data
   const openSheet = useOpenSheet()
   useSheetFromUrl(TOKEN_SHEETS)
 
@@ -232,27 +399,31 @@ export function TokensPage() {
 
 export function DangerPage() {
   const { orgId, orgName } = useOrgPage('settings/danger')
-  const members = useOrgMembers().data
-  const deployments = useOrgDeployments(orgId).data
-  const transfer = useTransfer().data
-  const candidates = (members ?? []).filter((m) => m.role !== 'Owner').map((m) => m.name)
+  const members = useOrgMembers(orgId)
+  const deployments = useOrgDeployments(orgId)
+  const transfer = useTransfer(orgId).data
+  const candidates = (members.data ?? []).filter((m) => m.role !== 'Owner').map((m) => m.name)
   const [chosen, setChosen] = useState('')
   const newOwner = candidates.includes(chosen) ? chosen : (candidates[0] ?? '')
 
-  if (!members || !deployments || transfer === undefined) return null
-
   return (
-    <DangerView
-      orgName={orgName}
-      deploymentCount={deployments.length}
-      candidates={candidates}
-      newOwner={newOwner}
-      transfer={transfer}
-      onNewOwnerChange={setChosen}
-      onTransfer={() => newOwner && confirmByKey(`transfer:${newOwner}`)}
-      onCancelTransfer={() =>
-        void orgActions.setTransfer(null).then(() => toast('Transfer cancelled'))
-      }
-    />
+    <QueryGate
+      error={members.error ?? deployments.error}
+      ready={Boolean(members.data && deployments.data && transfer !== undefined)}
+      onRetry={members.refetch}
+    >
+      <DangerView
+        orgName={orgName}
+        deploymentCount={deployments.data?.length ?? 0}
+        candidates={candidates}
+        newOwner={newOwner}
+        transfer={transfer ?? null}
+        onNewOwnerChange={setChosen}
+        onTransfer={() => newOwner && confirmByKey(`transfer:${newOwner}`)}
+        onCancelTransfer={() =>
+          void orgActions.setTransfer(orgId, null).then(() => toast('Transfer cancelled'))
+        }
+      />
+    </QueryGate>
   )
 }

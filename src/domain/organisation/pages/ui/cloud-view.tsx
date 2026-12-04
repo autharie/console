@@ -20,6 +20,8 @@ type CloudViewProps = {
   page: number
   pageSize: number
   connectMenu: ReadonlyArray<MenuEntry>
+  connectable: ReadonlyArray<ProviderKey>
+  canManage?: boolean
   credentialMenu: (credential: Credential) => ReadonlyArray<MenuEntry>
   onManage: (credential: Credential) => void
   onConnect: (provider: ProviderKey) => void
@@ -36,7 +38,7 @@ export function CloudView(props: CloudViewProps) {
           <Menu
             items={props.connectMenu}
             anchor={
-              <Button variant='pri' aria-haspopup='menu'>
+              <Button variant='pri' aria-haspopup='menu' disabled={props.canManage === false}>
                 <Icon name='plus' />
                 Connect provider
               </Button>
@@ -62,7 +64,7 @@ export function CloudView(props: CloudViewProps) {
                 <span className='text-[13px] text-subtle'>Not connected</span>
               )}
               <span className='text-[12.5px] text-subtle'>
-                {credential ? p.connectedHint : p.setupHint}
+                {credential ? credential.name : p.setupHint}
               </span>
               <div>
                 {credential ? (
@@ -70,7 +72,11 @@ export function CloudView(props: CloudViewProps) {
                     Manage
                   </Button>
                 ) : (
-                  <Button size='sm' onClick={() => props.onConnect(p.key)}>
+                  <Button
+                    size='sm'
+                    disabled={props.canManage === false || !props.connectable.includes(p.key)}
+                    onClick={() => props.onConnect(p.key)}
+                  >
                     Connect
                   </Button>
                 )}

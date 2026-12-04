@@ -109,7 +109,13 @@ export function FormSelect({ hint, error, ...props }: FormSelectProps) {
   )
 }
 
-export type OptionCard = { value: string; title: string; hint?: ReactNode; mono?: string }
+export type OptionCard = {
+  value: string
+  title: string
+  hint?: ReactNode
+  mono?: string
+  disabled?: boolean
+}
 
 type OptionCardsProps = {
   label?: string
@@ -135,9 +141,10 @@ export function OptionCards({
           key={o.value}
           type='button'
           aria-pressed={o.value === value}
+          disabled={o.disabled}
           onClick={() => onValueChange(o.value)}
           className={cn(
-            'grid cursor-pointer gap-0.5 rounded-md border border-border bg-background p-3 text-left hover:border-border-strong',
+            'grid cursor-pointer gap-0.5 rounded-md border border-border bg-background p-3 text-left hover:border-border-strong disabled:cursor-not-allowed disabled:bg-surface disabled:text-subtle disabled:hover:border-border',
             o.value === value && 'border-brand bg-brand-soft shadow-[0_0_0_1px_var(--brand)]'
           )}
         >

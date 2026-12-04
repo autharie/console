@@ -3,11 +3,13 @@ import { paginate } from '@/components/mockup'
 import { go, platformPath } from '@/lib/nav'
 import { parseOrganisationsSearch } from '../../search'
 import { OrganisationsPage, type OrganisationFilter } from '../ui/organisations-page'
+import { gate } from './gate'
 import { useSearchState } from './use-search-state'
 
 export function OrganisationsContainer() {
   const { search, update } = useSearchState(parseOrganisationsSearch)
-  const tenants = usePlatformTenants().data ?? []
+  const query = usePlatformTenants()
+  const tenants = query.data ?? []
   const filter: OrganisationFilter = search.filter ?? 'all'
   const q = (search.q ?? '').toLowerCase()
   const isPilot = (statusLabel: string) => statusLabel === 'Pilot'
@@ -20,6 +22,9 @@ export function OrganisationsContainer() {
   )
   const pageSize = search.pageSize ?? 10
   const page = paginate(matches, search.page ?? 1, pageSize)
+
+  const state = gate(query)
+  if (state) return state
 
   return (
     <OrganisationsPage

@@ -17,9 +17,9 @@ const RANGES: Array<{ value: LogRange; label: string }> = [
   { value: '24h', label: '24 h' },
 ]
 
-const SOURCE_OPTIONS = [
+const sourceOptions = (sources: string[]) => [
   { value: 'all', label: 'All sources' },
-  ...['gateway', 'ferriskey-api', 'mailer', 'mcp', 'operator'].map((s) => ({ value: s, label: s })),
+  ...sources.map((s) => ({ value: s, label: s })),
 ]
 
 const EXAMPLES = ['level=error', 'realm=staff', '"login failed"', 'client=practitioner-mobile']
@@ -28,6 +28,7 @@ type LogsFiltersProps = {
   query: string
   level: LogLevelFilter
   source: string
+  sources: string[]
   range: LogRange
   onQuery: (value: string) => void
   onLevel: (value: LogLevelFilter) => void
@@ -49,7 +50,7 @@ export function LogsFilters(p: LogsFiltersProps) {
           label='Source'
           value={p.source}
           onChange={p.onSource}
-          options={SOURCE_OPTIONS}
+          options={sourceOptions(p.sources)}
           className='w-[170px]'
         />
         <Segmented value={p.level} onValueChange={p.onLevel} options={LEVELS} />

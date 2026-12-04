@@ -1,8 +1,8 @@
-import { fD, fmt, NOW } from '@/lib/seeded'
+import { fD, fmt } from '@/lib/seeded'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
-const sameDay = (t: number) => new Date(t).toDateString() === NOW.toDateString()
+const sameDay = (t: number) => new Date(t).toDateString() === new Date().toDateString()
 
 export function formatLineTime(t: number): string {
   const d = new Date(t)

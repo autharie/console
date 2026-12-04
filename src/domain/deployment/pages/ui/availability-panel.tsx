@@ -9,26 +9,29 @@ const BAR: Record<UptimeDay['status'], string> = {
   ok: 'bg-ok',
   wa: 'bg-wa',
   er: 'bg-er',
+  na: 'bg-track',
 }
 
-const SUMMARY = [
-  { label: 'Uptime, 90 days', value: '99.98%' },
-  { label: 'Days with incidents', value: '2' },
-  { label: 'Total downtime', value: '14 min' },
-]
+export type AvailabilitySummary = Array<{ label: string; value: string }>
 
-export function AvailabilityPanel({ days }: { days: UptimeDay[] }) {
+export function AvailabilityPanel({
+  days,
+  summary,
+}: {
+  days: UptimeDay[]
+  summary: AvailabilitySummary
+}) {
   return (
     <Box
       title='Availability'
       actions={
         <span className='text-[12.5px] text-subtle max-sm:hidden'>
-          Checked every minute from the control plane
+          Checked from the control plane
         </span>
       }
     >
       <div className='grid grid-cols-3 gap-4 px-4 pt-4'>
-        {SUMMARY.map((s) => (
+        {summary.map((s) => (
           <div key={s.label}>
             <small className='text-[13px] text-muted-foreground'>{s.label}</small>
             <b className='block text-[22px]/[30px] font-medium tabular-nums max-sm:text-lg'>

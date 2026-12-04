@@ -1,24 +1,14 @@
-import { StrictMode } from 'react'
-import ReactDOM from 'react-dom/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { RouterProvider } from '@tanstack/react-router'
-import { router } from './router'
 import './index.css'
-import { ThemeProvider } from './components/theme-provider'
-import { THEME_STORAGE_KEY } from './store/session'
+import { loadAppConfig } from './lib/config'
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: { retry: false, staleTime: Infinity, refetchOnWindowFocus: false },
-  },
-})
+// The configuration comes from /config.json, written when the container
+// starts. Every module that reads it (the API client, the OIDC user manager)
+// is imported only once it has loaded.
+const root = document.getElementById('root')!
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <ThemeProvider defaultTheme='system' storageKey={THEME_STORAGE_KEY}>
-        <RouterProvider router={router} />
-      </ThemeProvider>
-    </QueryClientProvider>
-  </StrictMode>
-)
+loadAppConfig()
+  .then(() => import('./app'))
+  .then(({ renderApp }) => renderApp(root))
+  .catch((error: unknown) => {
+    root.textContent = `The console could not start: ${error instanceof Error ? error.message : String(error)}`
+  })

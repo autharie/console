@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { Box, DataTable, Tag, type Column } from '@/components/mockup'
 import { Button } from '@/components/ui/button'
@@ -7,7 +7,17 @@ import { Segmented } from '@/components/ui/segmented'
 import { Switch } from '@/components/ui/switch'
 import type { Tenant } from '@/domain/shared/types'
 import type { TenantTab } from '../../search'
-import { BackLink, DetailHeader, DetailTitle, Mono, NameCell, Status, Subtle } from './cells'
+import type { LimitRow } from '../../adapters/limits'
+import {
+  BackLink,
+  DetailHeader,
+  DetailTitle,
+  EmptyRow,
+  Mono,
+  NameCell,
+  Status,
+  Subtle,
+} from './cells'
 
 export type TenantDeploymentRow = {
   id: string
@@ -32,7 +42,8 @@ type Props = {
   deployments: TenantDeploymentRow[]
   offers: TenantOfferRow[]
   onOffer: (index: number, on: boolean) => void
-  onSaveLimits: () => void
+  limits: LimitRow[]
+  onSaveLimits: (values: Record<string, string>) => void
   features: ReactNode
 }
 
@@ -55,32 +66,38 @@ const deploymentColumns: Column<TenantDeploymentRow>[] = [
   },
 ]
 
-const LIMITS = [
-  { label: 'Deployments', value: '6', sub: 'Plan default 4 · in use 4' },
-  { label: 'Members', value: '10', sub: 'Plan default 5 · in use 3' },
-  { label: 'Agents per deployment', value: '', sub: 'Plan default 3' },
-]
-
-function Quotas({ onSave }: { onSave: () => void }) {
+function Quotas({
+  limits,
+  onSave,
+}: {
+  limits: LimitRow[]
+  onSave: (values: Record<string, string>) => void
+}) {
+  const [values, setValues] = useState<Record<string, string>>({})
   return (
     <Box title='Limits for this organisation'>
       <div className='p-4'>
         <p className='m-0 mb-4 text-[13px] text-muted-foreground'>
           Overrides the plan defaults. Leave a field empty to use the default.
         </p>
-        {LIMITS.map((q) => (
+        {limits.map((q) => (
           <div
-            key={q.label}
+            key={q.key}
             className='mb-3 grid grid-cols-2 items-center gap-x-4 max-sm:grid-cols-1'
           >
             <span>
               {q.label}
               <span className='block text-[12.5px]/[18px] text-subtle'>{q.sub}</span>
             </span>
-            <Input defaultValue={q.value} placeholder='Default' aria-label={q.label} />
+            <Input
+              value={values[q.key] ?? q.value}
+              onChange={(e) => setValues((cur) => ({ ...cur, [q.key]: e.target.value }))}
+              placeholder='Default'
+              aria-label={q.label}
+            />
           </div>
         ))}
-        <Button variant='pri' onClick={onSave}>
+        <Button variant='pri' onClick={() => onSave(values)}>
           Save limits
         </Button>
       </div>
@@ -155,10 +172,14 @@ export function TenantPage(p: Props) {
       />
       {p.tab === 'deployments' ? (
         <Box>
-          <DataTable columns={deploymentColumns} rows={p.deployments} rowKey={(d) => d.id} />
+          {p.deployments.length ? (
+            <DataTable columns={deploymentColumns} rows={p.deployments} rowKey={(d) => d.id} />
+          ) : (
+            <EmptyRow>This organisation has no deployment.</EmptyRow>
+          )}
         </Box>
       ) : null}
-      {p.tab === 'quotas' ? <Quotas onSave={p.onSaveLimits} /> : null}
+      {p.tab === 'quotas' ? <Quotas limits={p.limits} onSave={p.onSaveLimits} /> : null}
       {p.tab === 'offers' ? (
         <Box title='Offers this organisation can choose'>
           <DataTable

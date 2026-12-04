@@ -1,15 +1,17 @@
 import { useMemo } from 'react'
 
-import { useDeployment } from '@/api/deployment.api'
+import { useDeployment, useUsageSeries } from '@/api/deployment.api'
 import { useRealms } from '@/api/shared.api'
 import { Box, PageHeader, SectionTitle } from '@/components/mockup'
 import { toast } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
-import { fD, gen } from '@/lib/seeded'
+import { fD } from '@/lib/seeded'
 
+import { dailySeries, minuteFloor } from '../../adapters/usage'
 import { TOTAL_MAU } from '../../data/usage'
 import { downloadText } from '../../logic/format'
 import { omitDefault, USAGE_RANGES, type UsageSearch } from '../../search'
+import { ErrorState, Loading } from './query-state'
 import { ActiveUsersBox, RealmUsageTable, ResourcesBox } from '../ui/usage-parts'
 
 type Props = {
@@ -32,7 +34,16 @@ export function UsageFeature({ deploymentId, search, onSearch }: Props) {
   const selected = realms.find((r) => r.id === search.realm) ?? null
   const share = selected ? selected.mau / total : 1
 
-  const points = useMemo(() => gen(days, 864e5, days * 3100 * share, 4 + days), [days, share])
+  const until = minuteFloor(Date.now())
+  const series = useUsageSeries(deploymentId, 'active_users', until - days * 864e5, until)
+  const points = useMemo(
+    () =>
+      dailySeries(series.data ?? [], days, until).map((p) => ({
+        ...p,
+        v: Math.round(p.v * share),
+      })),
+    [series.data, days, until, share]
+  )
   const peak = points.reduce((a, p) => (p.v > a.v ? p : a), points[0]!)
   const average = Math.round(points.reduce((a, p) => a + p.v, 0) / points.length)
   const name = deployment?.name ?? ''
@@ -55,16 +66,22 @@ export function UsageFeature({ deploymentId, search, onSearch }: Props) {
         actions={<Button onClick={exportCsv}>Export CSV</Button>}
       />
       <div className='grid grid-cols-[minmax(0,1fr)_360px] gap-6 max-[1100px]:grid-cols-1'>
-        <ActiveUsersBox
-          points={points}
-          average={average}
-          peakLabel={fD(peak.t)}
-          peakValue={peak.v}
-          range={range}
-          realm={selected?.name ?? null}
-          onRange={(r) => onSearch({ range: omitDefault(r, '30d') })}
-          onClearRealm={() => onSearch({ realm: undefined })}
-        />
+        {series.error ? (
+          <ErrorState error={series.error} onRetry={() => void series.refetch()} />
+        ) : series.isLoading ? (
+          <Loading />
+        ) : (
+          <ActiveUsersBox
+            points={points}
+            average={average}
+            peakLabel={fD(peak.t)}
+            peakValue={peak.v}
+            range={range}
+            realm={selected?.name ?? null}
+            onRange={(r) => onSearch({ range: omitDefault(r, '30d') })}
+            onClearRealm={() => onSearch({ realm: undefined })}
+          />
+        )}
         <ResourcesBox range={resRange} onRange={(r) => onSearch({ res: omitDefault(r, '1h') })} />
       </div>
       <SectionTitle

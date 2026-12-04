@@ -1,22 +1,27 @@
 import { useParams } from '@tanstack/react-router'
 
 import { platformActions, usePlacedDeployments, usePlatformDataPlanes } from '@/api/platform.api'
-import { paginate } from '@/components/mockup'
+import { EmptyState, paginate } from '@/components/mockup'
 import { confirmByKey, toast } from '@/components/mockup/layer'
 import { go, platformPath } from '@/lib/nav'
 import { parsePagedSearch } from '../../search'
 import { DataPlanePage } from '../ui/dataplane-page'
 import { DataPlanesPage } from '../ui/dataplanes-page'
+import { attempt } from '../../notify'
+import { gate } from './gate'
 import { useOpenSheet, useUrlSheet } from './use-url-sheet'
 import { useSearchState } from './use-search-state'
 
 export function DataPlanesContainer() {
   const { search, update } = useSearchState(parsePagedSearch)
-  const planes = usePlatformDataPlanes().data ?? []
+  const query = usePlatformDataPlanes()
+  const planes = query.data ?? []
   useUrlSheet(search.sheet)
   const openSheet = useOpenSheet()
   const pageSize = search.pageSize ?? 10
   const page = paginate(planes, search.page ?? 1, pageSize)
+  const state = gate(query)
+  if (state) return state
   return (
     <DataPlanesPage
       rows={page.rows}
@@ -32,10 +37,13 @@ export function DataPlanesContainer() {
 
 export function DataPlaneContainer() {
   const { dataplaneId } = useParams({ strict: false }) as { dataplaneId?: string }
-  const planes = usePlatformDataPlanes().data
-  const plane = planes?.find((d) => d.id === dataplaneId)
-  const placed = usePlacedDeployments(dataplaneId ?? '').data ?? []
-  if (!plane) return null
+  const query = usePlatformDataPlanes()
+  const plane = query.data?.find((d) => d.id === dataplaneId)
+  const placedQuery = usePlacedDeployments(dataplaneId ?? '')
+  const placed = placedQuery.data ?? []
+  const state = gate(query, placedQuery)
+  if (state) return state
+  if (!plane) return <EmptyState>Data plane not found.</EmptyState>
   return (
     <DataPlanePage
       plane={plane}
@@ -43,10 +51,12 @@ export function DataPlaneContainer() {
       onBack={() => go(platformPath('dataplanes'))}
       onReissue={() => confirmByKey(`reissue:${plane.id}`)}
       onDrain={() => confirmByKey(`drain:${plane.id}`)}
-      onUndrain={async () => {
-        await platformActions.undrain(plane.id)
-        toast(`${plane.name} accepts deployments again`)
-      }}
+      onUndrain={() =>
+        void attempt(async () => {
+          await platformActions.undrain(plane.id)
+          toast(`${plane.name} accepts deployments again`)
+        })
+      }
       onMapStandard={async () => {
         await platformActions.mapStandardStorage()
         toast('Retrying with storage class "standard"')

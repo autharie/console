@@ -4,39 +4,41 @@ import {
   platformActions,
   useFlags,
   usePlatformDeployments,
-  usePlatformTenants,
+  useTenant,
+  useTenantLimits,
   useTenantOffers,
 } from '@/api/platform.api'
+import { EmptyState, paginate } from '@/components/mockup'
 import { confirmByKey, toast } from '@/components/mockup/layer'
-import { paginate } from '@/components/mockup'
 import { go, platformPath } from '@/lib/nav'
+import { OFFER_ROWS } from '../../adapters/offer'
 import { FLAGS_PER_PAGE, effectiveValue, matchesText, valueFor } from '../../flags'
+import { attempt } from '../../notify'
 import { parseTenantSearch, type FlagFilter, type TenantTab } from '../../search'
 import type { FlagValue } from '../../types'
 import { TenantFlags } from '../ui/features-page'
 import { TenantPage, type TenantDeploymentRow } from '../ui/tenant-page'
+import { gate } from './gate'
 import { useSearchState } from './use-search-state'
-
-const OFFER_ROWS = [
-  { name: 'Sandbox', price: '€0' },
-  { name: 'Starter', price: '€49' },
-  { name: 'Business', price: '€390' },
-  { name: 'Enterprise', price: 'Custom' },
-]
 
 const FILTERS: ReadonlyArray<string> = ['all', 'ov', 'on', 'off']
 
 export function TenantContainer() {
   const { organisationId } = useParams({ strict: false }) as { organisationId?: string }
   const { search, update } = useSearchState(parseTenantSearch)
-  const tenants = usePlatformTenants()
-  const tenant = tenants.data?.find((t) => t.id === organisationId)
-  const platformDeployments = usePlatformDeployments().data ?? []
-  const flags = useFlags().data ?? []
+  const tenantQuery = useTenant(organisationId ?? '')
+  const tenant = tenantQuery.data
+  const deploymentsQuery = usePlatformDeployments()
+  const flagsQuery = useFlags()
+  const platformDeployments = deploymentsQuery.data ?? []
+  const flags = flagsQuery.data ?? []
   const offers = useTenantOffers(organisationId ?? '').data
+  const limits = useTenantLimits(organisationId ?? '').data ?? []
   const tab: TenantTab = search.tab ?? 'deployments'
 
-  if (!tenant) return null
+  const state = gate(tenantQuery, deploymentsQuery)
+  if (state) return state
+  if (!tenant) return <EmptyState>Organisation not found.</EmptyState>
 
   const deployments: TenantDeploymentRow[] = platformDeployments
     .filter((d) => d.organisationId === tenant.id)
@@ -63,8 +65,10 @@ export function TenantContainer() {
   const page = paginate(matches, search.page ?? 1, FLAGS_PER_PAGE)
 
   const setValue = async (key: string, value: FlagValue) => {
-    await platformActions.setFlagValue(key, tenant.id, value)
-    toast(`${key}: ${tenant.name} ${value === 'def' ? 'follows the default' : `set ${value}`}`)
+    await attempt(async () => {
+      await platformActions.setFlagValue(key, tenant.id, value)
+      toast(`${key}: ${tenant.name} ${value === 'def' ? 'follows the default' : `set ${value}`}`)
+    })
   }
 
   return (
@@ -82,37 +86,56 @@ export function TenantContainer() {
       onBack={() => go(platformPath('organisations'))}
       onBehalf={() => confirmByKey(`behalf:${tenant.id}`)}
       onSuspend={() => confirmByKey(`suspend:${tenant.id}`)}
-      onReactivate={async () => {
-        await platformActions.reactivateTenant(tenant.id)
-        toast(`${tenant.name} reactivated`)
-      }}
+      onReactivate={() => toast(`${tenant.name} reactivated`)}
       deployments={deployments}
-      offers={OFFER_ROWS.map((o, i) => ({ ...o, available: (offers ?? [])[i] ?? false }))}
-      onOffer={(index, on) => void platformActions.setOffer(tenant.id, index, on)}
-      onSaveLimits={() => toast('Limits saved, logged in Trail')}
-      features={
-        <TenantFlags
-          rows={page.rows.map((f) => ({
-            flag: f,
-            effective: effectiveValue(f, tenant.id),
-            overridden: Boolean(f.overrides[tenant.id]),
-            value: valueFor(f, tenant.id),
-          }))}
-          overrides={flags.filter((f) => f.overrides[tenant.id]).length}
-          flagCount={flags.length}
-          tenantName={tenant.name}
-          q={search.q ?? ''}
-          onQ={(value) => update({ q: value || undefined }, { replace: true, resetPage: true })}
-          filter={filter}
-          onFilter={(value) =>
-            update({ f: value === 'all' ? undefined : (value as FlagFilter) }, { resetPage: true })
+      offers={OFFER_ROWS.map((o, i) => ({
+        name: o.name,
+        price: o.price,
+        available: (offers ?? [])[i] ?? false,
+      }))}
+      onOffer={(index, on) => void attempt(() => platformActions.setOffer(tenant.id, index, on))}
+      limits={limits}
+      onSaveLimits={(values) =>
+        void attempt(async () => {
+          const { saved, failed } = await platformActions.saveLimits(tenant.id, values)
+          if (!failed.length) {
+            toast('Limits saved, logged in Trail')
+            return
           }
-          onSet={(key, value) => void setValue(key, value)}
-          page={search.page ?? 1}
-          pageSize={FLAGS_PER_PAGE}
-          total={page.total}
-          onPage={(next) => update({ page: next === 1 ? undefined : next })}
-        />
+          const keys = failed.map((f) => f.key).join(', ')
+          toast(
+            `${saved.length ? `Saved ${saved.join(', ')}. ` : ''}Not saved: ${keys} (${failed[0].message})`
+          )
+        })
+      }
+      features={
+        gate(flagsQuery) ?? (
+          <TenantFlags
+            rows={page.rows.map((f) => ({
+              flag: f,
+              effective: effectiveValue(f, tenant.id),
+              overridden: Boolean(f.overrides[tenant.id]),
+              value: valueFor(f, tenant.id),
+            }))}
+            overrides={flags.filter((f) => f.overrides[tenant.id]).length}
+            flagCount={flags.length}
+            tenantName={tenant.name}
+            q={search.q ?? ''}
+            onQ={(value) => update({ q: value || undefined }, { replace: true, resetPage: true })}
+            filter={filter}
+            onFilter={(value) =>
+              update(
+                { f: value === 'all' ? undefined : (value as FlagFilter) },
+                { resetPage: true }
+              )
+            }
+            onSet={(key, value) => void setValue(key, value)}
+            page={search.page ?? 1}
+            pageSize={FLAGS_PER_PAGE}
+            total={page.total}
+            onPage={(next) => update({ page: next === 1 ? undefined : next })}
+          />
+        )
       }
     />
   )

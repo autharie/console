@@ -1,19 +1,18 @@
 import { useState } from 'react'
 
-import { useAddOrganisation, useOrganisations } from '@/api/shared.api'
 import { useAddProfile } from '@/api/organisation.api'
 import { Box, Callout, Field } from '@/components/mockup'
 import { DialogFrame, SheetFrame, closeDialog, closeLayer, toast } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { go, orgPath } from '@/lib/nav'
 
 import { ORG_QUESTIONS } from '../../../data/org-fixtures'
-import { initialsOf, slug } from '../../../lib/org-math'
+import { slug } from '../../../lib/org-math'
 import { toChoices } from '../../../lib/choices'
 import { FormInput, OptionCards, SelectInput } from '../../ui/form-parts'
 import { SheetFooter } from '../../ui/sheet-footer'
 import { sheetKey, useClearSheetOnClose } from '@/lib/sheet-param'
+import { useCreateOrganisation } from '../use-create-organisation'
 
 const PLANS = [
   { value: 'Starter', title: 'Starter', hint: '€49 per deployment' },
@@ -27,26 +26,9 @@ const addressHint = (name: string) => (
   </>
 )
 
-function useCreateOrganisation() {
-  const add = useAddOrganisation()
-  return (name: string, plan: string, after: () => void) => {
-    const id = crypto.randomUUID()
-    add.mutate(
-      { id, name, initials: initialsOf(name), plan },
-      {
-        onSuccess: () => {
-          after()
-          go(orgPath(id, 'overview'))
-          toast(`${name} created`)
-        },
-      }
-    )
-  }
-}
-
 export function NewOrganisationSheet() {
   useClearSheetOnClose(sheetKey('neworg'))
-  const create = useCreateOrganisation()
+  const { create, pending } = useCreateOrganisation()
   const [name, setName] = useState('')
   const [plan, setPlan] = useState('Starter')
   const [error, setError] = useState<string>()
@@ -58,13 +40,15 @@ export function NewOrganisationSheet() {
       toast('Check the highlighted fields')
       return
     }
-    create(trimmed, plan, closeLayer)
+    create(trimmed, closeLayer)
   }
 
   return (
     <SheetFrame
       title='Create organisation'
-      footer={<SheetFooter confirmLabel='Create organisation' onConfirm={submit} />}
+      footer={
+        <SheetFooter confirmLabel='Create organisation' pending={pending} onConfirm={submit} />
+      }
     >
       <FormInput
         label='Name'
@@ -87,9 +71,8 @@ export function NewOrganisationSheet() {
 }
 
 export function CreateOrganisationDialog() {
-  const create = useCreateOrganisation()
+  const { create, pending } = useCreateOrganisation()
   const addProfile = useAddProfile()
-  const organisations = useOrganisations().data ?? []
   const [name, setName] = useState('')
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [nameError, setNameError] = useState<string>()
@@ -97,23 +80,22 @@ export function CreateOrganisationDialog() {
   const ready = ORG_QUESTIONS.every((q) => answers[q.key])
 
   const submit = () => {
+    if (pending) return
     const trimmed = name.trim()
     if (!trimmed) return setNameError('Give the organisation a name')
-    if (organisations.some((o) => o.name.toLowerCase() === trimmed.toLowerCase())) {
-      return setNameError('An organisation with this name already exists')
-    }
     const missing = Object.fromEntries(
       ORG_QUESTIONS.filter((q) => !answers[q.key]).map((q) => [q.key, 'Choose an answer'])
     )
     setAnswerErrors(missing)
     if (Object.keys(missing).length) return
-    addProfile.mutate({
-      organisation: trimmed,
-      role: answers.role,
-      industry: answers.industry,
-      why: answers.why,
-    })
-    create(trimmed, '', closeDialog)
+    create(trimmed, closeDialog, () =>
+      addProfile.mutate({
+        organisation: trimmed,
+        role: answers.role,
+        industry: answers.industry,
+        why: answers.why,
+      })
+    )
   }
 
   return (
@@ -124,7 +106,7 @@ export function CreateOrganisationDialog() {
           <Button variant='ghost' onClick={closeDialog}>
             Cancel
           </Button>
-          <Button variant='pri' disabled={!ready} onClick={submit}>
+          <Button variant='pri' disabled={!ready || pending} onClick={submit}>
             Create organisation
           </Button>
         </>

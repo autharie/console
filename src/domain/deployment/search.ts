@@ -71,14 +71,12 @@ export type LogsSearch = {
   open?: number
 }
 
-export const LOG_SOURCES = ['gateway', 'ferriskey-api', 'mailer', 'mcp', 'operator']
-
 export const parseLogsSearch = (raw: Record<string, unknown>): LogsSearch =>
   dropUndefined({
     limit: parseLimit(raw.limit, LOGS_STEP),
     q: asString(raw.q),
     level: asOneOf(raw.level, ['info', 'warn', 'error'] as const),
-    source: asOneOf(raw.source, LOG_SOURCES),
+    source: asString(raw.source),
     range: asOneOf(raw.range, ['15m', '1h', '24h'] as const, '15m'),
     bucket: asInt(raw.bucket, 0),
     open: asInt(raw.open),

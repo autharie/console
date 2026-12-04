@@ -12,7 +12,13 @@ import {
 import { fmt } from '@/lib/seeded'
 
 import type { Delivery, DeliveryRange, DeliveryStatus, Endpoint } from '../../types'
-import { deliveryDate, endpointName, formatDuration, relativeTime } from '../../lib/webhooks'
+import {
+  clockOf,
+  deliveryDate,
+  endpointName,
+  formatDuration,
+  relativeTime,
+} from '../../lib/webhooks'
 import { Mono, Muted, CodeKey, Sub } from './form'
 import { REDO_PATH } from './paths'
 import { RangeSegments } from './range-segments'
@@ -173,7 +179,7 @@ export function DeliveriesPage(props: DeliveriesPageProps) {
                   <>
                     <Mono>{deliveryDate(d.at)}</Mono>
                     <Sub>
-                      {relativeTime(d.at)}
+                      {relativeTime(d.at, clockOf(d))}
                       {d.replays ? ` · replayed ×${d.replays}` : ''}
                     </Sub>
                   </>

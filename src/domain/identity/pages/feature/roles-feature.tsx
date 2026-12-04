@@ -1,4 +1,4 @@
-import { useBindIdentityClient, useDefaultRoles, useIdentityRoles } from '@/api/identity.api'
+import { useDefaultRoles, useIdentityRoles } from '@/api/identity.api'
 import { Icon } from '@/components/mockup'
 import { Menu, runPick } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
@@ -10,7 +10,6 @@ import { parsePage } from './search'
 import { useSearchState, useSheetFromUrl } from './url'
 
 export function RolesFeature() {
-  useBindIdentityClient()
   const [search, update] = useSearchState(parsePage)
   useSheetFromUrl(search.sheet)
   const roles = useIdentityRoles().data ?? []

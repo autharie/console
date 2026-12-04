@@ -1,58 +1,68 @@
 import { useState } from 'react'
 
-import { useBindIdentityClient, useIdentityUsers, useRealm } from '@/api/identity.api'
-import { fmt } from '@/lib/seeded'
+import { useIdentityUsersPage, useRealm, useSlowWait } from '@/api/identity.api'
 
-import { filterUsers, realmUserCount } from '../../lib/users'
+import { pagedTotal } from '../../adapters/application'
 import { UsersPage } from '../ui/users-page'
-import { paging, useRealmIds } from './hooks'
-import { USERS_PAGE_SIZE, parseUsers } from './search'
+import { useRealmIds } from './hooks'
+import { QueryGate } from './query-state'
+import { DEFAULT_PAGE_SIZE, parseUsers } from './search'
 import { useSearchState, useSheetFromUrl } from './url'
 
+const SLOW_AFTER_MS = 20_000
+
 export function UsersFeature() {
-  useBindIdentityClient()
   const { realmId } = useRealmIds()
   const [search, update] = useSearchState(parseUsers)
   useSheetFromUrl(search.sheet)
-  const users = useIdentityUsers().data ?? []
   const realm = useRealm(realmId)
-  const [text, setText] = useState(search.q ?? '')
+  const pageSize = search.pageSize ?? DEFAULT_PAGE_SIZE
+  const page = search.page ?? 1
+  const query = search.q ?? ''
+  const users = useIdentityUsersPage(page, pageSize, query)
+  const slow = useSlowWait(users.isLoading, SLOW_AFTER_MS)
+  const [text, setText] = useState(query)
   const [seenQuery, setSeenQuery] = useState(search.q)
   if (seenQuery !== search.q) {
     setSeenQuery(search.q)
     setText(search.q ?? '')
   }
-
-  const filter = search.filter ?? 'all'
-  const query = search.q ?? ''
-  const matches = filterUsers(users, filter, query)
-  const page = paging(matches, search, update, USERS_PAGE_SIZE)
-  const from = (page.page - 1) * page.pageSize + 1
-  const totalLabel = filter === 'all' && !query ? realmUserCount(users) : matches.length
+  const data = users.data
 
   return (
-    <UsersPage
-      rows={page.rows}
-      title={`${fmt(realmUserCount(users))} users in realm ${realm?.name ?? ''}.`}
-      query={text}
-      filter={filter}
-      page={page.page}
-      from={from}
-      to={from - 1 + page.rows.length}
-      totalLabel={totalLabel}
-      pageCount={page.pageCount}
-      onQuery={(value) => {
-        setText(value)
-        update({ q: value || undefined, page: undefined }, { replace: true })
-      }}
-      onFilter={(next) =>
-        update({ filter: next === 'all' ? undefined : next }, { resetPage: true })
+    <QueryGate
+      title='Users'
+      isLoading={users.isLoading || !data}
+      error={users.error}
+      retry={() => void users.refetch()}
+      hint={
+        slow
+          ? 'The data plane is slow to answer. Still waiting…'
+          : 'Asking the data plane for the users…'
       }
-      onPage={page.onPage}
-      onClear={() => update({ q: undefined, filter: undefined, page: undefined })}
-      onOpen={(u) => update({ sheet: `user:${u.id}` })}
-      onImport={() => update({ sheet: 'importcsv' })}
-      onNew={() => update({ sheet: 'newuser' })}
-    />
+    >
+      {data ? (
+        <UsersPage
+          rows={data.rows}
+          description={`Everyone who can sign in to realm ${realm?.name ?? ''}.`}
+          query={text}
+          total={pagedTotal(page, pageSize, data.rows.length, data.hasMore)}
+          page={page}
+          pageSize={pageSize}
+          onQuery={(value) => {
+            setText(value)
+            update({ q: value || undefined, page: undefined }, { replace: true })
+          }}
+          onPage={(next) => update({ page: next === 1 ? undefined : next })}
+          onPageSize={(size) =>
+            update({ pageSize: size === DEFAULT_PAGE_SIZE ? undefined : size, page: undefined })
+          }
+          onClear={() => update({ q: undefined, page: undefined })}
+          onOpen={(u) => update({ sheet: `user:${u.id}` })}
+          onImport={() => update({ sheet: 'importcsv' })}
+          onNew={() => update({ sheet: 'newuser' })}
+        />
+      ) : null}
+    </QueryGate>
   )
 }

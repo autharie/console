@@ -1,28 +1,104 @@
 import { useEffect } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+  type UseQueryResult,
+} from '@tanstack/react-query'
 
-import type { DataPlane, Deployment, Endpoint, Tenant, User } from '@/domain/shared/types'
+import { toDataPlane } from '@/domain/shared/adapters/dataplane'
+import { toDeployment, toDeployments } from '@/domain/shared/adapters/deployment'
+import { toMember } from '@/domain/shared/adapters/member'
+import { toOrganisation, toOrganisationDetail } from '@/domain/shared/adapters/organisation'
+import { toPermissionMask, type RawMask } from '@/domain/shared/adapters/permissions'
+import { toRealms } from '@/domain/shared/adapters/realm'
+import { toRegions } from '@/domain/shared/adapters/region'
+import type {
+  DataPlane,
+  Deployment,
+  Endpoint,
+  Member,
+  Organisation,
+  OrganisationDetail,
+  Realm,
+  Tenant,
+  User,
+} from '@/domain/shared/types'
+import { useRoute, isSpaceRoute } from '@/lib/nav'
 
+import { createApi, isApiError } from './http'
 import * as db from './mock/shared.db'
+import { queryClient } from './query-client'
+import { sharedKeys } from './shared.keys'
+import { readWithMasks } from './shared.masked'
 
-export const sharedKeys = {
-  all: ['shared'] as const,
-  organisations: ['shared', 'organisations'] as const,
-  deployments: ['shared', 'deployments'] as const,
-  realms: ['shared', 'realms'] as const,
-  issuer: ['shared', 'issuer'] as const,
-  applications: ['shared', 'applications'] as const,
-  users: ['shared', 'users'] as const,
-  members: ['shared', 'members'] as const,
-  policies: ['shared', 'policies'] as const,
-  webhooks: ['shared', 'webhooks'] as const,
-  dataPlanes: ['shared', 'data-planes'] as const,
-  tenants: ['shared', 'tenants'] as const,
-  releases: ['shared', 'releases'] as const,
-  exitSurveys: ['shared', 'exit-surveys'] as const,
-  regions: ['shared', 'regions'] as const,
-  tiers: ['shared', 'tiers'] as const,
-  supportWaiting: (organisation: string) => ['shared', 'support-waiting', organisation] as const,
+export { sharedKeys } from './shared.keys'
+
+type Listed<T> = { data: T[] | undefined; isLoading: boolean; error: Error | null }
+
+const combineLists = <T>(results: UseQueryResult<T[]>[]): Listed<T> => ({
+  data: results.every((r) => r.data) ? results.flatMap((r) => r.data ?? []) : undefined,
+  isLoading: results.some((r) => r.isLoading),
+  error: results.find((r) => r.error)?.error ?? null,
+})
+
+const SETTLING_POLL_MS = 5000
+
+export async function listOrganisations(signal?: AbortSignal): Promise<Organisation[]> {
+  const response = await createApi(signal).get('/users/@me/organisations')
+  return [...response.data.map(toOrganisation), ...db.mockOrganisations()]
+}
+
+export const ensureOrganisations = () =>
+  queryClient.fetchQuery({ queryKey: sharedKeys.organisations, queryFn: () => listOrganisations() })
+
+async function getOrganisation(orgId: string, signal?: AbortSignal): Promise<OrganisationDetail> {
+  const response = await createApi(signal).get('/organisations/{organisation_id}', {
+    path: { organisation_id: orgId },
+  })
+  return toOrganisationDetail(response.data)
+}
+
+export async function listOrgDeployments(
+  orgId: string,
+  signal?: AbortSignal
+): Promise<Deployment[]> {
+  const response = await createApi(signal).get('/organisations/{organisation_id}/deployments', {
+    path: { organisation_id: orgId },
+  })
+  return toDeployments(response.data)
+}
+
+const isDegradable = (error: unknown) =>
+  isApiError(error) && (error.status === 403 || error.status === 409)
+
+async function listDeploymentRealms(
+  orgId: string,
+  deploymentId: string,
+  signal?: AbortSignal
+): Promise<Realm[]> {
+  try {
+    const response = await createApi(signal).get(
+      '/organisations/{organisation_id}/deployments/{deployment_id}/branding/realms',
+      { path: { organisation_id: orgId, deployment_id: deploymentId } }
+    )
+    return toRealms(deploymentId, response.data)
+  } catch (error) {
+    if (isDegradable(error)) return []
+    throw error
+  }
+}
+
+async function listApiDataPlanes(signal?: AbortSignal): Promise<DataPlane[]> {
+  try {
+    const response = await createApi(signal).get('/dataplanes')
+    const now = Date.now()
+    return response.data.map((plane) => toDataPlane(plane, now))
+  } catch (error) {
+    if (isApiError(error) && error.status === 403) return []
+    throw error
+  }
 }
 
 export const useOrganisations = () => {
@@ -35,20 +111,68 @@ export const useOrganisations = () => {
       }),
     [client]
   )
-  return useQuery({ queryKey: sharedKeys.organisations, queryFn: db.listOrganisations })
+  return useQuery({
+    queryKey: sharedKeys.organisations,
+    queryFn: ({ signal }) => listOrganisations(signal),
+  })
 }
 
+export const useOrganisation = (orgId: string) =>
+  useQuery({
+    queryKey: sharedKeys.organisation(orgId),
+    queryFn: ({ signal }) => getOrganisation(orgId, signal),
+    enabled: Boolean(orgId),
+  })
+
+export const useMyPermissions = (orgId: string) =>
+  useQuery({
+    queryKey: sharedKeys.permissions(orgId),
+    queryFn: async ({ signal }) => {
+      const response = await readWithMasks<{ data: { permissions: RawMask } }>({
+        path: '/organisations/{organisation_id}/permissions',
+        params: { organisation_id: orgId },
+        signal,
+      })
+      return toPermissionMask(response.data.permissions)
+    },
+    enabled: Boolean(orgId),
+  })
+
+export const useCloudProviders = () =>
+  useQuery({
+    queryKey: sharedKeys.cloudProviders,
+    queryFn: async ({ signal }) => (await createApi(signal).get('/cloud-providers')).data,
+  })
+
 export const useDeployments = () => {
+  const organisations = useOrganisations()
+  const lists = useQueries({
+    queries: (organisations.data ?? []).map((organisation) => ({
+      queryKey: sharedKeys.orgDeployments(organisation.id),
+      queryFn: ({ signal }: { signal: AbortSignal }) => listOrgDeployments(organisation.id, signal),
+      refetchInterval: (query: { state: { data: Deployment[] | undefined } }) =>
+        query.state.data?.some((d) => d.status === 'in') ? SETTLING_POLL_MS : false,
+    })),
+    combine: combineLists<Deployment>,
+  })
+  return {
+    data: organisations.data ? lists.data : undefined,
+    isLoading: organisations.isLoading || lists.isLoading,
+    error: organisations.error ?? lists.error,
+  }
+}
+
+export const useFleetDeployments = () => {
   const client = useQueryClient()
   useEffect(
     () =>
       db.subscribe((changed) => {
         if (changed === 'deployments')
-          void client.invalidateQueries({ queryKey: sharedKeys.deployments })
+          void client.invalidateQueries({ queryKey: sharedKeys.fleetDeployments })
       }),
     [client]
   )
-  return useQuery({ queryKey: sharedKeys.deployments, queryFn: db.listDeployments })
+  return useQuery({ queryKey: sharedKeys.fleetDeployments, queryFn: db.listFleetDeployments })
 }
 
 export const useRealms = () => {
@@ -56,11 +180,26 @@ export const useRealms = () => {
   useEffect(
     () =>
       db.subscribe((changed) => {
-        if (changed === 'realms') void client.invalidateQueries({ queryKey: sharedKeys.realms })
+        if (changed === 'realms') void client.invalidateQueries({ queryKey: sharedKeys.mockRealms })
       }),
     [client]
   )
-  return useQuery({ queryKey: sharedKeys.realms, queryFn: db.listRealms })
+  const deployments = useDeployments()
+  const running = (deployments.data ?? []).filter((d) => d.status === 'ok')
+  const lists = useQueries({
+    queries: running.map((d) => ({
+      queryKey: sharedKeys.deploymentRealms(d.id),
+      queryFn: ({ signal }: { signal: AbortSignal }) => listDeploymentRealms(d.orgId, d.id, signal),
+    })),
+    combine: combineLists<Realm>,
+  })
+  const created = useQuery({ queryKey: sharedKeys.mockRealms, queryFn: db.listMockRealms })
+  return {
+    data:
+      deployments.data && created.data && lists.data ? [...lists.data, ...created.data] : undefined,
+    isLoading: deployments.isLoading || lists.isLoading || created.isLoading,
+    error: deployments.error ?? lists.error ?? created.error,
+  }
 }
 
 export const useApplications = () => {
@@ -88,16 +227,26 @@ export const useUsers = () => {
   return useQuery({ queryKey: sharedKeys.users, queryFn: db.listUsers })
 }
 
-export const useMembers = () => {
+export const useMembers = (orgId?: string) => {
+  const route = useRoute()
+  const id = orgId ?? (isSpaceRoute(route) ? route.orgId : '')
   const client = useQueryClient()
-  useEffect(
-    () =>
-      db.subscribe((changed) => {
-        if (changed === 'members') void client.invalidateQueries({ queryKey: sharedKeys.members })
-      }),
-    [client]
-  )
-  return useQuery({ queryKey: sharedKeys.members, queryFn: db.listMembers })
+  return useQuery({
+    queryKey: sharedKeys.orgMembers(id),
+    queryFn: async ({ signal }): Promise<Member[]> => {
+      const [members, organisation] = await Promise.all([
+        createApi(signal).get('/organisations/{organisation_id}/members', {
+          path: { organisation_id: id },
+        }),
+        client.fetchQuery({
+          queryKey: sharedKeys.organisation(id),
+          queryFn: () => getOrganisation(id, signal),
+        }),
+      ])
+      return members.data.map((member) => toMember(member, organisation.ownerId))
+    },
+    enabled: Boolean(id),
+  })
 }
 
 export const usePolicies = () => {
@@ -134,7 +283,10 @@ export const useDataPlanes = () => {
       }),
     [client]
   )
-  return useQuery({ queryKey: sharedKeys.dataPlanes, queryFn: db.listDataPlanes })
+  return useQuery({
+    queryKey: sharedKeys.dataPlanes,
+    queryFn: async ({ signal }) => [...(await listApiDataPlanes(signal)), ...db.mockDataPlanes()],
+  })
 }
 
 export const useTenants = () => {
@@ -191,13 +343,22 @@ export const useSupportWaiting = (organisation: string) => {
 }
 
 export const useIssuer = () => useQuery({ queryKey: sharedKeys.issuer, queryFn: db.getIssuer })
-export const useRegions = () => useQuery({ queryKey: sharedKeys.regions, queryFn: db.listRegions })
+export const useRegions = () =>
+  useQuery({
+    queryKey: sharedKeys.regions,
+    queryFn: async ({ signal }) => toRegions((await createApi(signal).get('/regions')).data),
+  })
 export const useTiers = () => useQuery({ queryKey: sharedKeys.tiers, queryFn: db.listTiers })
+
+type NewOrganisation = Pick<Organisation, 'name'> & Partial<Organisation>
 
 export const useAddOrganisation = () => {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: db.addOrganisation,
+    mutationFn: async (v: NewOrganisation): Promise<Organisation> => {
+      const response = await createApi().post('/organisations', { body: { name: v.name } })
+      return toOrganisation(response.data)
+    },
     onSuccess: () => client.invalidateQueries({ queryKey: sharedKeys.organisations }),
   })
 }
@@ -210,40 +371,67 @@ export const useRemoveOrganisation = () => {
   })
 }
 
+type NewDeployment = Pick<Deployment, 'orgId' | 'name'> &
+  Partial<Deployment> & { tier?: string; offer?: string; environment?: string }
+
 export const useAddDeployment = () => {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: db.addDeployment,
-    onSuccess: () => client.invalidateQueries({ queryKey: sharedKeys.deployments }),
+    mutationFn: async (v: NewDeployment): Promise<Deployment | null> => {
+      const version = v.version?.trim()
+      if (!version) throw new Error('The latest release is not loaded yet')
+      const response = await createApi().post('/organisations/{organisation_id}/deployments', {
+        path: { organisation_id: v.orgId },
+        body: {
+          name: v.name,
+          kind: 'ferriskey',
+          version,
+          environment: v.environment ?? 'production',
+          offer: v.offer ?? 'free',
+          tier: v.tier ?? null,
+        },
+      })
+      return toDeployment(response.data)
+    },
+    onSuccess: (_created, v) =>
+      client.invalidateQueries({ queryKey: sharedKeys.orgDeployments(v.orgId) }),
   })
 }
 
 export const useUpdateDeployment = () => {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (v: { id: string; patch: Partial<Deployment> }) =>
-      db.updateDeployment(v.id, v.patch),
-    onSuccess: () => client.invalidateQueries({ queryKey: sharedKeys.deployments }),
+    mutationFn: async (v: {
+      orgId: string
+      id: string
+      patch: { name?: string; logShipping?: boolean }
+    }): Promise<Deployment | null> => {
+      const response = await createApi().patch(
+        '/organisations/{organisation_id}/deployments/{deployment_id}',
+        {
+          path: { organisation_id: v.orgId, deployment_id: v.id },
+          body: { name: v.patch.name, log_shipping_enabled: v.patch.logShipping },
+        }
+      )
+      return toDeployment(response.data)
+    },
+    onSuccess: (_updated, v) =>
+      client.invalidateQueries({ queryKey: sharedKeys.orgDeployments(v.orgId) }),
   })
 }
 
 export const useRemoveDeployment = () => {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: db.removeDeployment,
-    onSuccess: () =>
+    mutationFn: (v: { orgId: string; id: string }) =>
+      createApi().delete('/organisations/{organisation_id}/deployments/{deployment_id}', {
+        path: { organisation_id: v.orgId, deployment_id: v.id },
+      }),
+    onSuccess: (_removed, v) =>
       Promise.all([
-        client.invalidateQueries({ queryKey: sharedKeys.deployments }),
+        client.invalidateQueries({ queryKey: sharedKeys.orgDeployments(v.orgId) }),
         client.invalidateQueries({ queryKey: sharedKeys.realms }),
       ]),
-  })
-}
-
-export const useRetryDeployment = () => {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: db.retryDeployment,
-    onSuccess: () => client.invalidateQueries({ queryKey: sharedKeys.deployments }),
   })
 }
 
@@ -254,7 +442,7 @@ export const useMapStandardStorage = () => {
     onSuccess: () =>
       Promise.all([
         client.invalidateQueries({ queryKey: sharedKeys.dataPlanes }),
-        client.invalidateQueries({ queryKey: sharedKeys.deployments }),
+        client.invalidateQueries({ queryKey: sharedKeys.fleetDeployments }),
       ]),
   })
 }
@@ -263,7 +451,7 @@ export const useAddRealm = () => {
   const client = useQueryClient()
   return useMutation({
     mutationFn: db.addRealm,
-    onSuccess: () => client.invalidateQueries({ queryKey: sharedKeys.realms }),
+    onSuccess: () => client.invalidateQueries({ queryKey: sharedKeys.mockRealms }),
   })
 }
 
@@ -398,8 +586,18 @@ export const useRecordExitSurvey = () => {
 export const useSetMemberRole = () => {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (v: { email: string; role: string }) => db.setMemberRole(v.email, v.role),
-    onSuccess: () => client.invalidateQueries({ queryKey: sharedKeys.members }),
+    mutationFn: async (v: { orgId: string; userId: string; roleIds: string[] }) => {
+      const response = await createApi().put(
+        '/organisations/{organisation_id}/members/{user_id}/roles',
+        {
+          path: { organisation_id: v.orgId, user_id: v.userId },
+          body: { roles: v.roleIds },
+        }
+      )
+      return response.data
+    },
+    onSuccess: (_member, v) =>
+      client.invalidateQueries({ queryKey: sharedKeys.orgMembers(v.orgId) }),
   })
 }
 

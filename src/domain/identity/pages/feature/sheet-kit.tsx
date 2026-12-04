@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 
 import { Spacer } from '../ui/form'
-import { useBindIdentityClient } from '@/api/identity.api'
 import { SheetFrame, closeLayer } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
 
@@ -16,7 +15,6 @@ type SheetShellProps = {
 }
 
 export function SheetShell({ sheetKey, syncUrl, title, footer, children }: SheetShellProps) {
-  useBindIdentityClient()
   useSheetScope(sheetKey, syncUrl)
   return (
     <SheetFrame title={title} footer={footer}>

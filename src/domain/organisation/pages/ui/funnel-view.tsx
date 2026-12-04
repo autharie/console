@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { Box, Callout, Field, Icon, Logo, RowList } from '@/components/mockup'
-import { openNotes } from '@/components/mockup/layer'
+import { Box, Callout, Field, Icon, RowList } from '@/components/mockup'
 import { NavLink } from '@/components/shell/nav-link'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -9,8 +8,12 @@ import { orgPath } from '@/lib/nav'
 import { fmt } from '@/lib/seeded'
 import type { Region, Tier } from '@/domain/shared/types'
 
+import { effectiveRegion, estimateCost, isRegionAvailable } from '../../adapters/funnel'
 import type { FunnelDraft } from '../../types'
 import { OptionCards } from './form-parts'
+import { PlanColumns } from './plan-columns'
+import { UserScale } from './user-scale'
+import { StepIndicator } from './step-indicator'
 
 export type FunnelStep = 1 | 2 | 3
 
@@ -20,6 +23,10 @@ type FunnelViewProps = {
   draft: FunnelDraft
   tiers: ReadonlyArray<Tier>
   regions: ReadonlyArray<Region>
+  version: string | null
+  submitting?: boolean
+  canCreate?: boolean
+  blockedReason?: string
   onName: (name: string) => void
   onRegion: (region: string) => void
   onTier: (tier: string) => void
@@ -33,13 +40,14 @@ type StepCopy = { label: string; title: string; description: string }
 const STEPS: Record<FunnelStep, StepCopy> = {
   1: {
     label: 'General',
-    title: 'Name and region',
-    description: "Pick a name and where users' data is stored. Both are fixed after creation.",
+    title: 'Name',
+    description: 'Pick a name for the deployment. It is fixed after creation.',
   },
   2: {
     label: 'Plan',
-    title: 'Plan and volume',
-    description: 'You can change plan at any time. Extra users are billed only if they happen.',
+    title: 'Plan and region',
+    description:
+      "Choose a plan and where users' data is stored. The region is fixed after creation; you can change plan at any time.",
   },
   3: {
     label: 'Summary',
@@ -48,7 +56,9 @@ const STEPS: Record<FunnelStep, StepCopy> = {
   },
 }
 
-function GeneralStep({ draft, regions, onName, onRegion }: FunnelViewProps) {
+const STEP_LIST = [STEPS[1], STEPS[2], STEPS[3]].map((s) => ({ title: s.label }))
+
+function GeneralStep({ draft, onName }: FunnelViewProps) {
   return (
     <>
       <Field
@@ -67,102 +77,105 @@ function GeneralStep({ draft, regions, onName, onRegion }: FunnelViewProps) {
           onChange={(e) => onName(e.target.value)}
         />
       </Field>
-      <Field label='Region'>
-        <OptionCards
-          options={regions.map((r) => ({
-            value: r.key,
-            title: r.city,
-            hint: `Data stored in ${r.country}`,
-            mono: r.dataPlane,
-          }))}
-          value={draft.region}
-          onValueChange={onRegion}
-        />
-      </Field>
     </>
   )
 }
 
-function PlanStep({ draft, tiers, onTier, onMau }: FunnelViewProps) {
+function PlanStep({ draft, tiers, regions, onTier, onMau, onRegion }: FunnelViewProps) {
   const tier = tiers.find((t) => t.name === draft.tier) ?? tiers[0]
-  const over = tier.includedMau ? Math.max(0, draft.mau - tier.includedMau) : 0
-  const total = tier.basePrice + over * tier.overagePerMau
+  const estimate = estimateCost(tier, draft.mau)
+  return (
+    <div className='relative grid gap-6'>
+      <div className='grid gap-9'>
+        <UserScale mau={draft.mau} onChange={onMau} />
+        <PlanColumns tiers={tiers} mau={draft.mau} value={draft.tier} onValueChange={onTier} />
+        <Field label='Region'>
+          {regions.length ? (
+            <OptionCards
+              options={regions.map((r) => {
+                const open = isRegionAvailable(tier, tiers, r.key)
+                return {
+                  value: r.key,
+                  title: r.city,
+                  hint: open
+                    ? `Data stored in ${r.country}`
+                    : `Not available with ${tier.name} (SLA ${tier.sla})`,
+                  mono: r.dataPlane,
+                  disabled: !open,
+                }
+              })}
+              value={effectiveRegion(tier, tiers, regions, draft.region)?.key ?? ''}
+              onValueChange={onRegion}
+            />
+          ) : (
+            <Callout tone='in' icon='info'>
+              No region is served yet. Autharie places the deployment where there is room.
+            </Callout>
+          )}
+        </Field>
+      </div>
+      <aside
+        aria-label='Estimated cost'
+        className='grid gap-3 rounded-md border border-border bg-surface p-4 xl:absolute xl:top-0 xl:left-full xl:ml-6 xl:w-[280px]'
+      >
+        <span className='text-[12.5px] text-subtle'>You will be billed</span>
+        <b className='text-2xl font-medium tabular-nums'>
+          {estimate.custom ? 'Custom' : `€${fmt(Math.round(estimate.total))}`}
+          {estimate.custom ? null : (
+            <span className='text-[13px] font-normal text-muted-foreground'> / month</span>
+          )}
+        </b>
+        <span className='text-[13px] font-medium'>{tier.name}</span>
+        {estimate.custom ? (
+          <span className='text-[12.5px] text-subtle'>Quoted by sales</span>
+        ) : (
+          <RowList
+            rows={[
+              { label: 'Base', value: `€${estimate.base}` },
+              {
+                label: `${fmt(estimate.extraMau)} extra MAU × €${tier.overagePerMau}`,
+                value: `€${fmt(Math.round(estimate.extraCost))}`,
+              },
+            ]}
+          />
+        )}
+        {estimate.custom ? null : <span className='text-[12px] text-subtle'>Excl. VAT</span>}
+      </aside>
+    </div>
+  )
+}
+
+function SummaryStep({
+  draft,
+  tiers,
+  regions,
+  version,
+  canCreate,
+  blockedReason,
+}: FunnelViewProps) {
+  const tier = tiers.find((t) => t.name === draft.tier) ?? tiers[0]
+  const region = effectiveRegion(tier, tiers, regions, draft.region)
+  const placement = region ? `${region.city} (${region.dataPlane})` : 'Chosen by Autharie'
   return (
     <>
-      <div className='mb-4'>
-        <OptionCards
-          options={tiers.map((t) => ({
-            value: t.name,
-            title: t.name,
-            hint: (
-              <>
-                <span className='block'>
-                  {t.basePrice ? `€${t.basePrice} / month` : 'Contact sales'}
-                </span>
-                <span className='block'>{t.blurb}</span>
-              </>
-            ),
-          }))}
-          value={draft.tier}
-          onValueChange={onTier}
+      <Box>
+        <RowList
+          rows={[
+            { label: 'Name', value: <span className='font-mono'>{draft.name}</span> },
+            { label: 'Region', value: placement },
+            { label: 'Plan', value: draft.tier },
+            { label: 'Version', value: version ? `FerrisKey ${version}` : 'Latest available' },
+            { label: 'Backups', value: 'Daily, kept 30 days' },
+            { label: 'Maintenance window', value: 'Sunday 03:00–05:00' },
+          ]}
         />
-      </div>
-      <Field label={`Expected monthly active users: ${fmt(draft.mau)}`}>
-        <input
-          type='range'
-          aria-label='Expected monthly active users'
-          min={500}
-          max={60000}
-          step={500}
-          value={draft.mau}
-          onChange={(e) => onMau(Number(e.target.value))}
-          className='w-full accent-brand'
-        />
-      </Field>
-      <div className='mt-5 flex flex-wrap items-baseline justify-between gap-3 rounded-md border border-border bg-surface px-4 py-3.5'>
-        <span className='text-muted-foreground'>Estimated monthly cost</span>
-        <b className='text-xl font-medium tabular-nums'>
-          {tier.basePrice ? `€${fmt(Math.round(total))}` : 'Custom'}
-        </b>
-        <span className='w-full text-[12.5px] text-subtle'>
-          {tier.basePrice
-            ? `€${tier.basePrice} base${over ? ` + ${fmt(over)} extra MAU × €${tier.overagePerMau}` : ''}, excl. VAT`
-            : 'Quoted by sales'}
-        </span>
-      </div>
-      {over && draft.tier === 'Starter' ? (
-        <Callout
-          tone='in'
-          icon='info'
-          className='mt-2'
-          actions={
-            <Button size='sm' onClick={() => onTier('Business')}>
-              Switch to Business
-            </Button>
-          }
-        >
-          Business is cheaper above about 7,800 MAU.
+      </Box>
+      {canCreate === false && blockedReason ? (
+        <Callout tone='wa' icon='info' className='mt-3'>
+          {blockedReason}
         </Callout>
       ) : null}
     </>
-  )
-}
-
-function SummaryStep({ draft, regions }: FunnelViewProps) {
-  const region = regions.find((r) => r.key === draft.region) ?? regions[0]
-  return (
-    <Box>
-      <RowList
-        rows={[
-          { label: 'Name', value: <span className='font-mono'>{draft.name}</span> },
-          { label: 'Region', value: `${region.city} (${region.dataPlane})` },
-          { label: 'Plan', value: draft.tier },
-          { label: 'Version', value: 'FerrisKey 0.9.2' },
-          { label: 'Backups', value: 'Daily, kept 30 days' },
-          { label: 'Maintenance window', value: 'Sunday 03:00–05:00' },
-        ]}
-      />
-    </Box>
   )
 }
 
@@ -177,39 +190,10 @@ export function FunnelView(props: FunnelViewProps) {
   const copy = STEPS[step]
   return (
     <div className='flex min-h-full flex-col'>
-      <div className='flex items-center gap-3 border-b border-border bg-surface px-4 py-3'>
-        <NavLink
-          dest={orgPath(orgId, 'overview')}
-          aria-label='Autharie'
-          className='flex size-7 text-brand [&_svg]:size-7'
-        >
-          <Logo />
-        </NavLink>
-        <h1 className='m-0 flex-1 text-sm font-medium'>Create deployment</h1>
-        <button
-          type='button'
-          title='Notes de maquette'
-          onClick={openNotes}
-          className='mr-2 h-7 cursor-pointer rounded-md border border-dashed border-border-strong bg-transparent px-2.5 text-xs font-medium whitespace-nowrap text-subtle hover:border-brand-container hover:text-brand'
-        >
-          Notes
-        </button>
-        <Button size='sm-icon' variant='ghost' asChild>
-          <NavLink dest={orgPath(orgId, 'deployments')} aria-label='Close'>
-            <Icon name='x' />
-          </NavLink>
-        </Button>
-      </div>
-      <div className='h-[3px] bg-secondary'>
-        <i
-          className='block h-full bg-brand transition-[width] duration-200'
-          style={{ width: `${(step / 3) * 100}%` }}
-        />
-      </div>
-      <div className='flex-1 px-4 pt-10 pb-[120px]'>
+      <div className='flex-1 px-4 pt-8 pb-[120px]'>
         <div key={step} className='mx-auto max-w-[712px] animate-page-in'>
-          <div className='mb-1.5 font-mono text-xs text-subtle'>
-            Step {step} of 3 · {copy.label}
+          <div className='mb-8'>
+            <StepIndicator steps={STEP_LIST} current={step - 1} />
           </div>
           <h2 className='m-0 mb-1 text-xl/7 font-medium'>{copy.title}</h2>
           <p className='m-0 mb-6 text-muted-foreground'>{copy.description}</p>
@@ -229,7 +213,11 @@ export function FunnelView(props: FunnelViewProps) {
             </Button>
           )}
           <span className='flex-1' />
-          <Button variant='pri' onClick={props.onNext}>
+          <Button
+            variant='pri'
+            disabled={props.submitting || (step === 3 && props.canCreate === false)}
+            onClick={props.onNext}
+          >
             {step < 3 ? 'Continue' : 'Create deployment'}
           </Button>
         </div>

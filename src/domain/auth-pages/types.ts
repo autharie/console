@@ -138,6 +138,8 @@ export type AuthPagesState = {
   live: PublishState
 }
 
+export type AuthPagesView = AuthPagesState & { syncing: boolean; failure: string | null }
+
 export type PresetDef = {
   id: string
   label: string
