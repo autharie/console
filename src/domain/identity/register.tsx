@@ -23,6 +23,7 @@ import {
   NewPolicySheet,
   RotateAgentSheet,
 } from './pages/feature/sheets/agent-sheets'
+import { ChangeServerSheet, RegisterServerSheet } from './pages/feature/sheets/server-sheets'
 import {
   NewOrgSheet,
   NewRoleSheet,
@@ -51,6 +52,8 @@ registerSheet('newpolicy', () => <NewPolicySheet />)
 registerSheet('cedar', (id) => <CedarSheet id={id} />)
 registerSheet('connectagent', () => <ConnectAgentSheet />)
 registerSheet('rotateagent', (id) => <RotateAgentSheet clientId={id} />)
+registerSheet('registerserver', () => <RegisterServerSheet />)
+registerSheet('server', (id) => <ChangeServerSheet id={id} />)
 registerSheet('newhook', () => <NewEndpointSheet />)
 registerSheet('hook', (id) => <EndpointSheet id={id} />)
 registerSheet('del', (id) => <DeliverySheet id={id} />)
