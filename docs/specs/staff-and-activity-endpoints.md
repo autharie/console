@@ -70,7 +70,7 @@ Invariants: the realm sent is one of the deployment's realms. [test] Turning age
 Acceptance
 
 - F.1 The Agents page shows an "Agent access" box: enabled switch, realm select, and the status from `GET .../agents` (`status.phase`, `gateway_client_ready`, `message`).
-- F.2 Switching on calls `PUT .../agents` with `{enabled: true, realm}`; the realm defaults to the current one in `master` terms the API uses when omitted.
+- F.2 Switching on calls `PUT .../agents` with `{enabled: true, realm}`; the realm defaults to the one already set, else `master`.
 - F.3 Switching off confirms, then calls `PUT` with `{enabled: false, realm}`.
 - F.4 Changing the realm while on calls `PUT` and refetches.
 - F.5 While the gateway client is not ready, the box says so and the Connect agent button stays usable (the API decides).
