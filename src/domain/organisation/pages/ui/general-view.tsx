@@ -1,6 +1,9 @@
-import { CopyButton, Field, PageHeader } from '@/components/mockup'
+import { Box, CopyButton, Field, PageHeader } from '@/components/mockup'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Switch } from '@/components/ui/switch'
+
+import { MCP_COPY } from '../../adapters/mcp'
 
 export type GeneralForm = {
   name: string
@@ -20,6 +23,7 @@ type GeneralViewProps = {
   canSave?: boolean
   saving?: boolean
   onFormChange: (patch: Partial<GeneralForm>) => void
+  mcp: { enabled: boolean; disabled: boolean; onChange: (next: boolean) => void }
   onSave: () => void
   onCopied: () => void
 }
@@ -31,6 +35,7 @@ export function GeneralView({
   canSave,
   saving,
   onFormChange,
+  mcp,
   onSave,
   onCopied,
 }: GeneralViewProps) {
@@ -71,6 +76,19 @@ export function GeneralView({
       <Button variant='pri' disabled={canSave === false || saving} onClick={onSave}>
         Save changes
       </Button>
+      <Box
+        title='AI agents (MCP)'
+        actions={
+          <Switch
+            checked={mcp.enabled}
+            disabled={mcp.disabled}
+            aria-label='AI agents (MCP)'
+            onCheckedChange={mcp.onChange}
+          />
+        }
+      >
+        <p className='p-4 text-[13px] text-muted-foreground'>{MCP_COPY}</p>
+      </Box>
     </>
   )
 }
