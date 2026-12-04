@@ -7,17 +7,19 @@ import {
   useTenant,
   useTenantLimits,
   useTenantOffers,
+  useTenantQuotas,
 } from '@/api/platform.api'
 import { EmptyState, paginate } from '@/components/mockup'
 import { confirmByKey, toast } from '@/components/mockup/layer'
 import { go, platformPath } from '@/lib/nav'
+import { currentPlan } from '../../adapters/plan'
 import { OFFER_ROWS } from '../../adapters/offer'
 import { FLAGS_PER_PAGE, effectiveValue, matchesText, valueFor } from '../../flags'
 import { attempt } from '../../notify'
 import { parseTenantSearch, type FlagFilter, type TenantTab } from '../../search'
 import type { FlagValue } from '../../types'
 import { TenantFlags } from '../ui/features-page'
-import { TenantPage, type TenantDeploymentRow } from '../ui/tenant-page'
+import { TenantPage, TenantQuotas, type TenantDeploymentRow } from '../ui/tenant-page'
 import { gate } from './gate'
 import { useSearchState } from './use-search-state'
 
@@ -34,6 +36,7 @@ export function TenantContainer() {
   const flags = flagsQuery.data ?? []
   const offers = useTenantOffers(organisationId ?? '').data
   const limits = useTenantLimits(organisationId ?? '').data ?? []
+  const quotasQuery = useTenantQuotas(organisationId ?? '')
   const tab: TenantTab = search.tab ?? 'deployments'
 
   const state = gate(tenantQuery, deploymentsQuery)
@@ -106,6 +109,26 @@ export function TenantContainer() {
           toast(
             `${saved.length ? `Saved ${saved.join(', ')}. ` : ''}Not saved: ${keys} (${failed[0].message})`
           )
+        })
+      }
+      quotas={
+        gate(quotasQuery) ?? (
+          <TenantQuotas
+            rows={quotasQuery.data ?? []}
+            onSave={(kind, raw) =>
+              void attempt(async () => {
+                await platformActions.setQuota(tenant.id, kind, raw)
+                toast(`${kind} limit saved, logged in Trail`)
+              })
+            }
+          />
+        )
+      }
+      currentPlan={currentPlan(tenant.plan)}
+      onChangePlan={(plan) =>
+        attempt(async () => {
+          await platformActions.changePlan(tenant.id, plan)
+          toast(`${tenant.name} moved to ${plan}`)
         })
       }
       features={

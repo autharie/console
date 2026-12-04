@@ -24,6 +24,8 @@ import {
   type TenantFeatures,
 } from '@/domain/platform/adapters/feature'
 import { changedLimits, parseLimit, toLimitRows } from '@/domain/platform/adapters/limits'
+import type { PlanValue } from '@/domain/platform/adapters/plan'
+import { toQuotaRows } from '@/domain/platform/adapters/quota'
 import { offerWrites, toOfferSwitches } from '@/domain/platform/adapters/offer'
 import { toPublishRequest, toReleases } from '@/domain/platform/adapters/release'
 import { toSignal } from '@/domain/platform/adapters/signal'
@@ -68,6 +70,7 @@ export const platformKeys = {
   signals: ['platform', 'signals'] as const,
   offers: (tenantId: string) => ['platform', 'offers', tenantId] as const,
   limits: (tenantId: string) => ['platform', 'limits', tenantId] as const,
+  quotas: (tenantId: string) => ['platform', 'quotas', tenantId] as const,
 }
 
 const PAGE_LIMIT = 200
@@ -572,6 +575,24 @@ export const useTenantLimits = (tenantId: string) =>
       ),
   })
 
+export const useTenantQuotas = (tenantId: string) =>
+  useQuery({
+    queryKey: platformKeys.quotas(tenantId),
+    enabled: Boolean(tenantId),
+    queryFn: ({ signal }) =>
+      orEmpty(
+        async () =>
+          toQuotaRows(
+            (
+              await createApi(signal).get('/platform/organisations/{organisation_id}/quotas', {
+                path: { organisation_id: tenantId },
+              })
+            ).data
+          ),
+        []
+      ),
+  })
+
 const refresh = async (...keys: ReadonlyArray<readonly unknown[]>) => {
   await Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })))
 }
@@ -858,6 +879,32 @@ export const platformActions = {
       await refresh(platformKeys.limits(tenantId), platformKeys.tenants, platformKeys.trail)
     }
     return { saved, failed }
+  },
+  setQuota: async (tenantId: string, kind: Schemas.QuotaKind, raw: string) => {
+    const parsed = parseLimit(raw)
+    if (!parsed.ok) throw new Error('Enter a whole number, or "unlimited"')
+    try {
+      await createApi().put('/platform/organisations/{organisation_id}/quotas/{kind}', {
+        path: { organisation_id: tenantId, kind },
+        body: { quota: parsed.quota },
+      })
+    } finally {
+      await refresh(platformKeys.quotas(tenantId), platformKeys.trail)
+    }
+  },
+  changePlan: async (tenantId: string, plan: PlanValue) => {
+    await createApi().put('/platform/organisations/{organisation_id}/plan', {
+      path: { organisation_id: tenantId },
+      body: { plan },
+    })
+    await refresh(
+      platformKeys.tenant(tenantId),
+      platformKeys.tenants,
+      platformKeys.offers(tenantId),
+      platformKeys.limits(tenantId),
+      platformKeys.quotas(tenantId),
+      platformKeys.trail
+    )
   },
   recordExitSurvey: async (input: sharedDb.NewExitSurvey) => {
     await sharedDb.recordExitSurvey(input)

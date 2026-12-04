@@ -13,6 +13,8 @@ import {
 import { canRemovePlane, refinePlane } from './dataplane'
 import { applyDefault, applyOverride, overrideBody, setByLabel, toFlags } from './feature'
 import { changedLimits, parseLimit, toLimitRows } from './limits'
+import { PLAN_OPTIONS, currentPlan } from './plan'
+import { quotaText, toQuotaRows } from './quota'
 import { offerDisplayName, offerWrites, toOfferSwitches } from './offer'
 import { toPublishRequest, toRelease, toReleaseRisk } from './release'
 import { signalTone, toSignal } from './signal'
@@ -511,5 +513,62 @@ describe('limits', () => {
       'members',
     ])
     expect(changedLimits(rows, { deployments: '' })).toEqual(['deployments'])
+  })
+})
+
+describe('deployment quotas', () => {
+  const view = (patch: Partial<Schemas.TenantQuotaView>) =>
+    ({
+      kind: 'users',
+      description: 'Users per deployment',
+      enforced: true,
+      defaults: [
+        { offer: 'free', quota: { type: 'limited', max: 5 } },
+        { offer: 'scale', quota: { type: 'unlimited' } },
+      ],
+      override: null,
+      ...patch,
+    }) as Schemas.TenantQuotaView
+
+  it('writes quota text', () => {
+    expect(quotaText({ type: 'limited', max: 7 })).toBe('7')
+    expect(quotaText({ type: 'unlimited' })).toBe('Unlimited')
+  })
+
+  it('lists defaults and the override input value', () => {
+    const [none, over, off] = toQuotaRows([
+      view({}),
+      view({ kind: 'webhooks', override: { type: 'limited', max: 9 } }),
+      view({ kind: 'policies', enforced: false, override: { type: 'unlimited' } }),
+    ])
+    expect(none).toEqual({
+      kind: 'users',
+      description: 'Users per deployment',
+      enforced: true,
+      defaults: 'free 5 · scale Unlimited',
+      value: '',
+    })
+    expect(over.value).toBe('9')
+    expect(off.value).toBe('Unlimited')
+    expect(off.enforced).toBe(false)
+  })
+
+  it('parses the same inputs as organisation limits', () => {
+    expect(parseLimit('')).toEqual({ ok: true, quota: null })
+    expect(parseLimit('unlimited')).toEqual({ ok: true, quota: { type: 'unlimited' } })
+    expect(parseLimit('3')).toEqual({ ok: true, quota: { type: 'limited', max: 3 } })
+    expect(parseLimit('-2')).toEqual({ ok: false })
+    expect(parseLimit('1.5')).toEqual({ ok: false })
+  })
+})
+
+describe('plan', () => {
+  it('offers the four plans', () => {
+    expect(PLAN_OPTIONS.map((o) => o.value)).toEqual(['free', 'starter', 'business', 'enterprise'])
+  })
+
+  it('preselects the current plan, none when unknown', () => {
+    expect(currentPlan('Business')).toBe('business')
+    expect(currentPlan('Legacy')).toBeUndefined()
   })
 })
