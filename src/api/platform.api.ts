@@ -71,6 +71,9 @@ export const platformKeys = {
   offers: (tenantId: string) => ['platform', 'offers', tenantId] as const,
   limits: (tenantId: string) => ['platform', 'limits', tenantId] as const,
   quotas: (tenantId: string) => ['platform', 'quotas', tenantId] as const,
+  uptime: (deploymentId: string) => ['platform', 'uptime', deploymentId] as const,
+  downtime: (deploymentId: string, days: number) =>
+    ['platform', 'downtime', deploymentId, days] as const,
 }
 
 const PAGE_LIMIT = 200
@@ -591,6 +594,29 @@ export const useTenantQuotas = (tenantId: string) =>
           ),
         []
       ),
+  })
+
+export const useDeploymentUptime = (deploymentId: string) =>
+  useQuery({
+    queryKey: platformKeys.uptime(deploymentId),
+    queryFn: async ({ signal }) =>
+      (
+        await createApi(signal).get('/platform/deployments/{deployment_id}/uptime', {
+          path: { deployment_id: deploymentId },
+        })
+      ).data,
+  })
+
+export const useDeploymentDowntime = (deploymentId: string, days: number) =>
+  useQuery({
+    queryKey: platformKeys.downtime(deploymentId, days),
+    queryFn: async ({ signal }) =>
+      (
+        await createApi(signal).get('/platform/deployments/{deployment_id}/downtime', {
+          path: { deployment_id: deploymentId },
+          query: { days },
+        })
+      ).data.intervals,
   })
 
 const refresh = async (...keys: ReadonlyArray<readonly unknown[]>) => {

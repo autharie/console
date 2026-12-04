@@ -48,6 +48,7 @@ export type DeploymentsSearch = Paged & {
   q?: string
   dp?: string
   status?: 'er' | 'in'
+  sheet?: string
 }
 
 export const parseDeploymentsSearch = (raw: Record<string, unknown>): DeploymentsSearch =>
@@ -56,6 +57,7 @@ export const parseDeploymentsSearch = (raw: Record<string, unknown>): Deployment
     q: asString(raw.q),
     dp: asString(raw.dp),
     status: asOneOf(raw.status, ['er', 'in'] as const),
+    sheet: asString(raw.sheet),
   })
 
 export type OrganisationsSearch = Paged & { q?: string; filter?: 'pilot' | 'sus' }

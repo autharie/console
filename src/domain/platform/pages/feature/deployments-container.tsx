@@ -5,11 +5,14 @@ import { parseDeploymentsSearch } from '../../search'
 import { DeploymentsPage, type DeploymentFilter } from '../ui/deployments-page'
 import { gate } from './gate'
 import { useSearchState } from './use-search-state'
+import { useOpenSheet, useUrlSheet } from './use-url-sheet'
 
 export function DeploymentsContainer() {
   const { search, update } = useSearchState(parseDeploymentsSearch)
   const deploymentsQuery = usePlatformDeployments()
   const planes = usePlatformDataPlanes().data ?? []
+  useUrlSheet(search.sheet)
+  const openSheet = useOpenSheet()
   const live = deploymentsQuery.data ?? []
 
   const q = (search.q ?? '').toLowerCase()
@@ -47,6 +50,7 @@ export function DeploymentsContainer() {
       page={search.page ?? 1}
       pageSize={pageSize}
       onPage={(next) => update({ page: next === 1 ? undefined : next })}
+      onUptime={(d) => openSheet(`uptime:${d.id}`)}
       onOpen={(d) => go(platformPath(`organisations/${d.organisationId}`))}
     />
   )

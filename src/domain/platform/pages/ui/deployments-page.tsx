@@ -7,6 +7,7 @@ import {
   SearchInput,
   type Column,
 } from '@/components/mockup'
+import { Button } from '@/components/ui/button'
 import { Segmented } from '@/components/ui/segmented'
 import {
   Select,
@@ -35,9 +36,10 @@ type Props = {
   pageSize: number
   onPage: (page: number) => void
   onOpen: (deployment: PlatformDeployment) => void
+  onUptime: (deployment: PlatformDeployment) => void
 }
 
-const columns: Column<PlatformDeployment>[] = [
+const columnsFor = (onUptime: Props['onUptime']): Column<PlatformDeployment>[] => [
   { key: 'name', header: 'Deployment', cell: (d) => <NameCell name={d.name} /> },
   { key: 'org', header: 'Organisation', cell: (d) => d.organisation },
   {
@@ -54,6 +56,18 @@ const columns: Column<PlatformDeployment>[] = [
     align: 'right',
     hideOnMobile: true,
     cell: (d) => <Subtle>{d.lastArchive}</Subtle>,
+  },
+  {
+    key: 'uptime',
+    header: '',
+    shrink: true,
+    cell: (d) => (
+      <span onClick={(e) => e.stopPropagation()}>
+        <Button variant='ghost' size='sm' onClick={() => onUptime(d)}>
+          Uptime
+        </Button>
+      </span>
+    ),
   },
 ]
 
@@ -91,7 +105,7 @@ export function DeploymentsPage(p: Props) {
       <Box>
         {p.total ? (
           <DataTable
-            columns={columns}
+            columns={columnsFor(p.onUptime)}
             rows={p.rows}
             rowKey={(d) => d.id}
             onRowClick={p.onOpen}
