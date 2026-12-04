@@ -11,11 +11,11 @@ import {
 } from '@/domain/platform/adapters/cursor'
 import {
   fleetCounts,
-  placedOn,
+  toPlacedDeployments,
   toFleetVersions,
   toPlatformDeployments,
 } from '@/domain/platform/adapters/deployment'
-import { refinePlane } from '@/domain/platform/adapters/dataplane'
+import { canRemovePlane, refinePlane } from '@/domain/platform/adapters/dataplane'
 import {
   applyDefault,
   applyOverride,
@@ -56,6 +56,9 @@ export const platformKeys = {
   tenant: (id: string) => ['platform', 'tenant', id] as const,
   estate: ['platform', 'estate'] as const,
   dataPlanes: ['platform', 'data-planes'] as const,
+  dataPlaneDetails: ['platform', 'data-plane'] as const,
+  dataPlane: (id: string) => ['platform', 'data-plane', id] as const,
+  dataPlaneDeployments: (id: string) => ['platform', 'data-plane', id, 'deployments'] as const,
   releases: ['platform', 'releases'] as const,
   upgrades: ['platform', 'upgrades'] as const,
   flags: ['platform', 'flags'] as const,
@@ -68,6 +71,7 @@ export const platformKeys = {
 }
 
 const PAGE_LIMIT = 200
+const PLACED_LIMIT = 200
 const TRAIL_PAGE_LIMIT = 50
 const SIGNALS_LIMIT = 100
 const STAFF_ACTIONS_LIMIT = 3
@@ -263,23 +267,78 @@ export function usePlatformDataPlanes() {
   }
 }
 
-export function usePlacedDeployments(dataPlaneId: string) {
+export function usePlatformDataPlane(dataPlaneId: string) {
+  const planes = usePlanes()
   const estate = useEstate()
+  const tenants = usePlatformTenants()
+  const isApi = Boolean(planes.data && dataPlaneId in planes.data.allocations)
+  const detail = useQuery({
+    queryKey: platformKeys.dataPlane(dataPlaneId),
+    enabled: isApi,
+    queryFn: async ({ signal }) =>
+      (
+        await createApi(signal).get('/dataplanes/{dataplane_id}', {
+          path: { dataplane_id: dataPlaneId },
+        })
+      ).data,
+  })
+  const data = useMemo(() => {
+    if (!planes.data) return undefined
+    if (!isApi) {
+      const plane = planes.data.planes.find((p) => p.id === dataPlaneId)
+      return plane ? { plane, removable: false } : null
+    }
+    if (!detail.data || !estate.data) return undefined
+    const names = new Map((tenants.data ?? []).map((t) => [t.id, t.name]))
+    return {
+      plane: refinePlane(
+        toDataPlane(detail.data, Date.now()),
+        detail.data.allocation,
+        estate.data,
+        names
+      ),
+      removable: canRemovePlane(detail.data.status),
+    }
+  }, [planes.data, isApi, detail.data, estate.data, tenants.data, dataPlaneId])
+  return {
+    data,
+    isLoading: planes.isLoading || (isApi && (detail.isLoading || estate.isLoading)),
+    error: firstError(planes.error, detail.error, estate.error),
+    refetch: () => Promise.all([planes.refetch(), detail.refetch(), estate.refetch()]),
+  }
+}
+
+export function usePlacedDeployments(dataPlaneId: string) {
   const planes = usePlanes()
   const tenants = usePlatformTenants()
   const fleet = useFleetDeployments()
+  const isApi = Boolean(planes.data && dataPlaneId in planes.data.allocations)
+  const placed = useQuery({
+    queryKey: platformKeys.dataPlaneDeployments(dataPlaneId),
+    enabled: isApi,
+    queryFn: async ({ signal }) =>
+      (
+        await createApi(signal).get('/dataplanes/{dataplane_id}/deployments', {
+          path: { dataplane_id: dataPlaneId },
+          query: { limit: PLACED_LIMIT },
+        })
+      ).data,
+  })
   const data = useMemo(() => {
-    if (!estate.data || !planes.data) return undefined
-    if (dataPlaneId in planes.data.allocations) return placedOn(estate.data, dataPlaneId)
+    if (!planes.data) return undefined
+    const names = new Map((tenants.data ?? []).map((t) => [t.id, t.name]))
+    if (isApi) {
+      return placed.data ? toPlacedDeployments(placed.data, (id) => names.get(id) ?? '') : undefined
+    }
     const plane = planes.data.planes.find((p) => p.id === dataPlaneId)
     if (!plane || !fleet.data) return undefined
-    const names = new Map((tenants.data ?? []).map((t) => [t.id, t.name]))
     return db.placedFromFleet(fleet.data, plane.name, (id) => names.get(id) ?? '')
-  }, [estate.data, planes.data, fleet.data, tenants.data, dataPlaneId])
+  }, [planes.data, isApi, placed.data, fleet.data, tenants.data, dataPlaneId])
   return {
     data,
-    isLoading: estate.isLoading || planes.isLoading,
-    error: firstError(estate.error, planes.error),
+    isLoading: planes.isLoading || (isApi && placed.isLoading),
+    error: firstError(planes.error, placed.error),
+    refetch: () => Promise.all([planes.refetch(), placed.refetch()]),
   }
 }
 
@@ -549,6 +608,7 @@ const initialsOf = (name: string) =>
 const refreshPlanes = () =>
   refresh(
     platformKeys.dataPlanes,
+    platformKeys.dataPlaneDetails,
     platformKeys.estate,
     platformKeys.trail,
     platformKeys.staffActions,
@@ -610,6 +670,11 @@ export const platformActions = {
   undrain: async (id: string) => {
     if (isApiPlane(id)) await setService(id, 'in_service')
     else await sharedDb.setDataPlaneDraining(id, false)
+  },
+  removeDataPlane: async (id: string) => {
+    await createApi().delete('/dataplanes/{dataplane_id}', { path: { dataplane_id: id } })
+    queryClient.removeQueries({ queryKey: platformKeys.dataPlane(id) })
+    await refreshPlanes()
   },
   mapStandardStorage: async () => {
     await sharedDb.mapStandardStorage()

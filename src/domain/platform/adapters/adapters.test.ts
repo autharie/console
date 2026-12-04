@@ -3,8 +3,14 @@ import { describe, expect, it } from 'vitest'
 import type { Schemas } from '@/api/api.client'
 
 import { collectAll, flattenPages, hasMorePages, needsNextPage, pagedTotal } from './cursor'
-import { fleetCounts, placedOn, toFleetVersions, toPlatformDeployments } from './deployment'
-import { refinePlane } from './dataplane'
+import {
+  fleetCounts,
+  placedOn,
+  toFleetVersions,
+  toPlacedDeployments,
+  toPlatformDeployments,
+} from './deployment'
+import { canRemovePlane, refinePlane } from './dataplane'
 import { applyDefault, applyOverride, overrideBody, setByLabel, toFlags } from './feature'
 import { changedLimits, parseLimit, toLimitRows } from './limits'
 import { offerDisplayName, offerWrites, toOfferSwitches } from './offer'
@@ -162,6 +168,29 @@ describe('deployment', () => {
     expect(placed).toHaveLength(2)
     expect(placed[0]).toMatchObject({ cpu: '0.5', memory: '0.5 GiB' })
     expect(placed[1]).toMatchObject({ cpu: '—', memory: '—' })
+  })
+
+  it('shapes placed rows from the data plane deployments, naming the organisation', () => {
+    const rows = toPlacedDeployments(
+      [
+        estateRow({ organisation_id: 'o1' }).deployment,
+        estateRow({ id: 'd3', status: 'failed', organisation_id: 'o1' }).deployment,
+        estateRow({ id: 'd5', organisation_id: 'o2' }).deployment,
+      ],
+      (id) => (id === 'o1' ? 'Acme' : '')
+    )
+    expect(rows).toHaveLength(3)
+    expect(rows[0]).toMatchObject({ id: 'd1', organisation: 'Acme', cpu: '0.5', memory: '0.5 GiB' })
+    expect(rows[1]).toMatchObject({ cpu: '—', memory: '—' })
+    expect(rows[2]).toMatchObject({ organisation: '—' })
+  })
+
+  it('offers removal only for a disabled or failed plane', () => {
+    expect(canRemovePlane('disabled')).toBe(true)
+    expect(canRemovePlane('failed')).toBe(true)
+    expect(canRemovePlane('active')).toBe(false)
+    expect(canRemovePlane('draining')).toBe(false)
+    expect(canRemovePlane('provisioning')).toBe(false)
   })
 
   it('groups fleet versions newest first and counts', () => {

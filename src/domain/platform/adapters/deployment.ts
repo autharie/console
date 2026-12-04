@@ -38,21 +38,35 @@ export const toPlatformDeployments = (
 
 const gib = (mib: number) => `${mib / 1024} GiB`
 
-export function toPlaced(row: Schemas.EstateDeployment): PlacedDeployment | null {
-  const { deployment } = row
+export function toPlacedDeployment(
+  deployment: Schemas.Deployment,
+  organisation: string
+): PlacedDeployment | null {
   const tone = deploymentTone(deployment.status)
   if (!tone) return null
   const failed = deployment.status === 'failed'
   return {
     id: deployment.id,
     name: deployment.name,
-    organisation: row.organisation.name,
+    organisation,
     cpu: failed ? '—' : String(deployment.resources.cpu_millis / 1000),
     memory: failed ? '—' : gib(deployment.resources.memory_mib),
     status: tone.status,
     label: tone.label,
   }
 }
+
+export const toPlaced = (row: Schemas.EstateDeployment): PlacedDeployment | null =>
+  toPlacedDeployment(row.deployment, row.organisation.name)
+
+export const toPlacedDeployments = (
+  deployments: ReadonlyArray<Schemas.Deployment>,
+  organisationName: (organisationId: string) => string
+): PlacedDeployment[] =>
+  deployments.flatMap(
+    (deployment) =>
+      toPlacedDeployment(deployment, organisationName(deployment.organisation_id) || '—') ?? []
+  )
 
 export const placedOn = (
   rows: ReadonlyArray<Schemas.EstateDeployment>,
