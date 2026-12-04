@@ -17,6 +17,7 @@ import {
   resumeDeployment,
   retryFailed,
 } from './pages/feature/lifecycle'
+import { ActionSheet } from './pages/feature/action-sheet'
 import { OffersSheet, RestoreSheet, ScheduleSheet, UpgradeSheet } from './pages/feature/sheets'
 
 const idOf = (arg: string): string | null => arg || currentDeploymentId()
@@ -40,6 +41,9 @@ registerSheet('upgrade', (arg) => sheetFor(arg, (id) => <UpgradeSheet deployment
 registerSheet('schedule', () => sheetFor('', (id) => <ScheduleSheet deploymentId={id} />))
 registerSheet('restore', (arg) =>
   sheetFor('', (id) => <RestoreSheet deploymentId={id} snapshot={arg} />)
+)
+registerSheet('action', (arg) =>
+  sheetFor('', (id) => <ActionSheet deploymentId={id} actionId={arg} />)
 )
 registerSheet('offers', () => sheetFor('', (id) => <OffersSheet deploymentId={id} />))
 
