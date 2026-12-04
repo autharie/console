@@ -25,7 +25,7 @@ W0 fix/iam-poll-latency PR 38. Faster sealed polling. Done.
 W1 feat/agents-clients Connected agents list, approve/block/unblock/delete, "approval required" switch, rotate secret of autonomous agents.
 W2 feat/agents-servers MCP servers: list, register, change, remove, discover.
 W3 feat/webhook-catalog `GET /webhook-events` and `GET .../webhook-realms` replace the constant and the realm picker source.
-W4 feat/iam-settings `GET` and `PUT .../iam-settings` on the identity Overview.
+W4 dropped. `iam-settings` is replaced by the theme and email builder in Branding, so it gets no screen.
 
 Acceptance
 
@@ -45,16 +45,12 @@ Acceptance
 - W3.1 The webhook form's event picker is fed by `GET /webhook-events`, grouped by `group`. `WEBHOOK_EVENTS` is removed.
 - W3.2 The create form has no realm picker (the webhook uses the current realm). It reads `GET .../webhook-realms` and, when the current realm is not listed, shows a notice and disables submit. Amended: the picker the first draft assumed does not exist.
 - W3.3 While loading or on error, the picker shows the existing states and submit is disabled.
-- W4.1 The Overview reads `GET .../iam-settings` and shows branding colors and radius.
-- W4.2 Saving calls `PUT .../iam-settings` (202) and shows the request status (`request.status`) until it settles, polling like webhooks do.
-- W4.3 An unset field is sent as null, never as an empty string.
 
 Simulation
 No. No concurrency or time rule beyond the existing polling helpers.
 
 Risks / open questions
 
-- W4: the Overview currently shows static settings with no field list in the mockup; the editable fields are limited to what `BrandingInput` accepts (colors, radius). Owner: W4 implementer, report any mismatch.
 - W1: `AgentClient.name` is nullable; fall back to `client_id`.
 
 Verify (exit, per PR)
