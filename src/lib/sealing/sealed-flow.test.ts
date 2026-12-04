@@ -5,6 +5,8 @@ import { ApiError } from '@/api/api-error'
 import {
   EXPIRED_MESSAGE,
   GONE_MESSAGE,
+  POLL_INTERVAL_MS,
+  pollDelay,
   TIMEOUT_MESSAGE,
   runSealedFlow,
   sleepFor,
@@ -164,5 +166,12 @@ describe('until', () => {
     controller.abort(new Error('cancelled'))
     await expect(run).rejects.toThrow('cancelled')
     expect(read).not.toHaveBeenCalled()
+  })
+})
+
+describe('pollDelay', () => {
+  it('starts fast and settles at the steady interval', () => {
+    expect([0, 1, 2, 3].map(pollDelay)).toEqual([250, 500, 750, 1000])
+    expect(pollDelay(50)).toBe(POLL_INTERVAL_MS)
   })
 })
