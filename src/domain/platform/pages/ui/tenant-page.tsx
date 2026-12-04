@@ -7,7 +7,10 @@ import { Segmented } from '@/components/ui/segmented'
 import { Switch } from '@/components/ui/switch'
 import type { Tenant } from '@/domain/shared/types'
 import type { TenantTab } from '../../search'
+import type { Schemas } from '@/api/api.client'
 import type { LimitRow } from '../../adapters/limits'
+import { PLAN_OPTIONS, type PlanValue } from '../../adapters/plan'
+import type { QuotaRow } from '../../adapters/quota'
 import {
   BackLink,
   DetailHeader,
@@ -44,6 +47,9 @@ type Props = {
   onOffer: (index: number, on: boolean) => void
   limits: LimitRow[]
   onSaveLimits: (values: Record<string, string>) => void
+  quotas: ReactNode
+  currentPlan: PlanValue | undefined
+  onChangePlan: (plan: PlanValue) => Promise<boolean>
   features: ReactNode
 }
 
@@ -99,6 +105,109 @@ function Quotas({
         ))}
         <Button variant='pri' onClick={() => onSave(values)}>
           Save limits
+        </Button>
+      </div>
+    </Box>
+  )
+}
+
+export function TenantQuotas({
+  rows,
+  onSave,
+}: {
+  rows: QuotaRow[]
+  onSave: (kind: Schemas.QuotaKind, raw: string) => void
+}) {
+  const [values, setValues] = useState<Record<string, string>>({})
+  return (
+    <Box title='Deployment quotas'>
+      {rows.length ? (
+        <div className='p-4'>
+          <p className='m-0 mb-4 text-[13px] text-muted-foreground'>
+            Per-deployment limits for this organisation. They override the offer defaults.
+          </p>
+          {rows.map((q) => (
+            <div
+              key={q.kind}
+              className='mb-4 grid grid-cols-2 items-center gap-x-4 gap-y-2 max-sm:grid-cols-1'
+            >
+              <span>
+                <Mono>{q.kind}</Mono> {q.description}
+                <span className='block text-[12.5px]/[18px] text-subtle'>
+                  Offer defaults: {q.defaults || 'none'}
+                </span>
+                {q.enforced ? null : (
+                  <span className='block text-[12.5px]/[18px] text-subtle'>
+                    This limit is not enforced yet.
+                  </span>
+                )}
+              </span>
+              <div className='flex flex-wrap items-center gap-2'>
+                <Input
+                  className='w-32'
+                  value={values[q.kind] ?? q.value}
+                  onChange={(e) => setValues((cur) => ({ ...cur, [q.kind]: e.target.value }))}
+                  placeholder='Default'
+                  aria-label={q.kind}
+                />
+                <Button variant='pri' onClick={() => onSave(q.kind, values[q.kind] ?? q.value)}>
+                  Save
+                </Button>
+                <Button
+                  onClick={() => {
+                    setValues((cur) => ({ ...cur, [q.kind]: 'Unlimited' }))
+                    onSave(q.kind, 'unlimited')
+                  }}
+                >
+                  Unlimited
+                </Button>
+                <Button
+                  onClick={() => {
+                    setValues((cur) => ({ ...cur, [q.kind]: '' }))
+                    onSave(q.kind, '')
+                  }}
+                >
+                  Use default
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <EmptyRow>No deployment quota.</EmptyRow>
+      )}
+    </Box>
+  )
+}
+
+function ChangePlan({
+  current,
+  onChange,
+}: {
+  current: PlanValue | undefined
+  onChange: (plan: PlanValue) => Promise<boolean>
+}) {
+  const [picked, setPicked] = useState<PlanValue | undefined>(undefined)
+  const selected = picked ?? current
+  return (
+    <Box title='Plan'>
+      <div className='flex flex-wrap items-center gap-3 p-4'>
+        <Segmented
+          value={selected ?? ''}
+          onValueChange={(value) => {
+            if (value) setPicked(value)
+          }}
+          options={PLAN_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
+        />
+        <Button
+          variant='pri'
+          disabled={!selected || selected === current}
+          onClick={() => {
+            if (!selected) return
+            void onChange(selected).then(() => setPicked(undefined))
+          }}
+        >
+          Change plan
         </Button>
       </div>
     </Box>
@@ -179,15 +288,23 @@ export function TenantPage(p: Props) {
           )}
         </Box>
       ) : null}
-      {p.tab === 'quotas' ? <Quotas limits={p.limits} onSave={p.onSaveLimits} /> : null}
+      {p.tab === 'quotas' ? (
+        <div className='flex flex-col gap-4'>
+          <Quotas limits={p.limits} onSave={p.onSaveLimits} />
+          {p.quotas}
+        </div>
+      ) : null}
       {p.tab === 'offers' ? (
-        <Box title='Offers this organisation can choose'>
-          <DataTable
-            columns={offerColumns}
-            rows={p.offers.map((o, index) => ({ ...o, index }))}
-            rowKey={(o) => o.name}
-          />
-        </Box>
+        <div className='flex flex-col gap-4'>
+          <ChangePlan current={p.currentPlan} onChange={p.onChangePlan} />
+          <Box title='Offers this organisation can choose'>
+            <DataTable
+              columns={offerColumns}
+              rows={p.offers.map((o, index) => ({ ...o, index }))}
+              rowKey={(o) => o.name}
+            />
+          </Box>
+        </div>
       ) : null}
       {p.tab === 'features' ? p.features : null}
     </>
