@@ -6,6 +6,8 @@ import {
   useAgentClientAction,
   useDeletePolicy,
   useDeleteEndpoint,
+  useDiscoverAgentServer,
+  useRemoveAgentServer,
   useReplayDeliveries,
   useReplayDelivery,
   useRevealEndpointSecret,
@@ -19,6 +21,7 @@ import { Callout } from '@/components/mockup'
 import { closeLayer, confirmDialog, openSheetByKey, toast } from '@/components/mockup/layer'
 
 import type { ClientRow } from '../../adapters/agent-client'
+import type { ServerRow } from '../../adapters/agent-server'
 import { messageOf } from '../../lib/errors'
 import {
   deliveryDate,
@@ -107,6 +110,40 @@ export function useAgentClientActions() {
       } catch (error) {
         toast(messageOf(error))
       }
+    },
+  }
+}
+
+export function useAgentServerActions() {
+  const discover = useDiscoverAgentServer()
+  const remove = useRemoveAgentServer()
+  return {
+    busyId: discover.isPending ? discover.variables?.serverId : undefined,
+    async discover(row: ServerRow) {
+      try {
+        await discover.mutateAsync({ serverId: row.id })
+        toast(`Discovery asked for ${row.name}`)
+      } catch (error) {
+        toast(messageOf(error))
+      }
+    },
+    edit: (row: ServerRow) => openSheetByKey(`server:${row.id}`),
+    confirmRemove(row: ServerRow) {
+      confirmDialog({
+        title: `Remove ${row.name}?`,
+        body: 'Its tools are no longer offered to agents. Policies that name them stop matching.',
+        confirmLabel: 'Remove server',
+        danger: true,
+        onConfirm: async () => {
+          try {
+            await remove.mutateAsync({ serverId: row.id })
+            closeLayer()
+            toast(`${row.name} removed`)
+          } catch (error) {
+            toast(messageOf(error))
+          }
+        },
+      })
     },
   }
 }

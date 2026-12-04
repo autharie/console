@@ -1,10 +1,15 @@
-import { useAgentClients, useAgentDecisions, useIdentityPolicies } from '@/api/identity.api'
+import {
+  useAgentClients,
+  useAgentDecisions,
+  useAgentServers,
+  useIdentityPolicies,
+} from '@/api/identity.api'
 import { EmptyState } from '@/components/mockup'
 
 import { evaluateCall } from '../../lib/policy'
 import type { SimInput } from '../../types'
 import { AgentsPage } from '../ui/agents-page'
-import { useAgentClientActions } from './confirms'
+import { useAgentClientActions, useAgentServerActions } from './confirms'
 import { paging, useToastOnError } from './hooks'
 import { ErrorNotice, SkeletonRows } from './query-state'
 import { parseAgents } from './search'
@@ -18,8 +23,11 @@ export function AgentsFeature() {
   const decisionQuery = useAgentDecisions(policies)
   const clientQuery = useAgentClients()
   const clientActions = useAgentClientActions()
+  const serverQuery = useAgentServers()
+  const serverActions = useAgentServerActions()
   useToastOnError(policyQuery.error)
   useToastOnError(clientQuery.error)
+  useToastOnError(serverQuery.error)
   useToastOnError(decisionQuery.error)
   const page = paging(policies, search, update)
   const sim: SimInput = {
@@ -62,6 +70,22 @@ export function AgentsFeature() {
           <SkeletonRows />
         ) : clientQuery.data?.rows.length === 0 ? (
           <EmptyState>No agent has connected yet.</EmptyState>
+        ) : undefined,
+      }}
+      servers={{
+        rows: serverQuery.data ?? [],
+        busyId: serverActions.busyId,
+        onRegister: () => update({ sheet: 'registerserver' }),
+        onAction: (action, row) => {
+          if (action === 'remove') serverActions.confirmRemove(row)
+          else void serverActions[action](row)
+        },
+        status: serverQuery.error ? (
+          <ErrorNotice error={serverQuery.error} retry={() => void serverQuery.refetch()} />
+        ) : serverQuery.isLoading ? (
+          <SkeletonRows />
+        ) : serverQuery.data?.length === 0 ? (
+          <EmptyState>No MCP server registered yet.</EmptyState>
         ) : undefined,
       }}
       decisions={decisionQuery.data}

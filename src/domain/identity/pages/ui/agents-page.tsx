@@ -9,6 +9,7 @@ import type { DecisionRow } from '../../adapters/decision'
 import { DECISIONS } from '../../lib/policy'
 import type { PolicyEntry, SimInput, SimResult, SimWhen } from '../../types'
 import { AgentClientsBox } from './agent-clients-box'
+import { AgentServersBox } from './agent-servers-box'
 import { Mono, SelectField, Sub, Subtle } from './form'
 import { PolicySentence } from './policy-sentence'
 
@@ -30,6 +31,7 @@ type AgentsPageProps = {
   decisions?: ReadonlyArray<DecisionRow>
   decisionsStatus?: ReactNode
   clients: ComponentProps<typeof AgentClientsBox>
+  servers: ComponentProps<typeof AgentServersBox>
 }
 
 const WHEN_OPTIONS: ReadonlyArray<readonly [SimWhen, string]> = [
@@ -57,6 +59,7 @@ export function AgentsPage(props: AgentsPageProps) {
       <div className='grid grid-cols-[minmax(0,1fr)_360px] gap-6 max-lg:grid-cols-1'>
         <div className='grid content-start gap-6'>
           <AgentClientsBox {...props.clients} />
+          <AgentServersBox {...props.servers} />
           <Box
             title='Policies'
             actions={

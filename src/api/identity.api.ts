@@ -11,6 +11,7 @@ import {
 import { applicationType, toApplication } from '@/domain/identity/adapters/application'
 import { toUser, toUserView } from '@/domain/identity/adapters/user'
 import { clientRow } from '@/domain/identity/adapters/agent-client'
+import { serverRow } from '@/domain/identity/adapters/agent-server'
 import { toDecisionRow } from '@/domain/identity/adapters/decision'
 import { mergeDeliveries, toDelivery } from '@/domain/identity/adapters/delivery'
 import {
@@ -92,6 +93,7 @@ export const identityKeys = {
   policies: (deploymentId: string) => ['identity', 'policies', deploymentId] as const,
   agents: (deploymentId: string) => ['identity', 'agents', deploymentId] as const,
   agentClients: (deploymentId: string) => ['identity', 'agents', deploymentId, 'clients'] as const,
+  agentServers: (deploymentId: string) => ['identity', 'agents', deploymentId, 'servers'] as const,
   activeUsers: (deploymentId: string) => ['identity', 'active-users', deploymentId] as const,
   decisions: (deploymentId: string) => ['identity', 'decisions', deploymentId] as const,
   webhooks: (deploymentId: string) => ['identity', 'webhooks', deploymentId] as const,
@@ -550,6 +552,83 @@ export function useSetAgentApproval() {
       ).data,
     onSettled: () =>
       client.invalidateQueries({ queryKey: identityKeys.agentClients(deploymentId) }),
+  })
+}
+
+export function useAgentServers() {
+  const { orgId, deploymentId } = useScope()
+  return useQuery({
+    queryKey: identityKeys.agentServers(deploymentId),
+    queryFn: async ({ signal }) =>
+      await createApi(signal).get(
+        '/organisations/{organisation_id}/deployments/{deployment_id}/agents/servers',
+        { path: deploymentPath({ orgId, deploymentId }) }
+      ),
+    select: (response) => response.data.map(serverRow),
+    enabled: Boolean(orgId && deploymentId),
+  })
+}
+
+export function useRegisterAgentServer() {
+  const client = useQueryClient()
+  const { orgId, deploymentId } = useScope()
+  return useMutation({
+    mutationFn: async (body: Schemas.RegisterAgentServerRequest) =>
+      (
+        await createApi().post(
+          '/organisations/{organisation_id}/deployments/{deployment_id}/agents/servers',
+          { path: deploymentPath({ orgId, deploymentId }), body }
+        )
+      ).data,
+    onSettled: () =>
+      client.invalidateQueries({ queryKey: identityKeys.agentServers(deploymentId) }),
+  })
+}
+
+export function useChangeAgentServer() {
+  const client = useQueryClient()
+  const { orgId, deploymentId } = useScope()
+  return useMutation({
+    mutationFn: async (v: { serverId: string; body: Schemas.ChangeAgentServerRequest }) =>
+      (
+        await createApi().put(
+          '/organisations/{organisation_id}/deployments/{deployment_id}/agents/servers/{server_id}',
+          {
+            path: { ...deploymentPath({ orgId, deploymentId }), server_id: v.serverId },
+            body: v.body,
+          }
+        )
+      ).data,
+    onSettled: () =>
+      client.invalidateQueries({ queryKey: identityKeys.agentServers(deploymentId) }),
+  })
+}
+
+export function useRemoveAgentServer() {
+  const client = useQueryClient()
+  const { orgId, deploymentId } = useScope()
+  return useMutation({
+    mutationFn: async (v: { serverId: string }) =>
+      await createApi().delete(
+        '/organisations/{organisation_id}/deployments/{deployment_id}/agents/servers/{server_id}',
+        { path: { ...deploymentPath({ orgId, deploymentId }), server_id: v.serverId } }
+      ),
+    onSettled: () =>
+      client.invalidateQueries({ queryKey: identityKeys.agentServers(deploymentId) }),
+  })
+}
+
+export function useDiscoverAgentServer() {
+  const client = useQueryClient()
+  const { orgId, deploymentId } = useScope()
+  return useMutation({
+    mutationFn: async (v: { serverId: string }) =>
+      await createApi().post(
+        '/organisations/{organisation_id}/deployments/{deployment_id}/agents/servers/{server_id}/discover',
+        { path: { ...deploymentPath({ orgId, deploymentId }), server_id: v.serverId } }
+      ),
+    onSettled: () =>
+      client.invalidateQueries({ queryKey: identityKeys.agentServers(deploymentId) }),
   })
 }
 
