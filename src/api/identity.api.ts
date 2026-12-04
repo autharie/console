@@ -13,6 +13,7 @@ import { toUser, toUserView } from '@/domain/identity/adapters/user'
 import { clientRow } from '@/domain/identity/adapters/agent-client'
 import { serverRow } from '@/domain/identity/adapters/agent-server'
 import { groupEvents } from '@/domain/identity/adapters/webhook-catalog'
+import { updateBody, type PolicyForm } from '@/domain/identity/adapters/policy-edit'
 import { toDecisionRow } from '@/domain/identity/adapters/decision'
 import { mergeDeliveries, toDelivery } from '@/domain/identity/adapters/delivery'
 import {
@@ -433,7 +434,7 @@ export function useCreatedApplication(id: string) {
   return { application: created.data?.find((a) => a.id === id), ready: Boolean(created.data) }
 }
 
-export function useIdentityPolicies() {
+function usePoliciesQuery<T>(select: (policies: Schemas.AgentPolicy[]) => T) {
   const { orgId, deploymentId } = useScope()
   return useQuery({
     queryKey: identityKeys.policies(deploymentId),
@@ -444,11 +445,23 @@ export function useIdentityPolicies() {
       )
       return sortPolicies(response.data)
     },
-    select: (policies) => policies.map(toPolicy),
+    select,
     enabled: Boolean(orgId && deploymentId),
     refetchInterval: (query) =>
       hasPendingPolicy(query.state.data ?? []) ? WEBHOOK_POLL_MS : false,
   })
+}
+
+const listPolicies = (policies: Schemas.AgentPolicy[]) => policies.map(toPolicy)
+
+export const useIdentityPolicies = () => usePoliciesQuery(listPolicies)
+
+export function useStoredPolicy(id: string) {
+  const select = useCallback(
+    (policies: Schemas.AgentPolicy[]) => policies.find((policy) => policy.id === id),
+    [id]
+  )
+  return usePoliciesQuery(select)
 }
 
 export function useActiveUsers() {
@@ -791,6 +804,27 @@ export function useCreatePolicy() {
           path: deploymentPath({ orgId, deploymentId }),
           body: toPolicyRequest(v.effect, v.match, name),
         }
+      )
+      return policyOf(response)
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: identityKeys.policies(deploymentId) }),
+  })
+}
+
+export function useUpdatePolicy() {
+  const client = useQueryClient()
+  const { orgId, deploymentId } = useScope()
+  return useMutation({
+    mutationFn: async (v: { id: string; form: PolicyForm }) => {
+      const stored = client
+        .getQueryData<Schemas.AgentPolicy[]>(identityKeys.policies(deploymentId))
+        ?.find((policy) => policy.id === v.id)
+      const body = stored ? updateBody(stored, v.form) : null
+      if (!body)
+        throw new Error('This policy was written outside the builder and cannot be edited.')
+      const response = await createApi().put(
+        '/organisations/{organisation_id}/deployments/{deployment_id}/agents/policies/{policy_id}',
+        { path: { ...deploymentPath({ orgId, deploymentId }), policy_id: v.id }, body }
       )
       return policyOf(response)
     },

@@ -20,6 +20,7 @@ import { ApplicationSheet, NewApplicationSheet } from './pages/feature/sheets/ap
 import {
   CedarSheet,
   ConnectAgentSheet,
+  EditPolicySheet,
   NewPolicySheet,
   RotateAgentSheet,
 } from './pages/feature/sheets/agent-sheets'
@@ -49,6 +50,7 @@ registerSheet('iorg', (id) => <OrganisationSheet id={id} />)
 registerSheet('newrole', () => <NewRoleSheet />)
 registerSheet('role', (id) => <RoleSheet id={id} />)
 registerSheet('newpolicy', () => <NewPolicySheet />)
+registerSheet('editpolicy', (id) => <EditPolicySheet id={id} />)
 registerSheet('cedar', (id) => <CedarSheet id={id} />)
 registerSheet('connectagent', () => <ConnectAgentSheet />)
 registerSheet('rotateagent', (id) => <RotateAgentSheet clientId={id} />)
