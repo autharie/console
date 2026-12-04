@@ -5,6 +5,7 @@ import { toAuditEvents, type AuditNames } from '@/domain/organisation/adapters/a
 import { toBilling, toBillingSummary, toInvoices } from '@/domain/organisation/adapters/billing'
 import { toCredential } from '@/domain/organisation/adapters/credential'
 import { toPendingInvitations } from '@/domain/organisation/adapters/invitation'
+import { mcpChange } from '@/domain/organisation/adapters/mcp'
 import { invitationLink } from '@/domain/organisation/adapters/invitation-link'
 import { can } from '@/domain/organisation/adapters/permissions'
 import { latestVersion } from '@/domain/organisation/adapters/release'
@@ -589,6 +590,25 @@ export const usePutBillingAccount = () => {
         body: v.body,
       }),
     onSuccess: (_saved, v) => client.invalidateQueries({ queryKey: orgKeys.billing(v.orgId) }),
+  })
+}
+
+export const useSetOrganisationMcp = () => {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (v: { orgId: string; enabled: boolean }) =>
+      (
+        await createApi().patch('/organisations/{organisation_id}', {
+          path: { organisation_id: v.orgId },
+          body: mcpChange(v.enabled),
+        })
+      ).data,
+    onSettled: async (_data, _error, v) => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: sharedKeys.organisation(v.orgId) }),
+        client.invalidateQueries({ queryKey: sharedKeys.organisations }),
+      ])
+    },
   })
 }
 

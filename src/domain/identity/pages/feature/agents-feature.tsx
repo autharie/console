@@ -7,7 +7,10 @@ import {
   useAgentServers,
   useIdentityPolicies,
 } from '@/api/identity.api'
+import { useParams } from '@tanstack/react-router'
+
 import { EmptyState } from '@/components/mockup'
+import { orgPath } from '@/lib/nav'
 
 import { accessStatusLines, realmOptions } from '../../adapters/agent-access'
 import { evaluateCall } from '../../lib/policy'
@@ -27,6 +30,7 @@ export function AgentsFeature() {
   const decisionQuery = useAgentDecisions(policies)
   const settingsQuery = useAgentSettings()
   const settings = settingsQuery.data
+  const { orgId = '' } = useParams({ strict: false }) as { orgId?: string }
   const pageRealm = useRealmName().name
   const deploymentRealms = useDeploymentRealmNames()
   const accessActions = useAgentAccessActions(pageRealm)
@@ -67,6 +71,8 @@ export function AgentsFeature() {
         realm: settings?.realm ?? '',
         realms: realmOptions(deploymentRealms.names, settings?.realm ?? ''),
         lines: settings ? accessStatusLines(settings) : [],
+        mcpEnabled: settings?.organisation_mcp_enabled ?? true,
+        settingsTarget: orgPath(orgId, 'settings/general'),
         saving: accessActions.saving,
         onEnabled: (value) => {
           if (!settings) return

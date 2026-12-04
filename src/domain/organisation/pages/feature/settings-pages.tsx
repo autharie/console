@@ -11,17 +11,19 @@ import {
   useOrgMembers,
   useOrgUsageSeries,
   usePutBillingAccount,
+  useSetOrganisationMcp,
   useStatements,
   useTokens,
   useTransfer,
 } from '@/api/organisation.api'
 import { useCloudProviders, useOrganisation, useSetMemberRole } from '@/api/shared.api'
 import { paginate } from '@/components/mockup'
-import { confirmByKey, toast, type MenuEntry } from '@/components/mockup/layer'
+import { confirmByKey, confirmDialog, toast, type MenuEntry } from '@/components/mockup/layer'
 import { go, orgPath } from '@/lib/nav'
 import { safeExternalUrl } from '@/lib/safe-url'
 
 import { connectableProviders } from '../../adapters/credential'
+import { MCP_OFF_BODY, MCP_OFF_TITLE, mcpDisabled, mcpToggleStep } from '../../adapters/mcp'
 import { PERM, missingPermissionMessage } from '../../adapters/permissions'
 import { NO_ROLE } from '../../adapters/invitation'
 import { roleChoices } from '../../adapters/role'
@@ -65,6 +67,9 @@ function GeneralForms({
   const billing = useBilling(orgId)
   const save = usePutBillingAccount()
   const canSave = useCan(orgId, PERM.manageBilling)
+  const canManageOrg = useCan(orgId, PERM.manageOrganisation)
+  const organisation = useOrganisation(orgId)
+  const setMcp = useSetOrganisationMcp()
   const account = billing.account
   const [form, setForm] = useState<GeneralForm>(() =>
     account
@@ -108,8 +113,33 @@ function GeneralForms({
     )
   }
 
+  const applyMcp = (enabled: boolean) => setMcp.mutate({ orgId, enabled }, { onError: toastError })
+
+  const changeMcp = (next: boolean) => {
+    if (mcpToggleStep(next) === 'apply') {
+      applyMcp(next)
+      return
+    }
+    confirmDialog({
+      title: MCP_OFF_TITLE,
+      body: MCP_OFF_BODY,
+      confirmLabel: 'Turn off',
+      danger: true,
+      onConfirm: () => applyMcp(next),
+    })
+  }
+
   return (
     <GeneralView
+      mcp={{
+        enabled: organisation.data?.mcpEnabled ?? false,
+        disabled: mcpDisabled({
+          allowed: canManageOrg,
+          saving: setMcp.isPending,
+          ready: organisation.data !== undefined,
+        }),
+        onChange: changeMcp,
+      }}
       orgRef={orgRef}
       orgName={orgName}
       form={form}

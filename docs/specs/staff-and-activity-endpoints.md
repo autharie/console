@@ -77,3 +77,16 @@ Acceptance
 - F.6 A refusal (403 feature off, 409 not a FerrisKey deployment) shows the API message.
 
 Out of scope: policy edit (`PUT .../agents/policies/{id}`).
+
+## G. Organisation MCP switch
+
+Goal: call `PATCH /organisations/{id}` with `{mcp_enabled}`. Agents only run when the organisation has it on (the API publishes `enabled = agents on && mcp_enabled`); the console had no control for it, so a deployment with agents on never got a ready gateway.
+
+Invariants: only `mcp_enabled` is sent (the API refuses any other field with 422). [type] The switch is disabled without the manage-organisation right (never hidden). [test]
+
+Acceptance
+
+- G.1 Organisation Settings > General shows an "AI agents (MCP)" box with a switch reflecting `organisation.mcp_enabled`.
+- G.2 Toggling calls `PATCH /organisations/{id}` with `{mcp_enabled}` and refetches the organisation; a refusal shows the API message and the switch returns to the server value.
+- G.3 Turning it off confirms first (agents on every deployment of the organisation stop).
+- G.4 In the Agent access box, when `organisation_mcp_enabled` is false, a notice says agents do not run until MCP is enabled for the organisation, with a link to Settings > General.
