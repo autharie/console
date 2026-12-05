@@ -253,6 +253,7 @@ export function AppHeader({ route }: { route: SpaceRoute }) {
             { label: <>Dark{check('dark')}</>, pick: 'act:theme:dark' },
             { label: <>System{check('system')}</>, pick: 'act:theme:system' },
             null,
+            { label: 'Switch account', pick: 'act:switchaccount' },
             { label: 'Sign out', pick: 'act:signout' },
           ]}
         />
