@@ -335,7 +335,7 @@ export function useCreateIdentityUser() {
         },
         parseUserCreated
       ),
-    onSuccess: () =>
+    onSettled: () =>
       client.invalidateQueries({
         queryKey: identityKeys.userPages(scope.deploymentId, realm.name ?? ''),
       }),
