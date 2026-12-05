@@ -17,7 +17,6 @@ import type {
   ExitSurvey,
   Organisation,
   Policy,
-  Realm,
   Release,
   Tenant,
   User,
@@ -29,7 +28,6 @@ import { respond } from './respond'
 const db = {
   organisations: [] as Organisation[],
   deployments: structuredClone(FLEET_DEPLOYMENTS),
-  realms: [] as Realm[],
   applications: structuredClone(APPLICATIONS),
   users: structuredClone(USERS),
   policies: structuredClone(POLICIES),
@@ -76,7 +74,7 @@ export const peek = {
   deployments: allDeployments,
   deployment: (id: string) => allDeployments().find((d) => d.id === id),
   deploymentByName: (name: string) => allDeployments().find((d) => d.name === name),
-  realms: () => [...cachedRealms(), ...db.realms],
+  realms: () => cachedRealms(),
   applications: () => db.applications,
   application: (id: string) => db.applications.find((a) => a.id === id),
   users: () => db.users,
@@ -94,7 +92,6 @@ export const peek = {
 }
 
 export const listFleetDeployments = () => respond(db.deployments)
-export const listMockRealms = () => respond(db.realms)
 export const getIssuer = () => respond(ISSUER)
 export const listApplications = () => respond(db.applications)
 export const listUsers = () => respond(db.users)
@@ -121,12 +118,6 @@ export function removeOrganisation(id: string) {
   db.organisations = db.organisations.filter((o) => o.id !== id)
   emit('organisations')
   return respond(id)
-}
-
-export function addRealm(realm: Realm) {
-  db.realms.push(realm)
-  emit('realms')
-  return respond(realm)
 }
 
 export function addApplication(application: Application) {
@@ -162,7 +153,6 @@ export function updateDeployment(id: string, patch: Partial<Deployment>) {
 
 export function removeDeployment(id: string) {
   db.deployments = db.deployments.filter((d) => d.id !== id)
-  db.realms = db.realms.filter((r) => r.deploymentId !== id)
   emit('deployments', 'realms')
   return respond(id)
 }

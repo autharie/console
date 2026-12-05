@@ -196,6 +196,11 @@ export function parseUserRef(value: unknown): { id: string } {
   return { id: text(record(value), 'id') }
 }
 
+export function parseRealmCreated(value: unknown): { id: string; name: string } {
+  const source = record(value)
+  return { id: text(source, 'id'), name: text(source, 'name') }
+}
+
 export function parseRevoked(value: unknown): { id: string; revoked: number } {
   const source = record(value)
   const revoked = source.revoked

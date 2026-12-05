@@ -739,6 +739,7 @@ export namespace Schemas {
     | { id: string; type: "users.unlock" }
     | { id: string; type: "users.revoke_sessions" }
     | { id: string; type: "users.delete" }
+    | { display_name?: (string | null) | undefined; name: string; type: "realms.create" }
     | { type: "admin_access.issue" }
     | { type: "admin_user.issue" };
   export type IamPending = { status: string };
