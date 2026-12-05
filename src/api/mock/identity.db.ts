@@ -1,5 +1,5 @@
 import { USERS } from '@/domain/shared/data/users'
-import type { Application, Endpoint, Realm, User } from '@/domain/shared/types'
+import type { Application, Endpoint, User } from '@/domain/shared/types'
 import { APPLICATION_KINDS } from '@/domain/identity/data/constants'
 import {
   DEFAULT_ROLE_NAMES,
@@ -223,4 +223,3 @@ export function replayMockDeliveries(
   return respond(summary)
 }
 
-export const addRealm = (realm: Realm) => shared.addRealm(realm)

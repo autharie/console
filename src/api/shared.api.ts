@@ -176,14 +176,6 @@ export const useFleetDeployments = () => {
 }
 
 export const useRealms = () => {
-  const client = useQueryClient()
-  useEffect(
-    () =>
-      db.subscribe((changed) => {
-        if (changed === 'realms') void client.invalidateQueries({ queryKey: sharedKeys.mockRealms })
-      }),
-    [client]
-  )
   const deployments = useDeployments()
   const running = (deployments.data ?? []).filter((d) => d.status === 'ok')
   const lists = useQueries({
@@ -193,12 +185,10 @@ export const useRealms = () => {
     })),
     combine: combineLists<Realm>,
   })
-  const created = useQuery({ queryKey: sharedKeys.mockRealms, queryFn: db.listMockRealms })
   return {
-    data:
-      deployments.data && created.data && lists.data ? [...lists.data, ...created.data] : undefined,
-    isLoading: deployments.isLoading || lists.isLoading || created.isLoading,
-    error: deployments.error ?? lists.error ?? created.error,
+    data: deployments.data && lists.data ? lists.data : undefined,
+    isLoading: deployments.isLoading || lists.isLoading,
+    error: deployments.error ?? lists.error,
   }
 }
 
@@ -444,14 +434,6 @@ export const useMapStandardStorage = () => {
         client.invalidateQueries({ queryKey: sharedKeys.dataPlanes }),
         client.invalidateQueries({ queryKey: sharedKeys.fleetDeployments }),
       ]),
-  })
-}
-
-export const useAddRealm = () => {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: db.addRealm,
-    onSuccess: () => client.invalidateQueries({ queryKey: sharedKeys.mockRealms }),
   })
 }
 

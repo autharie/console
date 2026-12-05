@@ -19,6 +19,7 @@ import { mergeDeliveries, toDelivery } from '@/domain/identity/adapters/delivery
 import {
   parseApplicationDetail,
   parseApplicationPage,
+  parseRealmCreated,
   parsePasswordReset,
   parseJson,
   parseRevoked,
@@ -409,6 +410,48 @@ export function useRevokeUserSessions() {
       client.invalidateQueries({
         queryKey: identityKeys.userPages(scope.deploymentId, realm.name ?? ''),
       }),
+  })
+}
+
+export type NewRealmDraft = {
+  orgId: string
+  deploymentId: string
+  name: string
+  displayName: string
+}
+
+const REALM_LISTED_INTERVAL_MS = 2000
+const REALM_LISTED_TIMEOUT_MS = 30_000
+const REALM_PENDING_MESSAGE =
+  'The realm was created but the operator has not reported it yet. It will appear shortly.'
+
+export function useCreateRealm() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (draft: NewRealmDraft) => {
+      const displayName = draft.displayName.trim()
+      const created = await runIam(
+        draft,
+        'master',
+        {
+          type: 'realms.create',
+          name: draft.name,
+          ...(displayName ? { display_name: displayName } : {}),
+        },
+        parseRealmCreated
+      )
+      const key = sharedKeys.deploymentRealms(draft.deploymentId)
+      const listed = await until(
+        async () => {
+          await client.refetchQueries({ queryKey: key })
+          return client.getQueryData<Realm[]>(key)
+        },
+        (realms) => Boolean(realms?.some((r) => r.name === created.name)),
+        { intervalMs: REALM_LISTED_INTERVAL_MS, timeoutMs: REALM_LISTED_TIMEOUT_MS }
+      )
+      if (!listed) throw new Error(REALM_PENDING_MESSAGE)
+      return created
+    },
   })
 }
 
@@ -1277,12 +1320,6 @@ export const removeDefaultRole = async (name: string) => {
   const removed = await db.removeDefaultRole(name)
   await invalidate(identityKeys.defaultRoles)
   return removed
-}
-
-export const createRealm = async (realm: Realm) => {
-  const created = await db.addRealm(realm)
-  await invalidate(sharedKeys.realms, sharedKeys.mockRealms)
-  return created
 }
 
 export const replayMockDelivery = async (

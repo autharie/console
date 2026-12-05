@@ -1,13 +1,15 @@
-import { createRealm } from '@/api/identity.api'
+import { useCreateRealm } from '@/api/identity.api'
 import { useRealms } from '@/api/shared.api'
 import { closeLayer, toast } from '@/components/mockup/layer'
 import { go, isSpaceRoute, realmPath, useRoute } from '@/lib/nav'
+import { scopedId } from '@/domain/shared/ref'
 
 import { useClearSheetOnClose } from '@/lib/sheet-param'
 
+import { messageOf } from '../../../lib/errors'
 import { isRealmName, slug } from '../../../lib/text'
 import { ISSUER_HOST } from '../../../data/constants'
-import { Mono, SelectField, TextField } from '../../ui/form'
+import { Mono, TextField } from '../../ui/form'
 import { checkRules, reportErrors, useFields } from '../form-state'
 import { SheetShell, SubmitFooter } from '../sheet-kit'
 
@@ -15,7 +17,8 @@ export function NewRealmSheet() {
   useClearSheetOnClose('newrealm')
   const route = useRoute()
   const realms = useRealms().data
-  const { values, set, errors, setErrors } = useFields({ name: '', disp: '', copy: 'customers' })
+  const create = useCreateRealm()
+  const { values, set, errors, setErrors } = useFields({ name: '', disp: '' })
   const space = isSpaceRoute(route) ? route : null
 
   const submit = async () => {
@@ -23,7 +26,7 @@ export function NewRealmSheet() {
       {
         key: 'name',
         value: values.name,
-        message: 'Lowercase letters, digits and dashes',
+        message: 'Lowercase letters, digits and dashes, 63 characters at most',
         test: isRealmName,
       },
     ])
@@ -34,16 +37,19 @@ export function NewRealmSheet() {
       return
     }
     if (!space) return
-    const realm = {
-      id: crypto.randomUUID(),
-      deploymentId: space.deploymentId,
-      name,
-      mau: 0,
-      applications: 0,
+    try {
+      await create.mutateAsync({
+        orgId: space.orgId,
+        deploymentId: space.deploymentId,
+        name,
+        displayName: values.disp,
+      })
+    } catch (error) {
+      setErrors({ name: messageOf(error) })
+      return
     }
-    await createRealm(realm)
     closeLayer()
-    go(realmPath(space.orgId, space.deploymentId, realm.id, 'overview'))
+    go(realmPath(space.orgId, space.deploymentId, scopedId(space.deploymentId, name), 'overview'))
     toast(`Realm ${name} created`)
   }
 
@@ -52,7 +58,13 @@ export function NewRealmSheet() {
       sheetKey='newrealm'
       syncUrl={false}
       title='New realm'
-      footer={<SubmitFooter label='Create realm' onSubmit={submit} />}
+      footer={
+        <SubmitFooter
+          label={create.isPending ? 'Creating…' : 'Create realm'}
+          onSubmit={submit}
+          disabled={create.isPending}
+        />
+      }
     >
       <TextField
         label='Name'
@@ -76,17 +88,6 @@ export function NewRealmSheet() {
         value={values.disp}
         onChange={(v) => set('disp', v)}
       />
-      <SelectField
-        label='Start from'
-        value={values.copy}
-        options={[
-          ['customers', 'A copy of customers (branding, methods, roles)'],
-          ['staff', 'A copy of staff'],
-          ['empty', 'An empty realm'],
-        ]}
-        onChange={(v) => set('copy', v)}
-      />
-      <p className='m-0 text-[13px] text-subtle'>Users and applications are never copied.</p>
     </SheetShell>
   )
 }
