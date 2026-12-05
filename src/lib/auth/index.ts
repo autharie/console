@@ -73,6 +73,15 @@ export async function signIn(returnTo: string | null) {
   await userManager.signinRedirect({ state: safeReturnTo(returnTo) ?? '/' })
 }
 
+// Without account_chooser_enabled on the realm, FerrisKey shows a plain sign-in.
+export async function switchAccount() {
+  const { pathname, search, hash } = window.location
+  await userManager.signinRedirect({
+    prompt: 'select_account',
+    state: safeReturnTo(`${pathname}${search}${hash}`) ?? '/',
+  })
+}
+
 export async function handleCallback(): Promise<string> {
   const user = await userManager.signinCallback()
   if (!user) throw new Error('No session returned by the identity provider')

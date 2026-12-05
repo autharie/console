@@ -43,7 +43,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useQueryClient } from '@tanstack/react-query'
 import { NOTES } from '@/domain/shared/data/notes'
 import type { Deployment, Realm } from '@/domain/shared/types'
-import { signOut } from '@/lib/auth'
+import { signOut, switchAccount } from '@/lib/auth'
 import { cn } from '@/lib/utils'
 import {
   currentRoute,
@@ -205,6 +205,9 @@ registerAction('theme', (mode) => {
 })
 registerAction('signout', () => {
   void signOut()
+})
+registerAction('switchaccount', () => {
+  void switchAccount()
 })
 
 type PickContext = { deployments?: ReadonlyArray<Deployment>; realms?: ReadonlyArray<Realm> }
