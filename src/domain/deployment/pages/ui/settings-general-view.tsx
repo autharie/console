@@ -80,7 +80,7 @@ export function SettingsGeneralView({
       </div>
       <SectionTitle
         title='Admin access'
-        description='Credentials for the FerrisKey admin console of this deployment. Issuing new ones replaces the previous ones.'
+        description="A client secret that administers this deployment's FerrisKey. Use it to create your first admin user."
       />
       <div>
         <Button onClick={onIssueAdminAccess} disabled={issuing}>

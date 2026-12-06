@@ -42,11 +42,11 @@ export function showAdminAccess(
       </Box>
       {commands ? (
         <>
-          <div className='mt-3 flex items-center justify-between text-[13px] text-subtle'>
-            Create your first admin user
-            <CopyButton value={commands} onCopied={copied} />
+          <div className='mt-3 flex items-center justify-between gap-3 text-[13px] text-subtle'>
+            <span className='whitespace-nowrap'>Create your first admin user</span>
+            <CopyButton value={commands} label='Copy commands' onCopied={copied} />
           </div>
-          <pre className='mt-1 max-h-60 overflow-auto rounded-md border bg-muted/40 p-3 font-mono text-xs'>
+          <pre className='mt-1 max-h-60 overflow-auto rounded-md border bg-muted/40 p-3 font-mono text-xs whitespace-pre'>
             {commands}
           </pre>
         </>
