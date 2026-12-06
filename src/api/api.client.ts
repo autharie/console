@@ -590,6 +590,7 @@ export namespace Schemas {
   export type DataplaneSelection = Every | Array<DataPlaneId>;
   export type DataplaneUpgradeActions = { actions: Array<Action>; dataplane_id: DataPlaneId };
   export type DataplaneUpgradesResponse = { data: Array<DataplaneUpgradeActions> };
+  export type DataplaneVersionsResponse = { data: Array<Version>; minimum?: (null | Version) | undefined };
   export type DeleteDeploymentResponse = { success: boolean };
   export type DeleteRoleResponse = { success: boolean };
   export type DeliveryStatus = "pending" | "delivering" | "succeeded" | "failed";
@@ -2551,6 +2552,13 @@ export namespace Endpoints {
     };
     response: Schemas.RequestedUpgradesResponse;
   };
+  export type get_List_dataplane_versions_handler = {
+    method: "GET";
+    path: "/platform/dataplanes/versions";
+    requestFormat: "json";
+    parameters: never;
+    response: Schemas.DataplaneVersionsResponse;
+  };
   export type get_List_dataplane_upgrades_handler = {
     method: "GET";
     path: "/platform/dataplanes/upgrades";
@@ -2985,6 +2993,7 @@ export type EndpointByMethod = {
     "/organisations/{organisation_id}/traces/{trace_id}": Endpoints.get_Get_trace_handler;
     "/platform/audit-log": Endpoints.get_List_fleet_audit_log_handler;
     "/platform/dataplanes/upgrades": Endpoints.get_List_dataplane_upgrades_handler;
+    "/platform/dataplanes/versions": Endpoints.get_List_dataplane_versions_handler;
     "/platform/deployments": Endpoints.get_List_estate_deployments_handler;
     "/platform/deployments/{deployment_id}/downtime": Endpoints.get_Get_deployment_downtime_handler;
     "/platform/deployments/{deployment_id}/uptime": Endpoints.get_Get_deployment_uptime_handler;

@@ -21,6 +21,8 @@ import { EmptyRow, Mono, Status, Subtle } from './cells'
 type Props = {
   dataPlaneNames: string[]
   versions: ReadonlyArray<string>
+  /** Why no version can be picked, shown under the form. */
+  versionsNote?: string
   dataPlane: string
   onDataPlane: (name: string) => void
   version: string
@@ -77,9 +79,9 @@ export function UpgradesPage(p: Props) {
           </div>
           <div className='w-40'>
             <Field label='Target version'>
-              <Select value={p.version} onValueChange={p.onVersion}>
+              <Select value={p.version} onValueChange={p.onVersion} disabled={!p.versions.length}>
                 <SelectTrigger aria-label='Target version'>
-                  <SelectValue />
+                  <SelectValue placeholder='No version' />
                 </SelectTrigger>
                 <SelectContent>
                   {p.versions.map((v) => (
@@ -92,11 +94,14 @@ export function UpgradesPage(p: Props) {
             </Field>
           </div>
           <div className='mb-4'>
-            <Button variant='pri' className='h-9' onClick={p.onStart}>
+            <Button variant='pri' className='h-9' onClick={p.onStart} disabled={!p.version}>
               Start upgrade…
             </Button>
           </div>
         </div>
+        {p.versionsNote ? (
+          <p className='px-4 pb-4 text-sm text-muted-foreground'>{p.versionsNote}</p>
+        ) : null}
       </Box>
       <SectionTitle title='Requests' />
       <Box>
