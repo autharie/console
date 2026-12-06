@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Deployment } from '@/domain/shared/types'
 
-import { buildAttention, isOutdated, isOverQuota, needsAttention, quotaRatio } from './org-math'
+import { buildAttention, isOutdated, isOverQuota, needsAttention, quotaRatio, seatLayout } from './org-math'
 
 const deployment = (patch: Partial<Deployment>): Deployment => ({
   id: 'd1',
@@ -48,5 +48,21 @@ describe('org math', () => {
     expect(items.map((i) => i.key)).toEqual(['fail-d2', 'upgrade-d1'])
     expect(items[1].title).toBe('acme-prod runs 0.9.1, 0.9.2 is available')
     expect(buildAttention([deployment({ version: '0.9.2' })], '0.9.2')).toEqual([])
+  })
+})
+
+describe('seatLayout', () => {
+  it('shows every seat when they fit in three rows', () => {
+    expect(seatLayout(3, 1, 10)).toEqual({ members: 3, pending: 1, free: 6, hidden: 0 })
+  })
+
+  it('collapses the rest into a counter past three rows', () => {
+    expect(seatLayout(3, 0, 100)).toEqual({ members: 3, pending: 0, free: 26, hidden: 71 })
+  })
+
+  it('never hides members behind the counter when the org is over its limit', () => {
+    const l = seatLayout(40, 0, 10)
+    expect(l.members + l.pending + l.free + 1).toBe(30)
+    expect(l.hidden).toBe(11)
   })
 })

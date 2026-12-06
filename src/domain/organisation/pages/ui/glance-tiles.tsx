@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 import type { Deployment, Member } from '@/domain/shared/types'
 
 import { uptimeLabel } from '../../adapters/usage'
-import { forecastOf, initialsOf, isOverQuota } from '../../lib/org-math'
+import { SEATS_PER_ROW, forecastOf, initialsOf, isOverQuota, seatLayout } from '../../lib/org-math'
 import type { AvailabilitySummary, BillingSummary } from '../../types'
 
 const TONE_BG = {
@@ -152,7 +152,7 @@ function SeatsTile({
   orgId: string
   maxUsers: number
 }) {
-  const free = Math.max(0, maxUsers - members.length - pending.length)
+  const seats = seatLayout(members.length, pending.length, maxUsers)
   return (
     <GlanceTile label='Team seats'>
       <Row>
@@ -161,28 +161,39 @@ function SeatsTile({
         </Big>
       </Row>
       <Sub>{pending.length ? `${pending.length} invitation pending` : 'no pending invitation'}</Sub>
-      <div className='mt-3 flex gap-1.5'>
-        {members.map((m) => (
+      <div
+        className='mt-3 grid gap-1.5'
+        style={{ gridTemplateColumns: `repeat(${SEATS_PER_ROW}, minmax(0, 1fr))` }}
+      >
+        {members.slice(0, seats.members).map((m) => (
           <i
             key={m.email}
             title={m.name}
-            className='grid size-8 place-items-center rounded-full bg-brand-soft text-xs font-medium text-brand not-italic'
+            className='grid aspect-square place-items-center rounded-full bg-brand-soft text-[10px] font-medium text-brand not-italic'
           >
             {initialsOf(m.name)}
           </i>
         ))}
-        {pending.map((email) => (
+        {pending.slice(0, seats.pending).map((email) => (
           <i
             key={email}
             title={email}
-            className='grid size-8 place-items-center rounded-full border border-dashed border-border-strong text-xs text-subtle not-italic'
+            className='grid aspect-square place-items-center rounded-full border border-dashed border-border-strong text-[10px] text-subtle not-italic'
           >
             …
           </i>
         ))}
-        {Array.from({ length: free }, (_, i) => (
-          <i key={i} className='size-8 rounded-full border border-dashed border-border' />
+        {Array.from({ length: seats.free }, (_, i) => (
+          <i key={i} className='aspect-square rounded-full border border-dashed border-border' />
         ))}
+        {seats.hidden ? (
+          <i
+            title={`${seats.hidden} more seats`}
+            className='grid aspect-square place-items-center rounded-full bg-secondary text-[10px] text-muted-foreground not-italic'
+          >
+            +{seats.hidden}
+          </i>
+        ) : null}
       </div>
       <div className='mt-auto'>
         <Button size='sm' asChild>

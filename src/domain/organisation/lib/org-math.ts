@@ -79,3 +79,20 @@ export function buildAttention(
     )
   return items.sort((a, b) => ORDER[a.kind] - ORDER[b.kind])
 }
+
+export const SEATS_PER_ROW = 10
+export const SEATS_MAX_ROWS = 3
+
+export type SeatLayout = { members: number; pending: number; free: number; hidden: number }
+
+export function seatLayout(members: number, pending: number, maxUsers: number): SeatLayout {
+  const capacity = SEATS_PER_ROW * SEATS_MAX_ROWS
+  const total = Math.max(maxUsers, members + pending)
+  if (total <= capacity) {
+    return { members, pending, free: total - members - pending, hidden: 0 }
+  }
+  const shown = capacity - 1
+  const m = Math.min(members, shown)
+  const p = Math.min(pending, shown - m)
+  return { members: m, pending: p, free: shown - m - p, hidden: total - shown }
+}
