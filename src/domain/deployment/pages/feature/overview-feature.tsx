@@ -38,6 +38,7 @@ import { AvailabilityPanel } from '../ui/availability-panel'
 import { ActivityBox, InstanceBox, QuotasBox } from '../ui/overview-side'
 import { OverviewView } from '../ui/overview-view'
 import { TrafficPanel } from '../ui/traffic-panel'
+import { AdminAccountFeature } from './admin-account-feature'
 import { DeploymentHeaderFeature } from './deployment-header-feature'
 import { firstProblem } from './first-problem'
 import { ErrorState, Loading } from './query-state'
@@ -168,6 +169,11 @@ export function OverviewFeature({ orgId, deploymentId, search, onSearch }: Props
       }
       side={
         <>
+          <AdminAccountFeature
+            deploymentId={deploymentId}
+            status={view?.status}
+            host={view?.hostname ?? ''}
+          />
           {view ? (
             <InstanceBox
               host={view.hostname ?? (issuer ? new URL(issuer).host : '')}

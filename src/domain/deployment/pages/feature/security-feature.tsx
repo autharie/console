@@ -143,7 +143,7 @@ export function SecurityFeature({ orgId, deploymentId, search, onSearch }: Props
           issue.mutate(
             { who: 'You' },
             {
-              onSuccess: (issued) => showAdminAccess('Admin access issued', issued),
+              onSuccess: (issued) => showAdminAccess('API client issued', issued),
               onError: (error) => toast(apiMessage(error)),
             }
           )

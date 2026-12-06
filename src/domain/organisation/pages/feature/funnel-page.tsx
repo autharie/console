@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useCan, useLatestRelease, useOrgTiers } from '@/api/organisation.api'
 import { useAddDeployment, useRegions, useTiers } from '@/api/shared.api'
 import { toast } from '@/components/mockup/layer'
+import { rememberCreated } from '@/domain/deployment/logic/admin-account'
 import { deploymentPath, go, orgPath } from '@/lib/nav'
 
 import { deploymentRequest } from '../../adapters/funnel'
@@ -46,6 +47,7 @@ export function FunnelPage() {
     if (!request) return toast('The latest release is still loading, try again in a moment')
     addDeployment.mutate(request, {
       onSuccess: (created) => {
+        if (created) rememberCreated(created.id)
         go(created ? deploymentPath(orgId, created.id, 'overview') : orgPath(orgId, 'deployments'))
         toast(`${draft.name} is being created`)
       },

@@ -1,7 +1,5 @@
 import {
-  apiMessage,
   useDeploymentDetail,
-  useIssueGrant,
   useReleaseAvailability,
   useUpgradeInFlight,
   useDeployment,
@@ -12,10 +10,10 @@ import { Menu, toast } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
 import { deploymentPath, go, orgPath, withSearch } from '@/lib/nav'
 
+import { adminConsoleUrl } from '../../logic/admin-account'
 import { nextRelease } from '../../adapters/upgrade'
 import { isStopped } from '../../adapters/status'
 import { DeploymentHeader } from '../ui/deployment-header'
-import { showAdminAccess } from './admin-access'
 import { confirmPause, confirmRestart, resumeDeployment } from './lifecycle'
 
 type Props = { orgId: string; deploymentId: string; onUpgrade: () => void }
@@ -25,7 +23,6 @@ export function DeploymentHeaderFeature({ orgId, deploymentId, onUpgrade }: Prop
   const detail = useDeploymentDetail(deploymentId).data?.view
   const releases = useReleaseAvailability(deploymentId).data
   useUpgradeInFlight(deploymentId)
-  const issue = useIssueGrant(deploymentId)
   const issuer = useIssuer().data ?? ''
   const host = detail?.hostname ?? (issuer ? new URL(issuer).host : '')
   const next = detail && releases ? nextRelease(releases, detail.version) : null
@@ -37,15 +34,9 @@ export function DeploymentHeaderFeature({ orgId, deploymentId, onUpgrade }: Prop
   }
 
   const openAdminConsole = () => {
-    if (issue.isPending) return
-    toast('Requesting admin access')
-    issue.mutate(
-      { who: 'You' },
-      {
-        onSuccess: (access) => showAdminAccess('Admin access issued', access),
-        onError: (error) => toast(apiMessage(error)),
-      }
-    )
+    const url = adminConsoleUrl(detail?.hostname ?? '')
+    if (!url) return toast('The deployment has no address yet')
+    window.open(url, '_blank', 'noopener,noreferrer')
   }
 
   const actions = (
@@ -90,7 +81,7 @@ export function DeploymentHeaderFeature({ orgId, deploymentId, onUpgrade }: Prop
       actionsMenu={actions}
       onCopyIssuer={copyIssuer}
       onOpenAdmin={openAdminConsole}
-      adminPending={issue.isPending}
+      adminPending={!detail?.hostname}
     />
   )
 }

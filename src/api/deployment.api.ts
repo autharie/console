@@ -37,6 +37,12 @@ import {
   type ToggleKey,
 } from '@/domain/deployment/adapters/upgrade'
 import {
+  ADMIN_REALM,
+  holdsAccount,
+  parseAdminAccount,
+  type AdminAccount,
+} from '@/domain/deployment/logic/admin-account'
+import {
   generateSealingKeyPair,
   IAM_POLL_MAX_MS,
   IAM_POLL_MS,
@@ -65,6 +71,7 @@ import type {
   MetricKey,
   TrafficRange,
 } from '@/domain/deployment/types'
+import { parseJson, parseUserPage } from '@/domain/identity/adapters/iam-result'
 import type { Deployment } from '@/domain/shared/types'
 import { getAccessToken } from '@/lib/auth'
 import { appConfig } from '@/lib/config'
@@ -100,6 +107,8 @@ export const deploymentKeys = {
   actions: (orgId: string, id: string) => ['deployment', 'actions', orgId, id] as const,
   action: (orgId: string, id: string, actionId: string) =>
     ['deployment', 'actions', orgId, id, actionId] as const,
+  adminAccountAll: (id: string) => ['deployment', 'admin-account', id] as const,
+  adminAccount: (id: string, email: string) => ['deployment', 'admin-account', id, email] as const,
   logsAll: ['deployment', 'logs'] as const,
   tracesAll: ['deployment', 'traces'] as const,
 }
@@ -782,25 +791,20 @@ const sleep = (ms: number, signal?: AbortSignal) =>
     signal?.addEventListener('abort', onAbort, { once: true })
   })
 
-async function issueAdminAccess(
+async function runMasterIam<T>(
   orgId: string,
   deploymentId: string,
+  operation: Schemas.IamOperationBody,
+  parse: (clear: string) => T,
   signal?: AbortSignal
-): Promise<AdminCredentials> {
+): Promise<T> {
   const api = createApi(signal)
   const path = { organisation_id: orgId, deployment_id: deploymentId }
   const keys = await generateSealingKeyPair()
   signal?.throwIfAborted()
   const accepted = await api.post(
     '/organisations/{organisation_id}/deployments/{deployment_id}/iam/requests',
-    {
-      path,
-      body: {
-        realm: 'master',
-        operation: { type: 'admin_access.issue' },
-        sealing_key: keys.publicJwk,
-      },
-    }
+    { path, body: { realm: ADMIN_REALM, operation, sealing_key: keys.publicJwk } }
   )
   const requestId = accepted.data.request_id
   const startedAt = Date.now()
@@ -811,12 +815,63 @@ async function issueAdminAccess(
       { path: { ...path, request_id: requestId } }
     )
     if (isSealed(result)) {
-      const clear = await openEnvelope(keys.privateKey, requestId, result.data.envelope)
-      return parseCredentials(clear)
+      return parse(await openEnvelope(keys.privateKey, requestId, result.data.envelope))
     }
     await sleep(IAM_POLL_MS, signal)
   }
   throw new Error('The data plane did not answer in time. Try again.')
+}
+
+const issueAdminAccess = (orgId: string, deploymentId: string, signal?: AbortSignal) =>
+  runMasterIam(orgId, deploymentId, { type: 'admin_access.issue' }, parseCredentials, signal)
+
+const ADMIN_LOOKUP_LIMIT = 50
+const ADMIN_ACCOUNT_STALE_MS = 5 * 60_000
+
+export function useAdminAccount(deploymentId: string, email: string, serving: boolean) {
+  const orgId = useOrgId()
+  return useQuery({
+    queryKey: deploymentKeys.adminAccount(deploymentId, email),
+    queryFn: async ({ signal }) => {
+      const page = await runMasterIam(
+        orgId,
+        deploymentId,
+        { type: 'users.list', page: 1, limit: ADMIN_LOOKUP_LIMIT, search: email },
+        (clear) => parseUserPage(parseJson(clear)),
+        signal
+      )
+      return holdsAccount(page.items, email)
+    },
+    enabled: Boolean(orgId && deploymentId && email && serving),
+    staleTime: ADMIN_ACCOUNT_STALE_MS,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retry: false,
+  })
+}
+
+export function useIssueAdminAccount(deploymentId: string) {
+  const orgId = useOrgId()
+  const client = useQueryClient()
+  const controller = useRef<AbortController | null>(null)
+  useEffect(() => {
+    const own = new AbortController()
+    controller.current = own
+    return () => own.abort()
+  }, [])
+  return useMutation({
+    gcTime: 0,
+    mutationFn: (): Promise<AdminAccount> =>
+      runMasterIam(
+        orgId,
+        deploymentId,
+        { type: 'admin_user.issue' },
+        (clear) => parseAdminAccount(parseJson(clear)),
+        controller.current?.signal
+      ),
+    onSuccess: () =>
+      client.setQueriesData({ queryKey: deploymentKeys.adminAccountAll(deploymentId) }, true),
+  })
 }
 
 export type IssuedAccess = AdminCredentials & { grant: Grant }
