@@ -124,10 +124,3 @@ export type AttentionItem = {
     | { type: 'upgrade'; deploymentId: string }
     | { type: 'pilot' }
 }
-
-export type FunnelDraft = {
-  name: string
-  region: string
-  tier: string
-  mau: number
-}
