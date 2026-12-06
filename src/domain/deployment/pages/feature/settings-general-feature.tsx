@@ -7,9 +7,10 @@ import {
   useMockSlice,
   useSaveGeneral,
 } from '@/api/deployment.api'
-import { toast } from '@/components/mockup/layer'
+import { confirmDialog, toast } from '@/components/mockup/layer'
 import { refOf } from '@/domain/shared/ref'
 
+import { REPLACE_WARNING } from '../../adapters/admin-access'
 import { generalOf } from '../../adapters/deployment-state'
 import { windowOptions } from '../../adapters/upgrade'
 import type { GeneralSettings } from '../../types'
@@ -64,16 +65,24 @@ export function SettingsGeneralFeature({ deploymentId }: { deploymentId: string 
       }
       onCopied={() => toast('Copied')}
       issuing={issue.isPending}
-      onIssueAdminAccess={() => {
-        if (issue.isPending) return
-        issue.mutate(
-          { who: 'You' },
-          {
-            onSuccess: (access) => showAdminAccess('Admin access issued', access),
-            onError: (error) => toast(apiMessage(error)),
-          }
-        )
-      }}
+      onIssueAdminAccess={() =>
+        confirmDialog({
+          title: 'Generate admin access',
+          body: REPLACE_WARNING,
+          confirmLabel: 'Confirm',
+          onConfirm: () => {
+            if (issue.isPending) return
+            issue.mutate(
+              { who: 'You' },
+              {
+                onSuccess: (access) =>
+                  showAdminAccess('Admin access issued', access, view.hostname ?? undefined),
+                onError: (error) => toast(apiMessage(error)),
+              }
+            )
+          },
+        })
+      }
     />
   )
 }

@@ -84,7 +84,7 @@ export function SettingsGeneralView({
       />
       <div>
         <Button onClick={onIssueAdminAccess} disabled={issuing}>
-          Issue admin credentials
+          Generate admin access
         </Button>
       </div>
       {changes ? (

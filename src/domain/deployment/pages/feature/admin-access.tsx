@@ -2,33 +2,55 @@ import { Box, CopyButton, RowList } from '@/components/mockup'
 import { DialogText, infoDialog, toast } from '@/components/mockup/layer'
 import type { IssuedAccess } from '@/api/deployment.api'
 
+import { curlCommands, tokenUrlOf } from '../../adapters/admin-access'
+
 export function showAdminAccess(
   title: string,
-  access: Pick<IssuedAccess, 'clientId' | 'clientSecret'>
+  access: Pick<IssuedAccess, 'clientId' | 'clientSecret'>,
+  host?: string
 ) {
+  const copied = () => toast('Copied')
+  const commands = host ? curlCommands(host) : null
   infoDialog(
     title,
     <>
       <DialogText>
-        Use these to sign in to the FerrisKey admin console. They stay valid until you issue new
-        ones, which replaces these.
+        Shown once. Store it in your secret manager now.
+        {commands ? ' Use it to create your first admin user.' : ''}
       </DialogText>
       <Box>
         <RowList
           rows={[
             {
-              label: 'Username',
-              value: <CopyButton value={access.clientId} strong onCopied={() => toast('Copied')} />,
+              label: 'Client ID',
+              value: <CopyButton value={access.clientId} strong onCopied={copied} />,
             },
             {
-              label: 'Password',
-              value: (
-                <CopyButton value={access.clientSecret} strong onCopied={() => toast('Copied')} />
-              ),
+              label: 'Client secret',
+              value: <CopyButton value={access.clientSecret} strong onCopied={copied} />,
             },
+            ...(host
+              ? [
+                  {
+                    label: 'Token URL',
+                    value: <CopyButton value={tokenUrlOf(host)} strong onCopied={copied} />,
+                  },
+                ]
+              : []),
           ]}
         />
       </Box>
+      {commands ? (
+        <>
+          <div className='mt-3 flex items-center justify-between text-[13px] text-subtle'>
+            Create your first admin user
+            <CopyButton value={commands} onCopied={copied} />
+          </div>
+          <pre className='mt-1 max-h-60 overflow-auto rounded-md border bg-muted/40 p-3 font-mono text-xs'>
+            {commands}
+          </pre>
+        </>
+      ) : null}
     </>
   )
 }
