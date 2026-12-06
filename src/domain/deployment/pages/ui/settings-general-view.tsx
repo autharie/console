@@ -14,6 +14,8 @@ type Props = {
   onReset: () => void
   onSave: () => void
   onCopied: () => void
+  issuing: boolean
+  onIssueAdminAccess: () => void
 }
 
 export function SettingsGeneralView({
@@ -25,6 +27,8 @@ export function SettingsGeneralView({
   onReset,
   onSave,
   onCopied,
+  issuing,
+  onIssueAdminAccess,
 }: Props) {
   return (
     <>
@@ -73,6 +77,15 @@ export function SettingsGeneralView({
             { label: 'Created', value: identifiers.created },
           ]}
         />
+      </div>
+      <SectionTitle
+        title='Admin access'
+        description='Credentials for the FerrisKey admin console of this deployment. Issuing new ones replaces the previous ones.'
+      />
+      <div>
+        <Button onClick={onIssueAdminAccess} disabled={issuing}>
+          Issue admin credentials
+        </Button>
       </div>
       {changes ? (
         <div className='pointer-events-none fixed inset-x-0 bottom-[calc(20px+env(safe-area-inset-bottom,0px))] z-30 flex justify-center px-4'>

@@ -1,6 +1,12 @@
 import { useState } from 'react'
 
-import { apiMessage, useDeploymentDetail, useMockSlice, useSaveGeneral } from '@/api/deployment.api'
+import {
+  apiMessage,
+  useDeploymentDetail,
+  useIssueGrant,
+  useMockSlice,
+  useSaveGeneral,
+} from '@/api/deployment.api'
 import { toast } from '@/components/mockup/layer'
 import { refOf } from '@/domain/shared/ref'
 
@@ -8,6 +14,7 @@ import { generalOf } from '../../adapters/deployment-state'
 import { windowOptions } from '../../adapters/upgrade'
 import type { GeneralSettings } from '../../types'
 import { SettingsGeneralView } from '../ui/settings-general-view'
+import { showAdminAccess } from './admin-access'
 import { firstProblem } from './first-problem'
 
 const KEYS: Array<keyof GeneralSettings> = ['name', 'description', 'window']
@@ -16,6 +23,7 @@ export function SettingsGeneralFeature({ deploymentId }: { deploymentId: string 
   const detail = useDeploymentDetail(deploymentId)
   const slice = useMockSlice(deploymentId)
   const save = useSaveGeneral(deploymentId)
+  const issue = useIssueGrant(deploymentId)
   const [edited, setEdited] = useState<GeneralSettings | null>(null)
 
   const problem = firstProblem(detail, slice)
@@ -55,6 +63,17 @@ export function SettingsGeneralFeature({ deploymentId }: { deploymentId: string 
         )
       }
       onCopied={() => toast('Copied')}
+      issuing={issue.isPending}
+      onIssueAdminAccess={() => {
+        if (issue.isPending) return
+        issue.mutate(
+          { who: 'You' },
+          {
+            onSuccess: (access) => showAdminAccess('Admin access issued', access),
+            onError: (error) => toast(apiMessage(error)),
+          }
+        )
+      }}
     />
   )
 }
