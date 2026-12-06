@@ -1,40 +1,59 @@
 import { describe, expect, it } from 'vitest'
 
-import type { Schemas } from '@/api/api.client'
+import { noLimits } from '@/domain/offers/adapters/limits'
+import type { CatalogueOffer } from '@/domain/offers/types'
 
-import { deploymentRequest, sanitizeName } from './funnel'
+import { chosenOffer, deploymentRequest, sanitizeName } from './funnel'
 
-const tier = (code: string, offer: Schemas.Offer) => ({ code, offer }) as Schemas.TierResponse
+const offer = (code: string, profile: CatalogueOffer['profile']): CatalogueOffer => ({
+  code,
+  name: code,
+  description: null,
+  priceMinor: 0,
+  limits: noLimits(),
+  profile,
+  selectable: true,
+  legacy: false,
+  subscriptions: 0,
+})
 
 describe('deployment request', () => {
-  it('always asks for the free offer and never sends a region', () => {
-    const request = deploymentRequest('o1', 'acme-eu', '0.9.2', [
-      tier('std-1', 'standard'),
-      tier('free-1', 'free'),
-    ])
+  it('sends the chosen offer code as tier and its profile as offer, never a region', () => {
+    const request = deploymentRequest('o1', 'acme-eu', '0.9.2', offer('pro-2026', 'standard'))
     expect(request).toEqual({
       orgId: 'o1',
       name: 'acme-eu',
       version: '0.9.2',
-      offer: 'free',
-      tier: 'free-1',
+      offer: 'standard',
+      tier: 'pro-2026',
     })
     expect(request && 'region' in request).toBe(false)
   })
 
-  it('has no tier code when the tiers are not loaded', () => {
-    expect(deploymentRequest('o1', 'x', '0.9.2', [])).toMatchObject({
-      offer: 'free',
-      tier: undefined,
-    })
+  it('refuses to build a request without a loaded version', () => {
+    expect(deploymentRequest('o1', 'x', null, offer('a', 'free'))).toBeNull()
+    expect(deploymentRequest('o1', 'x', '  ', offer('a', 'free'))).toBeNull()
   })
 
-  it('refuses to build a request without a loaded version', () => {
-    expect(deploymentRequest('o1', 'x', null, [])).toBeNull()
-    expect(deploymentRequest('o1', 'x', '  ', [])).toBeNull()
+  it('refuses to build a request without an offer', () => {
+    expect(deploymentRequest('o1', 'x', '0.9.2', undefined)).toBeNull()
   })
 
   it('keeps lowercase letters, digits and dashes in a name', () => {
     expect(sanitizeName('Acme EU_2!')).toBe('acmeeu2')
+  })
+})
+
+describe('chosen offer', () => {
+  const offers = [offer('a', 'free'), offer('b', 'standard')]
+
+  it('is the one picked', () => {
+    expect(chosenOffer(offers, 'b')?.code).toBe('b')
+  })
+
+  it('falls back to the first, and to nothing when there is none', () => {
+    expect(chosenOffer(offers, '')?.code).toBe('a')
+    expect(chosenOffer(offers, 'gone')?.code).toBe('a')
+    expect(chosenOffer([], 'a')).toBeUndefined()
   })
 })

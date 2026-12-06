@@ -317,6 +317,7 @@ export namespace Schemas {
     vat_number?: (string | null) | undefined;
   };
   export type BillingPeriod = string;
+  export type BillingUnit = "per_deployment_month";
   export type HexColor = string;
   export type BrandingColors = Partial<{
     error: null | HexColor;
@@ -481,6 +482,23 @@ export namespace Schemas {
     version: Version;
   };
   export type CreateDeploymentResponse = { data: Deployment };
+  export type TierLimits = Partial<{
+    deployments: number | null;
+    mcp_servers: number | null;
+    policies: number | null;
+    users: number | null;
+    webhooks: number | null;
+  }>;
+  export type CreateOfferRequest = {
+    code: string;
+    description?: (string | null) | undefined;
+    limits?: (null | TierLimits) | undefined;
+    name: string;
+    price_minor: number;
+    profile?: (null | Offer) | undefined;
+    selectable?: (boolean | null) | undefined;
+    unit?: (null | BillingUnit) | undefined;
+  };
   export type CreateOrganisationRequest = { name: string };
   export type OrganisationLimits = { max_instances: number; max_storage_gb: number; max_users: number };
   export type OrganisationName = string;
@@ -702,7 +720,6 @@ export namespace Schemas {
   export type GetDeploymentUsageResponse = { data: Array<UsageBucketResponse> };
   export type GetRoleResponse = { data: Role };
   export type GetUserOrganisationsResponse = { data: Array<Organisation> };
-  export type GrantOperatorRequest = { rights: Array<string> };
   export type HeaderName = string;
   export type HeartbeatRequest = Partial<{
     certificate_fingerprint: string | null;
@@ -721,6 +738,9 @@ export namespace Schemas {
         type: "applications.list";
       }
     | { id: string; type: "applications.get" }
+    | { type: "admin_access.issue" }
+    | { type: "admin_user.issue" }
+    | { display_name?: (string | null) | undefined; name: string; type: "realms.create" }
     | {
         limit?: (number | null) | undefined;
         page?: (number | null) | undefined;
@@ -733,16 +753,12 @@ export namespace Schemas {
         firstname?: (string | null) | undefined;
         lastname?: (string | null) | undefined;
         type: "users.create";
-        username?: (string | null) | undefined;
       }
     | { enabled: boolean; id: string; type: "users.set_enabled" }
     | { id: string; type: "users.reset_password" }
     | { id: string; type: "users.unlock" }
     | { id: string; type: "users.revoke_sessions" }
-    | { id: string; type: "users.delete" }
-    | { display_name?: (string | null) | undefined; name: string; type: "realms.create" }
-    | { type: "admin_access.issue" }
-    | { type: "admin_user.issue" };
+    | { id: string; type: "users.delete" };
   export type IamPending = { status: string };
   export type IamRequestData = { request_id: string };
   export type IamRequestAccepted = { data: IamRequestData };
@@ -899,14 +915,21 @@ export namespace Schemas {
   export type NetworkAccessResponse = { data: NetworkAccess };
   export type NodeOffer = { monthly_price: Money; node_type: NodeType };
   export type OfferDefaultView = { offer: Offer; quota: Quota };
-  export type PlatformOperator = {
-    granted_at: string;
-    granted_by?: (string | null) | undefined;
-    rights: PlatformRights;
-    subject: string;
+  export type OfferView = {
+    code: string;
+    currency: string;
+    description?: (string | null) | undefined;
+    legacy: boolean;
+    limits: TierLimits;
+    name: string;
+    price_minor: number;
+    profile: Offer;
+    selectable: boolean;
+    subscriptions?: (number | null) | undefined;
+    unit: BillingUnit;
   };
-  export type OperatorResponse = { data: PlatformOperator };
-  export type OperatorsResponse = { data: Array<PlatformOperator> };
+  export type OfferResponse = { data: OfferView };
+  export type OffersResponse = { data: Array<OfferView> };
   export type OrganisationQuotaKind = "deployments" | "members";
   export type OrganisationResponse = { data: Organisation };
   export type OutcomeItemReport = { message?: (string | null) | undefined; phase: string };
@@ -1183,6 +1206,13 @@ export namespace Schemas {
   };
   export type UpdateDeploymentRequest = Partial<{ log_shipping_enabled: boolean | null; name: string | null }>;
   export type UpdateDeploymentResponse = { data: Deployment };
+  export type UpdateOfferRequest = Partial<{
+    description: string | null;
+    limits: null | TierLimits;
+    name: string | null;
+    price_minor: number | null;
+    selectable: boolean | null;
+  }>;
   export type UpdateOrganisationRequest = Partial<{ mcp_enabled: boolean | null }>;
   export type UpdateRoleRequest = Partial<{ color: string | null; name: string | null; permissions: number | null }>;
   export type UpdateRoleResponse = { data: Role };
@@ -1457,6 +1487,13 @@ export namespace Endpoints {
       body: Schemas.AcceptInvitationRequest;
     };
     response: Schemas.AcceptInvitationResponse;
+  };
+  export type get_List_selectable_offers_handler = {
+    method: "GET";
+    path: "/offers";
+    requestFormat: "json";
+    parameters: never;
+    response: Schemas.OffersResponse;
   };
   export type post_Create_organisation_handler = {
     method: "POST";
@@ -2552,19 +2589,19 @@ export namespace Endpoints {
     };
     response: Schemas.RequestedUpgradesResponse;
   };
-  export type get_List_dataplane_versions_handler = {
-    method: "GET";
-    path: "/platform/dataplanes/versions";
-    requestFormat: "json";
-    parameters: never;
-    response: Schemas.DataplaneVersionsResponse;
-  };
   export type get_List_dataplane_upgrades_handler = {
     method: "GET";
     path: "/platform/dataplanes/upgrades";
     requestFormat: "json";
     parameters: never;
     response: Schemas.DataplaneUpgradesResponse;
+  };
+  export type get_List_dataplane_versions_handler = {
+    method: "GET";
+    path: "/platform/dataplanes/versions";
+    requestFormat: "json";
+    parameters: never;
+    response: Schemas.DataplaneVersionsResponse;
   };
   export type get_List_estate_deployments_handler = {
     method: "GET";
@@ -2619,30 +2656,39 @@ export namespace Endpoints {
     };
     response: Schemas.FeatureResponse;
   };
-  export type get_List_operators_handler = {
+  export type get_List_platform_offers_handler = {
     method: "GET";
-    path: "/platform/operators";
+    path: "/platform/offers";
     requestFormat: "json";
     parameters: never;
-    response: Schemas.OperatorsResponse;
+    response: Schemas.OffersResponse;
   };
-  export type put_Grant_operator_handler = {
-    method: "PUT";
-    path: "/platform/operators/{subject}";
+  export type post_Create_offer_handler = {
+    method: "POST";
+    path: "/platform/offers";
     requestFormat: "json";
     parameters: {
-      path: { subject: string };
-
-      body: Schemas.GrantOperatorRequest;
+      body: Schemas.CreateOfferRequest;
     };
-    response: Schemas.OperatorResponse;
+    response: Schemas.OfferResponse;
   };
-  export type delete_Revoke_operator_handler = {
-    method: "DELETE";
-    path: "/platform/operators/{subject}";
+  export type put_Update_offer_handler = {
+    method: "PUT";
+    path: "/platform/offers/{code}";
     requestFormat: "json";
     parameters: {
-      path: { subject: string };
+      path: { code: string };
+
+      body: Schemas.UpdateOfferRequest;
+    };
+    response: Schemas.OfferResponse;
+  };
+  export type delete_Delete_offer_handler = {
+    method: "DELETE";
+    path: "/platform/offers/{code}";
+    requestFormat: "json";
+    parameters: {
+      path: { code: string };
     };
     response: unknown;
   };
@@ -2932,6 +2978,7 @@ export type EndpointByMethod = {
     "/organisations/{organisation_id}/invitations": Endpoints.post_Invite_handler;
     "/organisations/{organisation_id}/roles": Endpoints.post_Create_role_handler;
     "/platform/dataplanes/upgrade": Endpoints.post_Upgrade_dataplanes_handler;
+    "/platform/offers": Endpoints.post_Create_offer_handler;
     "/releases/operator/{kind}": Endpoints.post_Publish_release_handler;
     "/releases/operator/{kind}/{version}/rollout/preview": Endpoints.post_Preview_rollout_coverage_handler;
   };
@@ -2940,6 +2987,7 @@ export type EndpointByMethod = {
     "/dataplanes": Endpoints.get_List_dataplanes_handler;
     "/dataplanes/{dataplane_id}": Endpoints.get_Get_dataplane_handler;
     "/dataplanes/{dataplane_id}/deployments": Endpoints.get_List_deployments_for_dataplane_handler;
+    "/offers": Endpoints.get_List_selectable_offers_handler;
     "/organisations/{organisation_id}": Endpoints.get_Get_organisation_handler;
     "/organisations/{organisation_id}/audit-log": Endpoints.get_List_audit_log_handler;
     "/organisations/{organisation_id}/billing/account": Endpoints.get_Get_billing_account_handler;
@@ -2998,7 +3046,7 @@ export type EndpointByMethod = {
     "/platform/deployments/{deployment_id}/downtime": Endpoints.get_Get_deployment_downtime_handler;
     "/platform/deployments/{deployment_id}/uptime": Endpoints.get_Get_deployment_uptime_handler;
     "/platform/features": Endpoints.get_List_platform_features_handler;
-    "/platform/operators": Endpoints.get_List_operators_handler;
+    "/platform/offers": Endpoints.get_List_platform_offers_handler;
     "/platform/organisations": Endpoints.get_List_tenants_handler;
     "/platform/organisations/{organisation_id}": Endpoints.get_Get_tenant_handler;
     "/platform/organisations/{organisation_id}/features": Endpoints.get_List_tenant_features_handler;
@@ -3028,7 +3076,7 @@ export type EndpointByMethod = {
     "/organisations/{organisation_id}/invitations/{invitation_id}": Endpoints.delete_Revoke_invitation_handler;
     "/organisations/{organisation_id}/members/{user_id}": Endpoints.delete_Remove_member_handler;
     "/organisations/{organisation_id}/roles/{role_id}": Endpoints.delete_Delete_role_handler;
-    "/platform/operators/{subject}": Endpoints.delete_Revoke_operator_handler;
+    "/platform/offers/{code}": Endpoints.delete_Delete_offer_handler;
   };
   put: {
     "/dataplanes/{dataplane_id}/service": Endpoints.put_Set_service_handler;
@@ -3048,7 +3096,7 @@ export type EndpointByMethod = {
     "/organisations/{organisation_id}/deployments/{deployment_id}/webhooks/{webhook_id}": Endpoints.put_Update_webhook_handler;
     "/organisations/{organisation_id}/members/{user_id}/roles": Endpoints.put_Set_member_roles_handler;
     "/platform/features/{key}": Endpoints.put_Set_feature_default_handler;
-    "/platform/operators/{subject}": Endpoints.put_Grant_operator_handler;
+    "/platform/offers/{code}": Endpoints.put_Update_offer_handler;
     "/platform/organisations/{organisation_id}/features/{key}": Endpoints.put_Set_tenant_feature_handler;
     "/platform/organisations/{organisation_id}/offers/{offer}": Endpoints.put_Set_tenant_offer_handler;
     "/platform/organisations/{organisation_id}/organisation-quotas/{kind}": Endpoints.put_Set_tenant_organisation_quota_handler;

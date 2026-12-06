@@ -9,6 +9,7 @@ import {
 } from '@/domain/platform/pages/feature/dataplanes-container'
 import { DeploymentsContainer } from '@/domain/platform/pages/feature/deployments-container'
 import { FeaturesContainer } from '@/domain/platform/pages/feature/features-container'
+import { OffersContainer } from '@/domain/platform/pages/feature/offers-container'
 import { OrganisationsContainer } from '@/domain/platform/pages/feature/organisations-container'
 import { OverviewContainer } from '@/domain/platform/pages/feature/overview-container'
 import { PlatformScope } from '@/domain/platform/pages/feature/platform-scope'
@@ -55,6 +56,7 @@ export const platformRoutes = [
   screen(`${base}/dataplanes/$dataplaneId`, parsePagedSearch, DataPlaneContainer),
   screen(`${base}/upgrades`, parsePagedSearch, UpgradesContainer),
   screen(`${base}/releases`, parsePagedSearch, ReleasesContainer),
+  screen(`${base}/offers`, parsePagedSearch, OffersContainer),
   screen(`${base}/features`, parseFeaturesSearch, FeaturesContainer),
   screen(`${base}/trail`, parsePagedSearch, TrailContainer),
 ]

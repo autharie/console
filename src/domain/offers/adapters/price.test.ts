@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest'
+
+import { euroInput, formatEuros, parseEuros, priceLine } from './price'
+
+describe('price formatting', () => {
+  it('shows whole euros without decimals and others with two', () => {
+    expect(formatEuros(4900)).toBe('€49')
+    expect(formatEuros(4950)).toBe('€49.50')
+    expect(formatEuros(5)).toBe('€0.05')
+    expect(formatEuros(123456700)).toBe('€1,234,567')
+  })
+
+  it('says Free for a zero price', () => {
+    expect(priceLine(0)).toBe('Free')
+    expect(priceLine(4900)).toBe('€49 / deployment / month')
+  })
+
+  it('fills the input with two decimals', () => {
+    expect(euroInput(4900)).toBe('49.00')
+    expect(euroInput(5)).toBe('0.05')
+    expect(euroInput(0)).toBe('0.00')
+  })
+})
+
+describe('euro parsing', () => {
+  it('converts to minor units without float drift', () => {
+    expect(parseEuros('49')).toBe(4900)
+    expect(parseEuros('49.9')).toBe(4990)
+    expect(parseEuros('0.29')).toBe(29)
+    expect(parseEuros(' 19,99 ')).toBe(1999)
+    expect(parseEuros('0')).toBe(0)
+  })
+
+  it('refuses what is not a price', () => {
+    for (const bad of ['', 'abc', '-1', '1.234', '1.', '.5', '1e3', '9999999999']) {
+      expect(parseEuros(bad)).toBeNull()
+    }
+  })
+})

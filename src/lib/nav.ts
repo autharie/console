@@ -40,6 +40,7 @@ export const TABS: Record<Level, ReadonlyArray<TabDef>> = {
     ['dataplanes', 'Data planes'],
     ['upgrades', 'Upgrades'],
     ['releases', 'Releases'],
+    ['offers', 'Offers'],
     ['features', 'Features'],
     ['trail', 'Trail'],
   ],
