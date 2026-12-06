@@ -62,6 +62,7 @@ export const platformKeys = {
   dataPlaneDeployments: (id: string) => ['platform', 'data-plane', id, 'deployments'] as const,
   releases: (kind: Schemas.DeploymentKind) => ['platform', 'releases', kind] as const,
   upgrades: ['platform', 'upgrades'] as const,
+  dataplaneVersions: ['platform', 'dataplane-versions'] as const,
   flags: ['platform', 'flags'] as const,
   mockFlags: ['platform', 'mock-flags'] as const,
   trail: ['platform', 'trail'] as const,
@@ -385,6 +386,17 @@ export function useUpgradeRequests() {
     error: firstError(upgrades.error, planes.error),
     refetch: () => Promise.all([upgrades.refetch(), planes.refetch()]),
   }
+}
+
+const DATAPLANE_VERSIONS_STALE_MS = 5 * 60_000
+
+export function useDataplaneVersions() {
+  return useQuery({
+    queryKey: platformKeys.dataplaneVersions,
+    queryFn: ({ signal }) => createApi(signal).get('/platform/dataplanes/versions'),
+    staleTime: DATAPLANE_VERSIONS_STALE_MS,
+    retry: false,
+  })
 }
 
 export function useFlags() {
