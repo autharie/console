@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 import { Icon, Sep } from '@/components/mockup/icons'
 import { Logo } from '@/components/mockup/icons'
-import { Menu, SwitcherPopover, openNotes, openSpotlight, toast } from '@/components/mockup/layer'
+import { Menu, SwitcherPopover, openSpotlight, toast } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useDeployments, useOrganisations, useRealms } from '@/api/shared.api'
@@ -193,14 +193,6 @@ export function AppHeader({ route }: { route: SpaceRoute }) {
         )}
       </nav>
       <div className='ml-auto flex flex-none items-center gap-2'>
-        <button
-          type='button'
-          title='Notes de maquette'
-          onClick={openNotes}
-          className='h-7 flex-none cursor-pointer rounded-md border border-dashed border-border-strong bg-transparent px-2.5 text-xs font-medium whitespace-nowrap text-subtle hover:border-brand-container hover:text-brand max-[860px]:hidden'
-        >
-          Notes
-        </button>
         <button
           type='button'
           onClick={openSpotlight}
