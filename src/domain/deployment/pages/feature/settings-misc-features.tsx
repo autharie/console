@@ -27,7 +27,7 @@ import {
   SettingsVersionView,
 } from '../ui/settings-misc-views'
 import { DeleteSurveyDialog } from './delete-survey'
-import { confirmPause, resumeDeployment, useDeleteDeployment } from './lifecycle'
+import { resumeDeployment, useDeleteDeployment } from './lifecycle'
 import { firstProblem } from './first-problem'
 import { ErrorState } from './query-state'
 import { useSheetFromUrl } from './use-sheet-from-url'
@@ -138,7 +138,6 @@ export function SettingsDangerFeature({ deploymentId }: { deploymentId: string }
       typed={typed}
       onTyped={setTyped}
       summary={`Deletes ${name}, its ${realmCount} realms, ${users} users and all backups. Applications using it stop working immediately.`}
-      onPause={() => confirmPause(deploymentId)}
       onResume={() => resumeDeployment(deploymentId)}
       onDelete={() =>
         openDialog(

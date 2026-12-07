@@ -1,4 +1,4 @@
-import { apiMessage, deploymentKeys, startDeployment, stopDeployment } from '@/api/deployment.api'
+import { apiMessage, deploymentKeys, startDeployment } from '@/api/deployment.api'
 import { createApi } from '@/api/http'
 import { queryClient } from '@/api/query-client'
 import { sharedKeys } from '@/api/shared.keys'
@@ -29,16 +29,6 @@ const refresh = (orgId: string, deploymentId: string) =>
     queryClient.invalidateQueries({ queryKey: deploymentKeys.state(deploymentId) }),
     queryClient.invalidateQueries({ queryKey: sharedKeys.orgDeployments(orgId) }),
   ])
-
-export function pauseDeployment(deploymentId: string) {
-  const orgId = orgOf(deploymentId)
-  stopDeployment(orgId, deploymentId)
-    .then(() => {
-      void refresh(orgId, deploymentId)
-      toast(`${deploymentSubject(deploymentId)} is paused`)
-    })
-    .catch((error: unknown) => toast(apiMessage(error)))
-}
 
 export function resumeDeployment(deploymentId: string) {
   const orgId = orgOf(deploymentId)
@@ -100,15 +90,6 @@ export const restartOptions = (deploymentId: string): ConfirmOptions => ({
   onConfirm: () => restartDeployment(deploymentId),
 })
 
-export const pauseOptions = (deploymentId: string): ConfirmOptions => ({
-  title: `Pause ${deploymentLabel(deploymentId)}?`,
-  body: 'All pods stop. Users cannot sign in until you resume. Data is kept. A paused deployment is still billed.',
-  typeToConfirm: shared.peek.deployment(deploymentId)?.name,
-  confirmLabel: 'Pause deployment',
-  danger: true,
-  onConfirm: () => pauseDeployment(deploymentId),
-})
-
 export function cutoverConfirm(
   source: string,
   recovery: Recovery,
@@ -124,4 +105,3 @@ export function cutoverConfirm(
 }
 
 export const confirmRestart = (deploymentId: string) => confirmDialog(restartOptions(deploymentId))
-export const confirmPause = (deploymentId: string) => confirmDialog(pauseOptions(deploymentId))

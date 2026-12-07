@@ -19,7 +19,6 @@ vi.mock('@/api/deployment.api', () => ({
   apiMessage: (e: unknown) => String(e),
   deploymentKeys: { state: () => [] },
   startDeployment: vi.fn(),
-  stopDeployment: vi.fn(),
 }))
 vi.mock('@/api/shared.api', () => ({ useRemoveDeployment: vi.fn() }))
 vi.mock('@/api/mock/shared.db', () => ({
