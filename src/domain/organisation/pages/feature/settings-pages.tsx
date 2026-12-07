@@ -19,7 +19,13 @@ import {
 } from '@/api/organisation.api'
 import { useCloudProviders, useOrganisation, useSetMemberRole } from '@/api/shared.api'
 import { paginate } from '@/components/mockup'
-import { confirmByKey, confirmDialog, toast, type MenuEntry } from '@/components/mockup/layer'
+import {
+  confirmByKey,
+  confirmDialog,
+  openDialog,
+  toast,
+  type MenuEntry,
+} from '@/components/mockup/layer'
 import { go, orgPath } from '@/lib/nav'
 import { safeExternalUrl } from '@/lib/safe-url'
 
@@ -39,6 +45,7 @@ import { RolesView } from '../ui/roles-view'
 import { TokensView } from '../ui/tokens-view'
 import { UsageView } from '../ui/usage-view'
 import { toastError } from './toast-error'
+import { UpdateCardDialog } from './update-card-dialog'
 import { pageNumber, pageSizeOf, useOrgPage } from './use-org-page'
 import { useOpenSheet, useSheetFromUrl } from '@/lib/sheet-param'
 
@@ -282,7 +289,7 @@ export function RolesPage() {
   )
 }
 
-const BILLING_SHEETS = ['plans', 'card']
+const BILLING_SHEETS = ['plans']
 
 export function BillingPage() {
   const { orgId } = useOrgPage('settings/billing')
@@ -292,7 +299,6 @@ export function BillingPage() {
   const members = useOrgMembers(orgId)
   const organisation = useOrganisation(orgId)
   const canManage = useCan(orgId, PERM.manageBilling)
-  const openSheet = useOpenSheet()
   useSheetFromUrl(BILLING_SHEETS)
 
   const ready = Boolean(
@@ -312,7 +318,7 @@ export function BillingPage() {
           summary={statements.data.summary}
           invoices={statements.data.invoices}
           canManageBilling={canManage}
-          onUpdateCard={() => openSheet('card')}
+          onUpdateCard={() => openDialog(<UpdateCardDialog orgId={orgId} />)}
           onDownload={(invoice) => {
             const url = safeExternalUrl(invoice.url)
             if (url) window.open(url, '_blank', 'noopener,noreferrer')

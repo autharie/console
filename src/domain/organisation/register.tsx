@@ -14,7 +14,7 @@ import { toastError } from './pages/feature/toast-error'
 import { upgradeDeployments } from '@/api/organisation.api'
 import { isProviderKey } from './data/providers'
 import { AuditSheet } from './pages/feature/sheets/audit-sheet'
-import { CardSheet, PlansSheet } from './pages/feature/sheets/billing-sheets'
+import { PlansSheet } from './pages/feature/sheets/billing-sheets'
 import { CloudSheet, CredentialSheet } from './pages/feature/sheets/cloud-sheets'
 import { InviteSheet } from './pages/feature/sheets/invite-sheet'
 import {
@@ -30,7 +30,6 @@ registerSheet('newtoken', () => <NewTokenSheet />)
 registerSheet('cloud', (key) => (isProviderKey(key) ? <CloudSheet provider={key} /> : null))
 registerSheet('cred', (id) => <CredentialSheet id={id} />)
 registerSheet('plans', () => <PlansSheet />)
-registerSheet('card', () => <CardSheet />)
 registerSheet('audit', (id) => <AuditSheet id={id} />)
 registerSheet('neworg', () => <NewOrganisationSheet />)
 
