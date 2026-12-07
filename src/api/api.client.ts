@@ -199,6 +199,19 @@ export namespace Schemas {
   };
   export type AgentsResponse = { data: AgentsView };
   export type AllowList = Array<string>;
+  export type AnnouncementId = string;
+  export type AnnouncementStatus = "draft" | "published";
+  export type AnnouncementView = {
+    body: string;
+    created_at: string;
+    id: string;
+    link?: (string | null) | undefined;
+    published_at?: (string | null) | undefined;
+    status: AnnouncementStatus;
+    title: string;
+    updated_at: string;
+  };
+  export type AnnouncementResponse = { data: AnnouncementView };
   export type ApiError =
     | "TokenNotFound"
     | { BadRequest: { reason: string } }
@@ -398,6 +411,7 @@ export namespace Schemas {
   export type Every = "all";
   export type ComponentSelection = Every | Array<string>;
   export type CostEstimate = { max: Money; min: Money };
+  export type CreateAnnouncementRequest = { body: string; link?: (string | null) | undefined; title: string };
   export type SealingJwk = {
     alg?: (string | null) | undefined;
     d?: (string | null) | undefined;
@@ -695,12 +709,17 @@ export namespace Schemas {
     | "dataplane.removed"
     | "operator.granted"
     | "operator.revoked"
-    | "feature.default_changed";
+    | "feature.default_changed"
+    | "announcement.created"
+    | "announcement.updated"
+    | "announcement.published"
+    | "announcement.deleted";
   export type FleetAuditEntryId = string;
   export type FleetTarget =
     | { id: DataPlaneId; kind: "data_plane" }
     | { kind: "operator"; subject: string }
-    | { key: string; kind: "feature" };
+    | { key: string; kind: "feature" }
+    | { id: AnnouncementId; kind: "announcement" };
   export type FleetAuditEntry = {
     action: FleetAuditAction;
     actor: FleetActor;
@@ -804,6 +823,7 @@ export namespace Schemas {
   export type InviteRequest = { email: string; roles?: Array<string> | undefined };
   export type InviteResponse = { account_created: boolean; data: Invitation; token: string };
   export type ListActionsResponse = { data: Array<Action>; next_cursor?: (string | null) | undefined };
+  export type ListAnnouncementsResponse = { data: Array<AnnouncementView>; next_cursor?: (string | null) | undefined };
   export type ListAuditLogResponse = { data: Array<AuditEntry>; next_cursor?: (string | null) | undefined };
   export type ListBackupsResponse = { data: Array<Backup> };
   export type ListCloudProvidersResponse = { data: Array<Provider> };
@@ -955,6 +975,7 @@ export namespace Schemas {
     steps_through?: Array<string> | undefined;
     version: string;
   };
+  export type PublishedStatus = "published";
   export type PushLogsRequest = { ending?: (null | Ending) | undefined; lines: Array<LogLine> };
   export type PushLogsResponseData = { listening: boolean; relayed: number };
   export type PushLogsResponse = { data: PushLogsResponseData };
@@ -1057,6 +1078,7 @@ export namespace Schemas {
   };
   export type RotateAutonomousRequest = { sealing_key: SealingJwk };
   export type ServiceIntent = "draining" | "disabled" | "in_service";
+  export type SetAnnouncementStatusRequest = { status: PublishedStatus };
   export type SetBackupScheduleRequest = {
     at: string;
     day?: (string | null) | undefined;
@@ -1216,6 +1238,9 @@ export namespace Schemas {
     hits: Array<SpanHit>;
     total_hits: number;
   };
+  export type UnreadCount = { count: number };
+  export type UnreadAnnouncementsResponse = { data: UnreadCount };
+  export type UpdateAnnouncementRequest = Partial<{ body: string | null; link: string | null; title: string | null }>;
   export type UpdateDeploymentRequest = Partial<{ log_shipping_enabled: boolean | null; name: string | null }>;
   export type UpdateDeploymentResponse = { data: Deployment };
   export type UpdateOfferRequest = Partial<{
@@ -1313,6 +1338,29 @@ export namespace Schemas {
 export namespace Endpoints {
   // <Endpoints>
 
+  export type get_List_announcements_handler = {
+    method: "GET";
+    path: "/announcements";
+    requestFormat: "json";
+    parameters: {
+      query: Partial<{ cursor: string; limit: number }>;
+    };
+    response: Schemas.ListAnnouncementsResponse;
+  };
+  export type put_Mark_announcements_seen_handler = {
+    method: "PUT";
+    path: "/announcements/seen";
+    requestFormat: "json";
+    parameters: never;
+    response: unknown;
+  };
+  export type get_Count_unread_announcements_handler = {
+    method: "GET";
+    path: "/announcements/unread";
+    requestFormat: "json";
+    parameters: never;
+    response: Schemas.UnreadAnnouncementsResponse;
+  };
   export type post_Provider_events_handler = {
     method: "POST";
     path: "/billing/provider-events";
@@ -2585,6 +2633,55 @@ export namespace Endpoints {
     };
     response: Schemas.TraceDetail;
   };
+  export type get_List_platform_announcements_handler = {
+    method: "GET";
+    path: "/platform/announcements";
+    requestFormat: "json";
+    parameters: {
+      query: Partial<{ cursor: string; limit: number }>;
+    };
+    response: Schemas.ListAnnouncementsResponse;
+  };
+  export type post_Create_announcement_handler = {
+    method: "POST";
+    path: "/platform/announcements";
+    requestFormat: "json";
+    parameters: {
+      body: Schemas.CreateAnnouncementRequest;
+    };
+    response: Schemas.AnnouncementResponse;
+  };
+  export type delete_Delete_announcement_handler = {
+    method: "DELETE";
+    path: "/platform/announcements/{announcement_id}";
+    requestFormat: "json";
+    parameters: {
+      path: { announcement_id: string };
+    };
+    response: unknown;
+  };
+  export type patch_Update_announcement_handler = {
+    method: "PATCH";
+    path: "/platform/announcements/{announcement_id}";
+    requestFormat: "json";
+    parameters: {
+      path: { announcement_id: string };
+
+      body: Schemas.UpdateAnnouncementRequest;
+    };
+    response: Schemas.AnnouncementResponse;
+  };
+  export type put_Publish_announcement_handler = {
+    method: "PUT";
+    path: "/platform/announcements/{announcement_id}/status";
+    requestFormat: "json";
+    parameters: {
+      path: { announcement_id: string };
+
+      body: Schemas.SetAnnouncementStatusRequest;
+    };
+    response: Schemas.AnnouncementResponse;
+  };
   export type get_List_fleet_audit_log_handler = {
     method: "GET";
     path: "/platform/audit-log";
@@ -2949,54 +3046,9 @@ export namespace Endpoints {
 
 // <EndpointByMethod>
 export type EndpointByMethod = {
-  post: {
-    "/billing/provider-events": Endpoints.post_Provider_events_handler;
-    "/dataplanes": Endpoints.post_Create_dataplane_handler;
-    "/dataplanes/{dataplane_id}/actions:ack": Endpoints.post_Ack_dataplane_actions_handler;
-    "/dataplanes/{dataplane_id}/actions:claim": Endpoints.post_Claim_actions_handler;
-    "/dataplanes/{dataplane_id}/credential": Endpoints.post_Reissue_herald_credential_handler;
-    "/dataplanes/{dataplane_id}/deployments/{deployment_id}/actions:ack": Endpoints.post_Ack_actions_handler;
-    "/dataplanes/{dataplane_id}/deployments/{deployment_id}/archive": Endpoints.post_Report_archive_handler;
-    "/dataplanes/{dataplane_id}/deployments/{deployment_id}/drill": Endpoints.post_Report_drill_outcome_handler;
-    "/dataplanes/{dataplane_id}/deployments/{deployment_id}/logs/{session_id}": Endpoints.post_Push_logs_handler;
-    "/dataplanes/{dataplane_id}/deployments/{deployment_id}/outcome": Endpoints.post_Report_outcome_handler;
-    "/dataplanes/{dataplane_id}/heartbeat": Endpoints.post_Heartbeat_handler;
-    "/deployments/{deployment_id}/usage-metrics": Endpoints.post_Report_usage_metrics_handler;
-    "/invitations/accept": Endpoints.post_Accept_invitation_handler;
-    "/organisations": Endpoints.post_Create_organisation_handler;
-    "/organisations/{organisation_id}/billing/payment-method-session": Endpoints.post_Payment_method_session_handler;
-    "/organisations/{organisation_id}/cloud-credentials": Endpoints.post_Register_cloud_credential_handler;
-    "/organisations/{organisation_id}/cluster-profiles/estimate": Endpoints.post_Estimate_cluster_profile_handler;
-    "/organisations/{organisation_id}/deployments": Endpoints.post_Create_deployment_handler;
-    "/organisations/{organisation_id}/deployments/{deployment_id}/agents/autonomous": Endpoints.post_Create_autonomous_agent_handler;
-    "/organisations/{organisation_id}/deployments/{deployment_id}/agents/autonomous/{client_id}/rotate": Endpoints.post_Rotate_autonomous_secret_handler;
-    "/organisations/{organisation_id}/deployments/{deployment_id}/agents/clients/{client_id}/approve": Endpoints.post_Approve_agent_handler;
-    "/organisations/{organisation_id}/deployments/{deployment_id}/agents/clients/{client_id}/block": Endpoints.post_Block_agent_handler;
-    "/organisations/{organisation_id}/deployments/{deployment_id}/agents/clients/{client_id}/unblock": Endpoints.post_Unblock_agent_handler;
-    "/organisations/{organisation_id}/deployments/{deployment_id}/agents/policies": Endpoints.post_Create_agent_policy_handler;
-    "/organisations/{organisation_id}/deployments/{deployment_id}/agents/servers": Endpoints.post_Register_agent_server_handler;
-    "/organisations/{organisation_id}/deployments/{deployment_id}/agents/servers/{server_id}/discover": Endpoints.post_Discover_agent_server_handler;
-    "/organisations/{organisation_id}/deployments/{deployment_id}/backups": Endpoints.post_Ask_for_backup_handler;
-    "/organisations/{organisation_id}/deployments/{deployment_id}/backups/{backup_id}/restore": Endpoints.post_Restore_backup_handler;
-    "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/themes": Endpoints.post_Create_theme_handler;
-    "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/themes/deactivate": Endpoints.post_Deactivate_themes_handler;
-    "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/themes/{theme_id}/activate": Endpoints.post_Activate_theme_handler;
-    "/organisations/{organisation_id}/deployments/{deployment_id}/cutover": Endpoints.post_Cutover_handler;
-    "/organisations/{organisation_id}/deployments/{deployment_id}/iam/requests": Endpoints.post_Create_iam_request_handler;
-    "/organisations/{organisation_id}/deployments/{deployment_id}/start": Endpoints.post_Start_deployment_handler;
-    "/organisations/{organisation_id}/deployments/{deployment_id}/stop": Endpoints.post_Stop_deployment_handler;
-    "/organisations/{organisation_id}/deployments/{deployment_id}/upgrade": Endpoints.post_Upgrade_deployment_handler;
-    "/organisations/{organisation_id}/deployments/{deployment_id}/webhooks": Endpoints.post_Create_webhook_handler;
-    "/organisations/{organisation_id}/deployments/{deployment_id}/webhooks/{webhook_id}/deliveries/{delivery_id}/retry": Endpoints.post_Retry_webhook_delivery_handler;
-    "/organisations/{organisation_id}/deployments/{deployment_id}/webhooks/{webhook_id}/secret/rotate": Endpoints.post_Rotate_webhook_secret_handler;
-    "/organisations/{organisation_id}/invitations": Endpoints.post_Invite_handler;
-    "/organisations/{organisation_id}/roles": Endpoints.post_Create_role_handler;
-    "/platform/dataplanes/upgrade": Endpoints.post_Upgrade_dataplanes_handler;
-    "/platform/offers": Endpoints.post_Create_offer_handler;
-    "/releases/operator/{kind}": Endpoints.post_Publish_release_handler;
-    "/releases/operator/{kind}/{version}/rollout/preview": Endpoints.post_Preview_rollout_coverage_handler;
-  };
   get: {
+    "/announcements": Endpoints.get_List_announcements_handler;
+    "/announcements/unread": Endpoints.get_Count_unread_announcements_handler;
     "/cloud-providers": Endpoints.get_List_cloud_providers_handler;
     "/dataplanes": Endpoints.get_List_dataplanes_handler;
     "/dataplanes/{dataplane_id}": Endpoints.get_Get_dataplane_handler;
@@ -3053,6 +3105,7 @@ export type EndpointByMethod = {
     "/organisations/{organisation_id}/roles/{role_id}": Endpoints.get_Get_role_handler;
     "/organisations/{organisation_id}/traces/search": Endpoints.get_Search_traces_handler;
     "/organisations/{organisation_id}/traces/{trace_id}": Endpoints.get_Get_trace_handler;
+    "/platform/announcements": Endpoints.get_List_platform_announcements_handler;
     "/platform/audit-log": Endpoints.get_List_fleet_audit_log_handler;
     "/platform/dataplanes/upgrades": Endpoints.get_List_dataplane_upgrades_handler;
     "/platform/dataplanes/versions": Endpoints.get_List_dataplane_versions_handler;
@@ -3077,22 +3130,8 @@ export type EndpointByMethod = {
     "/users/@me/organisations": Endpoints.get_Get_user_organisations_handler;
     "/webhook-events": Endpoints.get_List_webhook_events_handler;
   };
-  delete: {
-    "/dataplanes/{dataplane_id}": Endpoints.delete_Delete_dataplane_handler;
-    "/organisations/{organisation_id}/cloud-credentials/{credential_id}": Endpoints.delete_Delete_cloud_credential_handler;
-    "/organisations/{organisation_id}/deployments/{deployment_id}": Endpoints.delete_Delete_deployment_handler;
-    "/organisations/{organisation_id}/deployments/{deployment_id}/agents/clients/{client_id}": Endpoints.delete_Delete_agent_handler;
-    "/organisations/{organisation_id}/deployments/{deployment_id}/agents/policies/{policy_id}": Endpoints.delete_Delete_agent_policy_handler;
-    "/organisations/{organisation_id}/deployments/{deployment_id}/agents/servers/{server_id}": Endpoints.delete_Remove_agent_server_handler;
-    "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/smtp": Endpoints.delete_Delete_smtp_handler;
-    "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/themes/{theme_id}": Endpoints.delete_Delete_theme_handler;
-    "/organisations/{organisation_id}/deployments/{deployment_id}/webhooks/{webhook_id}": Endpoints.delete_Delete_webhook_handler;
-    "/organisations/{organisation_id}/invitations/{invitation_id}": Endpoints.delete_Revoke_invitation_handler;
-    "/organisations/{organisation_id}/members/{user_id}": Endpoints.delete_Remove_member_handler;
-    "/organisations/{organisation_id}/roles/{role_id}": Endpoints.delete_Delete_role_handler;
-    "/platform/offers/{code}": Endpoints.delete_Delete_offer_handler;
-  };
   put: {
+    "/announcements/seen": Endpoints.put_Mark_announcements_seen_handler;
     "/dataplanes/{dataplane_id}/service": Endpoints.put_Set_service_handler;
     "/organisations/{organisation_id}/billing/account": Endpoints.put_Put_billing_account_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/agents": Endpoints.put_Put_agents_handler;
@@ -3109,6 +3148,7 @@ export type EndpointByMethod = {
     "/organisations/{organisation_id}/deployments/{deployment_id}/upgrade-settings": Endpoints.put_Set_upgrade_settings_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/webhooks/{webhook_id}": Endpoints.put_Update_webhook_handler;
     "/organisations/{organisation_id}/members/{user_id}/roles": Endpoints.put_Set_member_roles_handler;
+    "/platform/announcements/{announcement_id}/status": Endpoints.put_Publish_announcement_handler;
     "/platform/features/{key}": Endpoints.put_Set_feature_default_handler;
     "/platform/offers/{code}": Endpoints.put_Update_offer_handler;
     "/platform/organisations/{organisation_id}/features/{key}": Endpoints.put_Set_tenant_feature_handler;
@@ -3119,10 +3159,75 @@ export type EndpointByMethod = {
     "/releases/operator/{kind}/{version}/rollout": Endpoints.put_Widen_rollout_handler;
     "/releases/operator/{kind}/{version}/status": Endpoints.put_Move_release_handler;
   };
+  post: {
+    "/billing/provider-events": Endpoints.post_Provider_events_handler;
+    "/dataplanes": Endpoints.post_Create_dataplane_handler;
+    "/dataplanes/{dataplane_id}/actions:ack": Endpoints.post_Ack_dataplane_actions_handler;
+    "/dataplanes/{dataplane_id}/actions:claim": Endpoints.post_Claim_actions_handler;
+    "/dataplanes/{dataplane_id}/credential": Endpoints.post_Reissue_herald_credential_handler;
+    "/dataplanes/{dataplane_id}/deployments/{deployment_id}/actions:ack": Endpoints.post_Ack_actions_handler;
+    "/dataplanes/{dataplane_id}/deployments/{deployment_id}/archive": Endpoints.post_Report_archive_handler;
+    "/dataplanes/{dataplane_id}/deployments/{deployment_id}/drill": Endpoints.post_Report_drill_outcome_handler;
+    "/dataplanes/{dataplane_id}/deployments/{deployment_id}/logs/{session_id}": Endpoints.post_Push_logs_handler;
+    "/dataplanes/{dataplane_id}/deployments/{deployment_id}/outcome": Endpoints.post_Report_outcome_handler;
+    "/dataplanes/{dataplane_id}/heartbeat": Endpoints.post_Heartbeat_handler;
+    "/deployments/{deployment_id}/usage-metrics": Endpoints.post_Report_usage_metrics_handler;
+    "/invitations/accept": Endpoints.post_Accept_invitation_handler;
+    "/organisations": Endpoints.post_Create_organisation_handler;
+    "/organisations/{organisation_id}/billing/payment-method-session": Endpoints.post_Payment_method_session_handler;
+    "/organisations/{organisation_id}/cloud-credentials": Endpoints.post_Register_cloud_credential_handler;
+    "/organisations/{organisation_id}/cluster-profiles/estimate": Endpoints.post_Estimate_cluster_profile_handler;
+    "/organisations/{organisation_id}/deployments": Endpoints.post_Create_deployment_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/agents/autonomous": Endpoints.post_Create_autonomous_agent_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/agents/autonomous/{client_id}/rotate": Endpoints.post_Rotate_autonomous_secret_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/agents/clients/{client_id}/approve": Endpoints.post_Approve_agent_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/agents/clients/{client_id}/block": Endpoints.post_Block_agent_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/agents/clients/{client_id}/unblock": Endpoints.post_Unblock_agent_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/agents/policies": Endpoints.post_Create_agent_policy_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/agents/servers": Endpoints.post_Register_agent_server_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/agents/servers/{server_id}/discover": Endpoints.post_Discover_agent_server_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/backups": Endpoints.post_Ask_for_backup_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/backups/{backup_id}/restore": Endpoints.post_Restore_backup_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/themes": Endpoints.post_Create_theme_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/themes/deactivate": Endpoints.post_Deactivate_themes_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/themes/{theme_id}/activate": Endpoints.post_Activate_theme_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/cutover": Endpoints.post_Cutover_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/iam/requests": Endpoints.post_Create_iam_request_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/start": Endpoints.post_Start_deployment_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/stop": Endpoints.post_Stop_deployment_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/upgrade": Endpoints.post_Upgrade_deployment_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/webhooks": Endpoints.post_Create_webhook_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/webhooks/{webhook_id}/deliveries/{delivery_id}/retry": Endpoints.post_Retry_webhook_delivery_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/webhooks/{webhook_id}/secret/rotate": Endpoints.post_Rotate_webhook_secret_handler;
+    "/organisations/{organisation_id}/invitations": Endpoints.post_Invite_handler;
+    "/organisations/{organisation_id}/roles": Endpoints.post_Create_role_handler;
+    "/platform/announcements": Endpoints.post_Create_announcement_handler;
+    "/platform/dataplanes/upgrade": Endpoints.post_Upgrade_dataplanes_handler;
+    "/platform/offers": Endpoints.post_Create_offer_handler;
+    "/releases/operator/{kind}": Endpoints.post_Publish_release_handler;
+    "/releases/operator/{kind}/{version}/rollout/preview": Endpoints.post_Preview_rollout_coverage_handler;
+  };
+  delete: {
+    "/dataplanes/{dataplane_id}": Endpoints.delete_Delete_dataplane_handler;
+    "/organisations/{organisation_id}/cloud-credentials/{credential_id}": Endpoints.delete_Delete_cloud_credential_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}": Endpoints.delete_Delete_deployment_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/agents/clients/{client_id}": Endpoints.delete_Delete_agent_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/agents/policies/{policy_id}": Endpoints.delete_Delete_agent_policy_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/agents/servers/{server_id}": Endpoints.delete_Remove_agent_server_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/smtp": Endpoints.delete_Delete_smtp_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/themes/{theme_id}": Endpoints.delete_Delete_theme_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/webhooks/{webhook_id}": Endpoints.delete_Delete_webhook_handler;
+    "/organisations/{organisation_id}/invitations/{invitation_id}": Endpoints.delete_Revoke_invitation_handler;
+    "/organisations/{organisation_id}/members/{user_id}": Endpoints.delete_Remove_member_handler;
+    "/organisations/{organisation_id}/roles/{role_id}": Endpoints.delete_Delete_role_handler;
+    "/platform/announcements/{announcement_id}": Endpoints.delete_Delete_announcement_handler;
+    "/platform/offers/{code}": Endpoints.delete_Delete_offer_handler;
+  };
   patch: {
     "/organisations/{organisation_id}": Endpoints.patch_Update_organisation_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}": Endpoints.patch_Update_deployment_handler;
     "/organisations/{organisation_id}/roles/{role_id}": Endpoints.patch_Update_role_handler;
+    "/platform/announcements/{announcement_id}": Endpoints.patch_Update_announcement_handler;
     "/releases/operator/{kind}/{version}": Endpoints.patch_Revise_release_handler;
   };
 };
@@ -3130,10 +3235,10 @@ export type EndpointByMethod = {
 // </EndpointByMethod>
 
 // <EndpointByMethod.Shorthands>
-export type PostEndpoints = EndpointByMethod["post"];
 export type GetEndpoints = EndpointByMethod["get"];
-export type DeleteEndpoints = EndpointByMethod["delete"];
 export type PutEndpoints = EndpointByMethod["put"];
+export type PostEndpoints = EndpointByMethod["post"];
+export type DeleteEndpoints = EndpointByMethod["delete"];
 export type PatchEndpoints = EndpointByMethod["patch"];
 // </EndpointByMethod.Shorthands>
 
@@ -3200,17 +3305,6 @@ export class ApiClient {
     return response.text() as unknown as T;
   };
 
-  // <ApiClient.post>
-  post<Path extends keyof PostEndpoints, TEndpoint extends PostEndpoints[Path]>(
-    path: Path,
-    ...params: MaybeOptionalArg<TEndpoint["parameters"]>
-  ): Promise<TEndpoint["response"]> {
-    return this.fetcher("post", this.baseUrl + path, params[0]).then((response) =>
-      this.parseResponse(response),
-    ) as Promise<TEndpoint["response"]>;
-  }
-  // </ApiClient.post>
-
   // <ApiClient.get>
   get<Path extends keyof GetEndpoints, TEndpoint extends GetEndpoints[Path]>(
     path: Path,
@@ -3222,17 +3316,6 @@ export class ApiClient {
   }
   // </ApiClient.get>
 
-  // <ApiClient.delete>
-  delete<Path extends keyof DeleteEndpoints, TEndpoint extends DeleteEndpoints[Path]>(
-    path: Path,
-    ...params: MaybeOptionalArg<TEndpoint["parameters"]>
-  ): Promise<TEndpoint["response"]> {
-    return this.fetcher("delete", this.baseUrl + path, params[0]).then((response) =>
-      this.parseResponse(response),
-    ) as Promise<TEndpoint["response"]>;
-  }
-  // </ApiClient.delete>
-
   // <ApiClient.put>
   put<Path extends keyof PutEndpoints, TEndpoint extends PutEndpoints[Path]>(
     path: Path,
@@ -3243,6 +3326,28 @@ export class ApiClient {
     ) as Promise<TEndpoint["response"]>;
   }
   // </ApiClient.put>
+
+  // <ApiClient.post>
+  post<Path extends keyof PostEndpoints, TEndpoint extends PostEndpoints[Path]>(
+    path: Path,
+    ...params: MaybeOptionalArg<TEndpoint["parameters"]>
+  ): Promise<TEndpoint["response"]> {
+    return this.fetcher("post", this.baseUrl + path, params[0]).then((response) =>
+      this.parseResponse(response),
+    ) as Promise<TEndpoint["response"]>;
+  }
+  // </ApiClient.post>
+
+  // <ApiClient.delete>
+  delete<Path extends keyof DeleteEndpoints, TEndpoint extends DeleteEndpoints[Path]>(
+    path: Path,
+    ...params: MaybeOptionalArg<TEndpoint["parameters"]>
+  ): Promise<TEndpoint["response"]> {
+    return this.fetcher("delete", this.baseUrl + path, params[0]).then((response) =>
+      this.parseResponse(response),
+    ) as Promise<TEndpoint["response"]>;
+  }
+  // </ApiClient.delete>
 
   // <ApiClient.patch>
   patch<Path extends keyof PatchEndpoints, TEndpoint extends PatchEndpoints[Path]>(

@@ -2,6 +2,7 @@ import type { ComponentType } from 'react'
 import { createRoute } from '@tanstack/react-router'
 
 import '@/domain/platform/register'
+import { AnnouncementsContainer } from '@/domain/platform/pages/feature/announcements-container'
 import { BillingContainer } from '@/domain/platform/pages/feature/billing-container'
 import {
   DataPlaneContainer,
@@ -57,6 +58,7 @@ export const platformRoutes = [
   screen(`${base}/upgrades`, parsePagedSearch, UpgradesContainer),
   screen(`${base}/releases`, parsePagedSearch, ReleasesContainer),
   screen(`${base}/offers`, parsePagedSearch, OffersContainer),
+  screen(`${base}/announcements`, parsePagedSearch, AnnouncementsContainer),
   screen(`${base}/features`, parseFeaturesSearch, FeaturesContainer),
   screen(`${base}/trail`, parsePagedSearch, TrailContainer),
 ]
