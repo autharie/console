@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest'
 
 import type { Deployment } from '@/domain/shared/types'
 
-import { buildAttention, isOutdated, isOverQuota, needsAttention, quotaRatio, seatLayout } from './org-math'
+import {
+  buildAttention,
+  isOutdated,
+  isOverQuota,
+  needsAttention,
+  quotaRatio,
+  seatLayout,
+} from './org-math'
 
 const deployment = (patch: Partial<Deployment>): Deployment => ({
   id: 'd1',

@@ -3,7 +3,7 @@ import { createRoute } from '@tanstack/react-router'
 import '@/domain/organisation/register'
 import { AuditPage } from '@/domain/organisation/pages/feature/audit-page'
 import { DeploymentsPage } from '@/domain/organisation/pages/feature/deployments-page'
-import { FunnelPage } from '@/domain/organisation/pages/feature/funnel-page'
+import { NewDeploymentPage } from '@/domain/organisation/pages/feature/new-deployment-page'
 import { OverviewPage } from '@/domain/organisation/pages/feature/overview-page'
 import {
   BillingPage,
@@ -31,7 +31,7 @@ const page = (path: string, component: () => React.JSX.Element | null) =>
 export const orgRoutes = [
   page('overview', OverviewPage),
   page('deployments', DeploymentsPage),
-  page('deployments/new', FunnelPage),
+  page('deployments/new', NewDeploymentPage),
   page('audit', AuditPage),
   page('settings/general', GeneralPage),
   page('settings/members', MembersPage),
