@@ -1,7 +1,11 @@
 import { usePlatformAnnouncements } from '@/api/announcement.api'
 import { parsePagedSearch } from '../../search'
 import { AnnouncementsPage } from '../ui/announcements-page'
-import { deleteAnnouncement, publishAnnouncement } from './announcement-actions'
+import {
+  deleteAnnouncement,
+  publishAnnouncement,
+  unpublishAnnouncement,
+} from './announcement-actions'
 import { gate } from './gate'
 import { useSearchState } from './use-search-state'
 import { useOpenSheet, useUrlSheet } from './use-url-sheet'
@@ -20,8 +24,8 @@ export function AnnouncementsContainer() {
       loadingMore={list.isFetchingMore}
       onLoadMore={() => void list.loadMore()}
       onNew={() => openSheet('announcement')}
-      onEdit={(announcement) => openSheet(`announcement:${announcement.id}`)}
       onPublish={publishAnnouncement}
+      onUnpublish={unpublishAnnouncement}
       onDelete={deleteAnnouncement}
     />
   )

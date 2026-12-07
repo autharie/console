@@ -16,6 +16,10 @@ const VERBS: Record<Schemas.FleetAuditAction, string> = {
   'announcement.created': 'created',
   'announcement.updated': 'edited',
   'announcement.published': 'published',
+  'announcement.scheduled': 'scheduled',
+  'announcement.unpublished': 'unpublished',
+  'announcement.image_set': 'set the image of',
+  'announcement.image_removed': 'removed the image of',
   'announcement.deleted': 'deleted',
 }
 

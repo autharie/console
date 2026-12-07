@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 
 import type { Schemas } from '@/api/api.client'
-import { flattenPages, hasMorePages } from '@/domain/platform/adapters/cursor'
+import { flattenPages, hasMorePages, type CursorPage } from '@/domain/platform/adapters/cursor'
 import { useSession } from '@/store/session'
 
 import { createApi } from './http'
@@ -17,15 +17,14 @@ export const announcementKeys = {
 
 const LIST_PAGE_LIMIT = 20
 
-const useAnnouncementPages = (
+const useCursorPages = <T>(
   queryKey: readonly unknown[],
-  path: '/announcements' | '/platform/announcements'
+  fetchPage: (cursor: string | undefined, signal: AbortSignal) => Promise<CursorPage<T>>
 ) => {
   const query = useInfiniteQuery({
     queryKey,
     initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam, signal }) =>
-      createApi(signal).get(path, { query: { limit: LIST_PAGE_LIMIT, cursor: pageParam } }),
+    queryFn: ({ pageParam, signal }) => fetchPage(pageParam, signal),
     getNextPageParam: (last) => last.next_cursor ?? undefined,
   })
   const pages = query.data?.pages
@@ -40,10 +39,17 @@ const useAnnouncementPages = (
   }
 }
 
-export const useAnnouncements = () => useAnnouncementPages(announcementKeys.list, '/announcements')
+export const useAnnouncements = () =>
+  useCursorPages(announcementKeys.list, (cursor, signal) =>
+    createApi(signal).get('/announcements', { query: { limit: LIST_PAGE_LIMIT, cursor } })
+  )
 
 export const usePlatformAnnouncements = () =>
-  useAnnouncementPages(announcementKeys.platform, '/platform/announcements')
+  useCursorPages(announcementKeys.platform, (cursor, signal) =>
+    createApi(signal).get('/platform/announcements', {
+      query: { limit: LIST_PAGE_LIMIT, cursor },
+    })
+  )
 
 export function useUnreadAnnouncements() {
   const { signedIn } = useSession()
@@ -52,8 +58,7 @@ export function useUnreadAnnouncements() {
     enabled: signedIn,
     staleTime: 0,
     retry: false,
-    queryFn: async ({ signal }) =>
-      (await createApi(signal).get('/announcements/unread')).data.count,
+    queryFn: async ({ signal }) => (await createApi(signal).get('/announcements/unread')).data,
   })
 }
 
@@ -74,7 +79,22 @@ export const announcementActions = {
   markSeen: async () => {
     await createApi().put('/announcements/seen')
     await queryClient.cancelQueries({ queryKey: announcementKeys.unread })
-    queryClient.setQueryData<number>(announcementKeys.unread, 0)
+    queryClient.setQueryData<Schemas.UnreadAnnouncementsView>(announcementKeys.unread, {
+      count: 0,
+      important: null,
+    })
+  },
+  markOneSeen: async (id: string) => {
+    await createApi().put('/announcements/{announcement_id}/seen', {
+      path: { announcement_id: id },
+    })
+    await refresh(announcementKeys.unread)
+  },
+  recordClick: async (id: string) => {
+    await createApi().put('/announcements/{announcement_id}/click', {
+      path: { announcement_id: id },
+    })
+    await refresh(announcementKeys.unread)
   },
   create: async (body: Schemas.CreateAnnouncementRequest) => {
     try {
@@ -83,21 +103,20 @@ export const announcementActions = {
       await refreshStaff()
     }
   },
-  update: async (id: string, body: Schemas.UpdateAnnouncementRequest) => {
+  publish: async (id: string) => {
     try {
-      await createApi().patch('/platform/announcements/{announcement_id}', {
+      await createApi().put('/platform/announcements/{announcement_id}/publication', {
         path: { announcement_id: id },
-        body,
+        body: {},
       })
     } finally {
       await refreshStaff()
     }
   },
-  publish: async (id: string) => {
+  unpublish: async (id: string) => {
     try {
-      await createApi().put('/platform/announcements/{announcement_id}/status', {
+      await createApi().delete('/platform/announcements/{announcement_id}/publication', {
         path: { announcement_id: id },
-        body: { status: 'published' },
       })
     } finally {
       await refreshStaff()

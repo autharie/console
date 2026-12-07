@@ -1,7 +1,6 @@
 import { useState } from 'react'
 
-import type { Schemas } from '@/api/api.client'
-import { announcementActions, usePlatformAnnouncements } from '@/api/announcement.api'
+import { announcementActions } from '@/api/announcement.api'
 import { Field } from '@/components/mockup'
 import { SheetFrame, closeLayer, toast } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
@@ -9,16 +8,14 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import {
   EMPTY_ANNOUNCEMENT_FORM,
-  changedFields,
-  toForm,
   validateAnnouncement,
   type AnnouncementErrors,
 } from '@/domain/announcements/form'
 import { attempt } from '../../notify'
 import { SheetScope } from './sheet-scope'
 
-function AnnouncementEditor({ existing }: { existing?: Schemas.AnnouncementView }) {
-  const [form, setForm] = useState(() => (existing ? toForm(existing) : EMPTY_ANNOUNCEMENT_FORM))
+export function AnnouncementSheet() {
+  const [form, setForm] = useState(EMPTY_ANNOUNCEMENT_FORM)
   const [errors, setErrors] = useState<AnnouncementErrors>({})
   const [saving, setSaving] = useState(false)
   const set = (patch: Partial<typeof form>) => setForm((current) => ({ ...current, ...patch }))
@@ -31,21 +28,6 @@ function AnnouncementEditor({ existing }: { existing?: Schemas.AnnouncementView 
       return
     }
     setErrors({})
-    if (existing) {
-      const changes = changedFields(existing, result.value)
-      if (Object.keys(changes).length === 0) {
-        closeLayer()
-        return
-      }
-      setSaving(true)
-      const saved = await attempt(async () => {
-        await announcementActions.update(existing.id, changes)
-        closeLayer()
-        toast('Announcement saved')
-      })
-      if (!saved) setSaving(false)
-      return
-    }
     setSaving(true)
     const saved = await attempt(async () => {
       await announcementActions.create(result.value)
@@ -58,14 +40,14 @@ function AnnouncementEditor({ existing }: { existing?: Schemas.AnnouncementView 
   return (
     <SheetScope>
       <SheetFrame
-        title={existing ? 'Edit announcement' : 'New announcement'}
+        title='New announcement'
         footer={
           <>
             <Button variant='ghost' onClick={closeLayer}>
               Cancel
             </Button>
             <Button variant='pri' disabled={saving} onClick={submit}>
-              Save
+              Save draft
             </Button>
           </>
         }
@@ -78,12 +60,24 @@ function AnnouncementEditor({ existing }: { existing?: Schemas.AnnouncementView 
             onChange={(e) => set({ title: e.target.value })}
           />
         </Field>
-        <Field label='Text' hint='Plain text. Line breaks are kept.' error={errors.body}>
+        <Field label='Point' hint='What changed, in a few words.' error={errors.pointTitle}>
+          <Input
+            aria-label='Point'
+            value={form.pointTitle}
+            aria-invalid={errors.pointTitle ? true : undefined}
+            onChange={(e) => set({ pointTitle: e.target.value })}
+          />
+        </Field>
+        <Field
+          label='Text'
+          hint='Plain text, 240 characters at most. Line breaks are kept.'
+          error={errors.pointText}
+        >
           <Textarea
             aria-label='Text'
-            value={form.body}
-            aria-invalid={errors.body ? true : undefined}
-            onChange={(e) => set({ body: e.target.value })}
+            value={form.pointText}
+            aria-invalid={errors.pointText ? true : undefined}
+            onChange={(e) => set({ pointText: e.target.value })}
           />
         </Field>
         <Field label='Link' hint='Optional. An https:// address.' error={errors.link}>
@@ -98,11 +92,4 @@ function AnnouncementEditor({ existing }: { existing?: Schemas.AnnouncementView 
       </SheetFrame>
     </SheetScope>
   )
-}
-
-export function AnnouncementSheet({ id }: { id: string }) {
-  const list = usePlatformAnnouncements()
-  if (!id) return <AnnouncementEditor />
-  const existing = list.data?.find((announcement) => announcement.id === id)
-  return existing ? <AnnouncementEditor existing={existing} /> : null
 }
