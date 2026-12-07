@@ -130,7 +130,6 @@ type DangerProps = {
   summary: ReactNode
   typed: string
   onTyped: (value: string) => void
-  onPause: () => void
   onResume: () => void
   onDelete: () => void
 }
@@ -139,25 +138,21 @@ export function SettingsDangerView(p: DangerProps) {
   return (
     <>
       <PageHeader title='Danger zone' description='These actions cannot be undone.' />
-      <Box title={p.paused ? 'This deployment is paused' : 'Pause this deployment'}>
-        <div className='p-4'>
-          <p className='m-0 mb-3 text-muted-foreground'>
-            {p.paused
-              ? 'Pods are stopped. Users cannot sign in. Resume to start them again.'
-              : 'Stops all pods. Users cannot sign in until you resume. Data is kept.'}
-          </p>
-          {p.paused ? (
-            <Button variant='pri' onClick={p.onResume}>
-              Resume
-            </Button>
-          ) : (
-            <Button variant='outlineDanger' onClick={p.onPause}>
-              Pause…
-            </Button>
-          )}
-        </div>
-      </Box>
-      <div className='mt-6' />
+      {p.paused && (
+        <>
+          <Box title='This deployment is paused'>
+            <div className='p-4'>
+              <p className='m-0 mb-3 text-muted-foreground'>
+                Pods are stopped. Users cannot sign in. Resume to start them again.
+              </p>
+              <Button variant='pri' onClick={p.onResume}>
+                Resume
+              </Button>
+            </div>
+          </Box>
+          <div className='mt-6' />
+        </>
+      )}
       <Box title='Delete this deployment'>
         <div className='p-4'>
           <p className='m-0 mb-3 text-muted-foreground'>{p.summary}</p>

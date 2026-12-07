@@ -14,7 +14,7 @@ import { adminConsoleUrl } from '../../logic/admin-account'
 import { nextRelease } from '../../adapters/upgrade'
 import { isStopped } from '../../adapters/status'
 import { DeploymentHeader } from '../ui/deployment-header'
-import { confirmPause, confirmRestart, resumeDeployment } from './lifecycle'
+import { confirmRestart, resumeDeployment } from './lifecycle'
 
 type Props = { orgId: string; deploymentId: string; onUpgrade: () => void }
 
@@ -60,10 +60,8 @@ export function DeploymentHeaderFeature({ orgId, deploymentId, onUpgrade }: Prop
               withSearch(orgPath(orgId, 'support/new'), { type: 'deployment', dep: deploymentId })
             ),
         },
+        ...(stopped ? [{ label: 'Resume', onSelect: () => resumeDeployment(deploymentId) }] : []),
         null,
-        stopped
-          ? { label: 'Resume', onSelect: () => resumeDeployment(deploymentId) }
-          : { label: 'Pause…', onSelect: () => confirmPause(deploymentId) },
         {
           label: 'Delete…',
           danger: true,

@@ -10,8 +10,6 @@ import {
 import {
   currentDeploymentId,
   deleteDeploymentById,
-  pauseDeployment,
-  pauseOptions,
   restartDeployment,
   restartOptions,
   resumeDeployment,
@@ -48,10 +46,8 @@ registerSheet('action', (arg) =>
 registerSheet('offers', () => sheetFor('', (id) => <OffersSheet deploymentId={id} />))
 
 registerConfirm('restart', (arg) => confirmFor(arg, restartOptions))
-registerConfirm('pause', (arg) => confirmFor(arg, pauseOptions))
 
 registerAction('restart', (arg) => withTarget(arg, restartDeployment))
-registerAction('pause', (arg) => withTarget(arg, pauseDeployment))
 registerAction('resume', (arg) => withTarget(arg, resumeDeployment))
 registerAction('retry', (arg) => retryFailed(arg))
 registerAction('deldep', (id) => deleteDeploymentById(id))
