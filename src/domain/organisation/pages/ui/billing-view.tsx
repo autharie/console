@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 
 import { priceLabel } from '../../adapters/billing'
 import type { Billing, BillingSummary, Invoice } from '../../types'
+import { BankCard, EmptyBankCard } from './bank-card'
 
 type BillingViewProps = {
   billing: Billing
@@ -53,17 +54,21 @@ export function BillingView({
           </div>
         </Box>
         <Box title='Payment method'>
-          <RowList
-            rows={[
-              { label: 'Card', value: billing.card },
-              { label: 'Expires', value: billing.cardExpiry },
-              { label: 'Billing email', value: billing.email },
-            ]}
-          />
-          <div className='px-4 pb-4'>
-            <Button disabled={canManageBilling === false} onClick={onUpdateCard}>
-              {billing.hasAccount ? 'Update card' : 'Add billing details'}
-            </Button>
+          <div className='flex flex-col gap-4 p-4'>
+            {billing.cardInfo ? (
+              <BankCard card={billing.cardInfo} failing={billing.paymentMethod === 'failing'} />
+            ) : (
+              <EmptyBankCard />
+            )}
+            <div className='flex flex-wrap items-center justify-between gap-3'>
+              <div className='min-w-0 text-[13.5px]'>
+                <div className='text-muted-foreground'>Billing email</div>
+                <div className='truncate'>{billing.email}</div>
+              </div>
+              <Button disabled={canManageBilling === false} onClick={onUpdateCard}>
+                {billing.hasAccount ? 'Update card' : 'Add billing details'}
+              </Button>
+            </div>
           </div>
         </Box>
       </div>

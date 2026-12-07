@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   cardExpiry,
+  cardInfo,
   cardLabel,
   priceLabel,
   statementStatus,
@@ -30,6 +31,8 @@ describe('billing formatting', () => {
     expect(cardLabel(card)).toBe('Visa •••• 4242')
     expect(cardExpiry(card)).toBe('08 / 2028')
     expect(cardLabel(null)).toBe('No card')
+    expect(cardInfo(card)).toEqual({ brand: 'visa', last4: '4242', expiry: '08 / 2028' })
+    expect(cardInfo(null)).toBeNull()
     expect(toBilling(null, 'Free')).toMatchObject({
       card: 'No card',
       cardExpiry: '—',
