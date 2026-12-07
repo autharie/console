@@ -5,6 +5,7 @@ import { AgentsFeature } from '@/domain/identity/pages/feature/agents-feature'
 import { ApplicationsFeature } from '@/domain/identity/pages/feature/applications-feature'
 import { OrganisationsFeature } from '@/domain/identity/pages/feature/organisations-feature'
 import { OverviewFeature } from '@/domain/identity/pages/feature/overview-feature'
+import { PendingFeature } from '@/domain/identity/pages/feature/pending-feature'
 import { RolesFeature } from '@/domain/identity/pages/feature/roles-feature'
 import {
   parseAgents,
@@ -24,6 +25,11 @@ import { rootRoute } from '@/router'
 const base = '/o/$orgId/deployments/$deploymentId/realms/$realmId'
 
 export const identityRoutes = [
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/o/$orgId/deployments/$deploymentId/identity',
+    component: PendingFeature,
+  }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: `${base}/overview`,
