@@ -267,7 +267,7 @@ function OfferFields({ offer }: Props) {
           </RowField>
         ))}
       </FormCard>
-      <FormCard>
+      <div className='mb-4'>
         <OptionCards
           label='Visibility'
           value={form.availability}
@@ -287,7 +287,7 @@ function OfferFields({ offer }: Props) {
             set({ availability: value === 'available' ? 'available' : 'hidden' })
           }
         />
-      </FormCard>
+      </div>
     </SheetFrame>
   )
 }
