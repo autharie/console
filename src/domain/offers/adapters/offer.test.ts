@@ -42,6 +42,14 @@ describe('offer view model', () => {
     })
   })
 
+  it('reads an offer from an API that does not send data planes yet', () => {
+    const old = wire() as Partial<Schemas.OfferView>
+    delete old.data_plane_ids
+    delete old.valid
+
+    expect(toOffer(old as Schemas.OfferView)).toMatchObject({ dataPlaneIds: [], valid: true })
+  })
+
   it('keeps description and subscriptions when present', () => {
     expect(toOffer(wire({ description: 'For teams', subscriptions: 3 }))).toMatchObject({
       description: 'For teams',
