@@ -10,7 +10,6 @@ import { isApiError } from '@/api/http'
 import { SheetFrame, closeLayer, toast } from '@/components/mockup/layer'
 import { Callout } from '@/components/mockup'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import {
@@ -39,7 +38,7 @@ import { CODE_MAX, sanitizeCode, slugFromTitle } from '@/domain/offers/adapters/
 import { FormCard } from '@/domain/offers/ui/form-card'
 import { RowField } from '@/domain/offers/ui/row-field'
 import { LIMIT_KEYS, type CatalogueOffer } from '@/domain/offers/types'
-import { OptionCards } from '@/domain/deployment/pages/ui/option-cards'
+import { MultiOptionCards, OptionCards } from '@/domain/deployment/pages/ui/option-cards'
 import { messageOf } from '../../notify'
 import { SheetScope } from './sheet-scope'
 
@@ -227,46 +226,28 @@ function OfferFields({ offer }: Props) {
           </RowField>
         )}
       </FormCard>
-      <FormCard
-        title='Data planes'
-        description='The shared data planes its deployments run on. With several, a deployment goes to the one that has room.'
-      >
+      <FormCard>
         {planes.data?.length ? (
-          <div className='grid gap-1 px-4 py-3' role='group' aria-label='Data planes'>
-            {planes.data.map((plane) => {
-              const picked = form.dataPlaneIds.includes(plane.id)
-              return (
-                <label
-                  key={plane.id}
-                  className='flex cursor-pointer items-center gap-2 py-1 text-[13.5px]'
-                >
-                  <Checkbox
-                    checked={picked}
-                    onCheckedChange={(on) =>
-                      set({
-                        dataPlaneIds: on
-                          ? [...form.dataPlaneIds, plane.id]
-                          : form.dataPlaneIds.filter((id) => id !== plane.id),
-                      })
-                    }
-                  />
-                  <span className='font-medium'>{plane.name}</span>
-                  <span className='text-muted-foreground'>
-                    {plane.region} · {plane.label}
-                  </span>
-                </label>
-              )
-            })}
-          </div>
+          <MultiOptionCards
+            label='Data planes'
+            hint='The shared data planes its deployments run on. With several, a deployment goes to the one that has room.'
+            values={form.dataPlaneIds}
+            options={planes.data.map((plane) => ({
+              value: plane.id,
+              title: plane.name,
+              detail: `${plane.region} · ${plane.label}`,
+            }))}
+            onChange={(dataPlaneIds) => set({ dataPlaneIds })}
+          />
         ) : (
-          <p className='m-0 px-4 py-3 text-[13.5px] text-muted-foreground'>
+          <p className='m-0 text-[13.5px] text-muted-foreground'>
             {planes.isLoading
               ? 'Loading the data planes…'
               : 'No shared data plane is registered yet.'}
           </p>
         )}
         {errors.data_planes ? (
-          <p role='alert' className='m-0 px-4 pb-3 text-[12.5px] text-er'>
+          <p role='alert' className='m-0 text-[12.5px] text-er'>
             {errors.data_planes}
           </p>
         ) : null}
