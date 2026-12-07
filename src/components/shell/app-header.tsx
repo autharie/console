@@ -237,8 +237,9 @@ export function AppHeader({ route }: { route: SpaceRoute }) {
               onSelect: () => openSheet('profile'),
             },
             null,
-            { label: 'Platform (staff)', pick: 'go:p/overview' },
-            ...(route.lv === 'p' ? [{ label: 'Console', onSelect: () => go(consoleTarget) }] : []),
+            route.lv === 'p'
+              ? { label: 'Console', onSelect: () => go(consoleTarget) }
+              : { label: 'Platform (staff)', pick: 'go:p/overview' },
             null,
             'Theme',
             { label: <>Light{check('light')}</>, pick: 'act:theme:light' },
