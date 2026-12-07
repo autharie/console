@@ -13,6 +13,8 @@ const offer = (code: string, profile: CatalogueOffer['profile']): CatalogueOffer
   vatRateBp: 2000,
   priceIncludingTaxMinor: 0,
   unit: 'per_deployment_month',
+  dataPlaneIds: ['plane-1'],
+  valid: true,
   limits: noLimits(),
   profile,
   availability: 'available',

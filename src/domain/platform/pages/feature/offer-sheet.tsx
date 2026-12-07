@@ -1,9 +1,16 @@
 import { useState } from 'react'
 
-import { useCreateOffer, usePlatformOffers, useUpdateOffer } from '@/api/platform.api'
+import {
+  useCreateOffer,
+  usePlatformOffers,
+  useSharedDataPlanes,
+  useUpdateOffer,
+} from '@/api/platform.api'
 import { isApiError } from '@/api/http'
 import { SheetFrame, closeLayer, toast } from '@/components/mockup/layer'
+import { Callout } from '@/components/mockup'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import {
@@ -52,6 +59,7 @@ function OfferFields({ offer }: Props) {
   const [form, setForm] = useState<OfferForm>(() => (offer ? formFromOffer(offer) : emptyForm()))
   const [codeTouched, setCodeTouched] = useState(false)
   const [errors, setErrors] = useState<FormErrors>({})
+  const planes = useSharedDataPlanes()
   const pending = create.isPending || update.isPending
   const set = (patch: Partial<OfferForm>) => setForm((current) => ({ ...current, ...patch }))
 
@@ -107,6 +115,12 @@ function OfferFields({ offer }: Props) {
         </>
       }
     >
+      {offer && !offer.valid ? (
+        <Callout tone='wa' icon='tri'>
+          This offer has no data plane, so it is not valid. Customers do not see it until you pick
+          at least one below.
+        </Callout>
+      ) : null}
       <FormCard title='General'>
         <RowField label='Title' hint='The name customers see.' error={errors.name}>
           <Input
@@ -212,6 +226,50 @@ function OfferFields({ offer }: Props) {
             <Input aria-label='Unit' readOnly disabled value={unitLabel(form.unit)} />
           </RowField>
         )}
+      </FormCard>
+      <FormCard
+        title='Data planes'
+        description='The shared data planes its deployments run on. With several, a deployment goes to the one that has room.'
+      >
+        {planes.data?.length ? (
+          <div className='grid gap-1 px-4 py-3' role='group' aria-label='Data planes'>
+            {planes.data.map((plane) => {
+              const picked = form.dataPlaneIds.includes(plane.id)
+              return (
+                <label
+                  key={plane.id}
+                  className='flex cursor-pointer items-center gap-2 py-1 text-[13.5px]'
+                >
+                  <Checkbox
+                    checked={picked}
+                    onCheckedChange={(on) =>
+                      set({
+                        dataPlaneIds: on
+                          ? [...form.dataPlaneIds, plane.id]
+                          : form.dataPlaneIds.filter((id) => id !== plane.id),
+                      })
+                    }
+                  />
+                  <span className='font-medium'>{plane.name}</span>
+                  <span className='text-muted-foreground'>
+                    {plane.region} · {plane.label}
+                  </span>
+                </label>
+              )
+            })}
+          </div>
+        ) : (
+          <p className='m-0 px-4 py-3 text-[13.5px] text-muted-foreground'>
+            {planes.isLoading
+              ? 'Loading the data planes…'
+              : 'No shared data plane is registered yet.'}
+          </p>
+        )}
+        {errors.data_planes ? (
+          <p role='alert' className='m-0 px-4 pb-3 text-[12.5px] text-er'>
+            {errors.data_planes}
+          </p>
+        ) : null}
       </FormCard>
       <FormCard title='Limits' description='Leave a field empty for no limit.'>
         {LIMIT_KEYS.map((key) => (

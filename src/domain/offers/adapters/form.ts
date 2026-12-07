@@ -16,7 +16,7 @@ export const DEFAULT_VAT_PERCENT = '20'
 export const NAME_MAX = 100
 export const DESCRIPTION_MAX = 500
 
-export type FormField = 'code' | 'name' | 'description' | 'price' | 'vat' | LimitKey
+export type FormField = 'code' | 'name' | 'description' | 'price' | 'vat' | 'data_planes' | LimitKey
 
 export type OfferForm = {
   code: string
@@ -27,6 +27,7 @@ export type OfferForm = {
   /** The VAT rate in percent. */
   vat: string
   unit: BillingUnit
+  dataPlaneIds: string[]
   limits: Record<LimitKey, string>
   availability: Availability
 }
@@ -40,6 +41,7 @@ export type OfferValues = {
   priceMinor: number
   vatRateBp: number
   unit: BillingUnit
+  dataPlaneIds: string[]
   limits: Limits
   availability: Availability
 }
@@ -61,6 +63,7 @@ export const emptyForm = (): OfferForm => ({
   price: '',
   vat: DEFAULT_VAT_PERCENT,
   unit: 'per_deployment_month',
+  dataPlaneIds: [],
   limits: blankLimits(),
   availability: 'available',
 })
@@ -72,6 +75,7 @@ export const formFromOffer = (offer: CatalogueOffer): OfferForm => ({
   price: euroInput(offer.priceMinor),
   vat: percentInput(offer.vatRateBp),
   unit: offer.unit,
+  dataPlaneIds: [...offer.dataPlaneIds],
   limits: {
     deployments: limitInput(offer.limits.deployments),
     users: limitInput(offer.limits.users),
@@ -112,6 +116,10 @@ export function validateForm(
   const vatRateBp = parsePercent(form.vat)
   if (vatRateBp === null) errors.vat = 'Enter a rate between 0 and 100, such as 20 or 5.5'
 
+  if (form.availability === 'available' && form.dataPlaneIds.length === 0) {
+    errors.data_planes = 'Pick at least one data plane, or hide the offer until you have'
+  }
+
   const limits: Limits = {
     deployments: null,
     users: null,
@@ -134,6 +142,7 @@ export function validateForm(
       priceMinor,
       vatRateBp,
       unit: form.unit,
+      dataPlaneIds: form.dataPlaneIds,
       limits,
       availability: form.availability,
     },
@@ -147,6 +156,7 @@ export const toCreateRequest = (values: OfferValues): Schemas.CreateOfferRequest
   price_minor: values.priceMinor,
   vat_rate_bp: values.vatRateBp,
   unit: values.unit,
+  data_plane_ids: values.dataPlaneIds,
   limits: values.limits,
   availability: values.availability,
 })
@@ -156,6 +166,7 @@ export const toUpdateRequest = (values: OfferValues): Schemas.UpdateOfferRequest
   description: values.description,
   price_minor: values.priceMinor,
   vat_rate_bp: values.vatRateBp,
+  data_plane_ids: values.dataPlaneIds,
   limits: values.limits,
   availability: values.availability,
 })
@@ -175,6 +186,7 @@ const FIELD_HINTS: ReadonlyArray<readonly [FormField, string]> = [
   ['description', 'description'],
   ['price', 'price'],
   ['vat', 'vat'],
+  ['data_planes', 'data plane'],
   ['deployments', 'deployments'],
   ['users', 'users'],
   ['mcp_servers', 'mcp_servers'],

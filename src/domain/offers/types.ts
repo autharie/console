@@ -21,6 +21,10 @@ export type CatalogueOffer = {
   /** What the customer pays each month, tax included. */
   priceIncludingTaxMinor: number
   unit: BillingUnit
+  /** The shared data planes its deployments run on. */
+  dataPlaneIds: string[]
+  /** False while it names no data plane: customers never see it. */
+  valid: boolean
   limits: Limits
   profile: Schemas.Offer
   availability: Availability
