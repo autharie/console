@@ -60,8 +60,8 @@ export function DeploymentHeaderFeature({ orgId, deploymentId, onUpgrade }: Prop
               withSearch(orgPath(orgId, 'support/new'), { type: 'deployment', dep: deploymentId })
             ),
         },
+        ...(stopped ? [{ label: 'Resume', onSelect: () => resumeDeployment(deploymentId) }] : []),
         null,
-        stopped ? { label: 'Resume', onSelect: () => resumeDeployment(deploymentId) } : null,
         {
           label: 'Delete…',
           danger: true,
