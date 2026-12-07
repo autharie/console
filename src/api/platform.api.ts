@@ -253,6 +253,21 @@ export function usePlatformDeployments() {
   }
 }
 
+/** The data planes an offer may run on: the shared ones, which every customer can use. */
+export function useSharedDataPlanes() {
+  const planes = usePlanes()
+  const all = usePlatformDataPlanes()
+  const allocations = planes.data?.allocations
+  const data = useMemo<DataPlane[] | undefined>(
+    () =>
+      all.data && allocations
+        ? all.data.filter((plane) => allocations[plane.id] === 'shared')
+        : undefined,
+    [all.data, allocations]
+  )
+  return { data, isLoading: all.isLoading, error: all.error }
+}
+
 export function usePlatformDataPlanes() {
   const planes = usePlanes()
   const estate = useEstate()

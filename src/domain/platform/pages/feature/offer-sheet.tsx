@@ -1,8 +1,14 @@
 import { useState } from 'react'
 
-import { useCreateOffer, usePlatformOffers, useUpdateOffer } from '@/api/platform.api'
+import {
+  useCreateOffer,
+  usePlatformOffers,
+  useSharedDataPlanes,
+  useUpdateOffer,
+} from '@/api/platform.api'
 import { isApiError } from '@/api/http'
 import { SheetFrame, closeLayer, toast } from '@/components/mockup/layer'
+import { Callout } from '@/components/mockup'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -32,7 +38,7 @@ import { CODE_MAX, sanitizeCode, slugFromTitle } from '@/domain/offers/adapters/
 import { FormCard } from '@/domain/offers/ui/form-card'
 import { RowField } from '@/domain/offers/ui/row-field'
 import { LIMIT_KEYS, type CatalogueOffer } from '@/domain/offers/types'
-import { OptionCards } from '@/domain/deployment/pages/ui/option-cards'
+import { MultiOptionCards, OptionCards } from '@/domain/deployment/pages/ui/option-cards'
 import { messageOf } from '../../notify'
 import { SheetScope } from './sheet-scope'
 
@@ -52,6 +58,7 @@ function OfferFields({ offer }: Props) {
   const [form, setForm] = useState<OfferForm>(() => (offer ? formFromOffer(offer) : emptyForm()))
   const [codeTouched, setCodeTouched] = useState(false)
   const [errors, setErrors] = useState<FormErrors>({})
+  const planes = useSharedDataPlanes()
   const pending = create.isPending || update.isPending
   const set = (patch: Partial<OfferForm>) => setForm((current) => ({ ...current, ...patch }))
 
@@ -107,6 +114,13 @@ function OfferFields({ offer }: Props) {
         </>
       }
     >
+      {form.dataPlaneIds.length === 0 ? (
+        <Callout tone='wa' icon='tri' className='mb-4'>
+          {form.availability === 'available'
+            ? 'This offer is public, but no data plane is selected. Pick at least one so customers can use it.'
+            : 'This offer has no data plane, so it is not valid. Pick at least one before making it public.'}
+        </Callout>
+      ) : null}
       <FormCard title='General'>
         <RowField label='Title' hint='The name customers see.' error={errors.name}>
           <Input
@@ -213,6 +227,32 @@ function OfferFields({ offer }: Props) {
           </RowField>
         )}
       </FormCard>
+      <FormCard>
+        {planes.data?.length ? (
+          <MultiOptionCards
+            label='Data planes'
+            hint='The shared data planes its deployments run on. With several, a deployment goes to the one that has room.'
+            values={form.dataPlaneIds}
+            options={planes.data.map((plane) => ({
+              value: plane.id,
+              title: plane.name,
+              detail: `${plane.region} · ${plane.label}`,
+            }))}
+            onChange={(dataPlaneIds) => set({ dataPlaneIds })}
+          />
+        ) : (
+          <p className='m-0 text-[13.5px] text-muted-foreground'>
+            {planes.isLoading
+              ? 'Loading the data planes…'
+              : 'No shared data plane is registered yet.'}
+          </p>
+        )}
+        {errors.data_planes ? (
+          <p role='alert' className='m-0 text-[12.5px] text-er'>
+            {errors.data_planes}
+          </p>
+        ) : null}
+      </FormCard>
       <FormCard title='Limits' description='Leave a field empty for no limit.'>
         {LIMIT_KEYS.map((key) => (
           <RowField key={key} label={LIMIT_LABELS[key]} hint={LIMIT_HINTS[key]} error={errors[key]}>
@@ -227,7 +267,7 @@ function OfferFields({ offer }: Props) {
           </RowField>
         ))}
       </FormCard>
-      <FormCard>
+      <div className='mb-4'>
         <OptionCards
           label='Visibility'
           value={form.availability}
@@ -247,7 +287,7 @@ function OfferFields({ offer }: Props) {
             set({ availability: value === 'available' ? 'available' : 'hidden' })
           }
         />
-      </FormCard>
+      </div>
     </SheetFrame>
   )
 }

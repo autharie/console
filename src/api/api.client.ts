@@ -497,6 +497,7 @@ export namespace Schemas {
   export type CreateOfferRequest = {
     availability?: (null | OfferVisibility) | undefined;
     code: string;
+    data_plane_ids?: (Array<string> | null) | undefined;
     description?: (string | null) | undefined;
     limits?: (null | TierLimits) | undefined;
     name: string;
@@ -925,6 +926,7 @@ export namespace Schemas {
     availability: OfferVisibility;
     code: string;
     currency: string;
+    data_plane_ids: Array<string>;
     description?: (string | null) | undefined;
     legacy: boolean;
     limits: TierLimits;
@@ -935,6 +937,7 @@ export namespace Schemas {
     profile: Offer;
     subscriptions?: (number | null) | undefined;
     unit: BillingUnit;
+    valid: boolean;
     vat_rate_bp: number;
   };
   export type OfferResponse = { data: OfferView };
@@ -1217,6 +1220,7 @@ export namespace Schemas {
   export type UpdateDeploymentResponse = { data: Deployment };
   export type UpdateOfferRequest = Partial<{
     availability: null | OfferVisibility;
+    data_plane_ids: Array<string> | null;
     description: string | null;
     limits: null | TierLimits;
     name: string | null;

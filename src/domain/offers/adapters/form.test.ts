@@ -21,6 +21,8 @@ const offer: CatalogueOffer = {
   vatRateBp: 2000,
   priceIncludingTaxMinor: 5880,
   unit: 'per_deployment_month',
+  dataPlaneIds: ['plane-1'],
+  valid: true,
   limits: { ...noLimits(), users: 10 },
   profile: 'standard',
   availability: 'hidden',
@@ -33,6 +35,7 @@ const filled = (patch: Partial<OfferForm> = {}): OfferForm => ({
   code: 'pro',
   name: 'Pro',
   price: '49',
+  dataPlaneIds: ['plane-1'],
   ...patch,
 })
 
@@ -50,6 +53,7 @@ describe('offer form', () => {
         priceMinor: 4900,
         vatRateBp: 2000,
         unit: 'per_deployment_month',
+        dataPlaneIds: ['plane-1'],
         limits: offer.limits,
         availability: 'hidden',
       },
@@ -65,6 +69,7 @@ describe('offer form', () => {
     const result = validateForm(emptyForm(), 'create')
     expect('errors' in result && Object.keys(result.errors).sort()).toEqual([
       'code',
+      'data_planes',
       'name',
       'price',
     ])
@@ -112,6 +117,7 @@ describe('offer form', () => {
       price_minor: 4900,
       vat_rate_bp: 2000,
       unit: 'per_deployment_month',
+      data_plane_ids: ['plane-1'],
       limits: noLimits(),
       availability: 'available',
     })
@@ -133,10 +139,19 @@ describe('offer form', () => {
       description: null,
       price_minor: 4900,
       vat_rate_bp: 2000,
+      data_plane_ids: ['plane-1'],
       limits: noLimits(),
       availability: 'available',
     })
     for (const key of ['code', 'profile', 'unit']) expect(Object.keys(request)).not.toContain(key)
+  })
+
+  it('refuses an available offer without a data plane, and lets a hidden one wait', () => {
+    const available = validateForm(filled({ dataPlaneIds: [] }), 'create')
+    expect('errors' in available && available.errors.data_planes).toMatch(/data plane/)
+
+    const hidden = validateForm(filled({ dataPlaneIds: [], availability: 'hidden' }), 'create')
+    expect(hidden).toMatchObject({ values: { dataPlaneIds: [], availability: 'hidden' } })
   })
 
   it('detects a price change', () => {

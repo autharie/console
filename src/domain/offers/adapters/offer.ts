@@ -11,6 +11,9 @@ export const toOffer = (wire: Schemas.OfferView): CatalogueOffer => ({
   vatRateBp: wire.vat_rate_bp,
   priceIncludingTaxMinor: wire.price_including_tax_minor,
   unit: wire.unit,
+  // An API that predates data planes sends neither: such an offer is shown as it always was.
+  dataPlaneIds: wire.data_plane_ids ?? [],
+  valid: wire.valid ?? true,
   limits: toLimits(wire.limits),
   profile: wire.profile,
   availability: wire.availability,
