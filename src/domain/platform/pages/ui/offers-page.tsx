@@ -9,7 +9,7 @@ import {
 } from '@/components/mockup'
 import { Button } from '@/components/ui/button'
 import { summarizeLimits } from '@/domain/offers/adapters/limits'
-import { formatEuros, priceLine, unitLabel } from '@/domain/offers/adapters/price'
+import { priceLine, unitLabel, vatLine } from '@/domain/offers/adapters/price'
 import type { CatalogueOffer } from '@/domain/offers/types'
 import { EmptyRow, NameCell } from './cells'
 
@@ -46,9 +46,9 @@ const baseColumns: Column<CatalogueOffer>[] = [
     cell: (o) => (
       <>
         {priceLine(o.priceIncludingTaxMinor)}
-        {o.priceBasis === 'excluding_tax' && o.priceMinor > 0 ? (
+        {o.priceMinor > 0 ? (
           <div className='text-[12px] text-muted-foreground'>
-            {formatEuros(o.priceMinor)} HT entered
+            {vatLine(o.priceMinor, o.vatRateBp)}
           </div>
         ) : null}
       </>

@@ -20,7 +20,14 @@ import {
   type OfferForm,
 } from '@/domain/offers/adapters/form'
 import { LIMIT_HINTS, LIMIT_LABELS, NO_LIMIT } from '@/domain/offers/adapters/limits'
-import { BASIS_LABEL, UNIT_OPTIONS, unitLabel } from '@/domain/offers/adapters/price'
+import {
+  UNIT_OPTIONS,
+  formatEuros,
+  parseEuros,
+  parsePercent,
+  unitLabel,
+  withVat,
+} from '@/domain/offers/adapters/price'
 import { CODE_MAX, sanitizeCode, slugFromTitle } from '@/domain/offers/adapters/slug'
 import { FormCard } from '@/domain/offers/ui/form-card'
 import { RowField } from '@/domain/offers/ui/row-field'
@@ -30,6 +37,13 @@ import { messageOf } from '../../notify'
 import { SheetScope } from './sheet-scope'
 
 type Props = { offer?: CatalogueOffer }
+
+/** The price with the VAT added, as it is typed, or a dash while it is not a price. */
+function includingTax(price: string, vat: string) {
+  const minor = parseEuros(price)
+  const rate = parsePercent(vat)
+  return minor === null || rate === null ? '—' : `${formatEuros(withVat(minor, rate))} TTC / month`
+}
 
 function OfferFields({ offer }: Props) {
   const mode = offer ? 'edit' : 'create'
@@ -144,52 +158,40 @@ function OfferFields({ offer }: Props) {
         </RowField>
       </FormCard>
       <FormCard title='Pricing'>
-        {mode === 'create' ? (
-          <OptionCards
-            label='Price entered'
-            value={form.priceBasis}
-            options={[
-              {
-                value: 'including_tax',
-                title: BASIS_LABEL.including_tax,
-                detail: 'The price is what the customer pays.',
-              },
-              {
-                value: 'excluding_tax',
-                title: BASIS_LABEL.excluding_tax,
-                detail: 'The VAT is added when the offer is saved.',
-              },
-            ]}
-            onChange={(value) =>
-              set({ priceBasis: value === 'excluding_tax' ? 'excluding_tax' : 'including_tax' })
-            }
-          />
-        ) : (
-          <RowField label='Price entered' hint='Fixed once the offer is saved.'>
-            <Input
-              aria-label='Price entered'
-              readOnly
-              disabled
-              value={BASIS_LABEL[form.priceBasis]}
-            />
-          </RowField>
-        )}
         <RowField
-          label={`Monthly price in euros (${form.priceBasis === 'excluding_tax' ? 'HT' : 'TTC'})`}
+          label='Price excluding tax (HT)'
           hint={
             priceChanged(form, offer)
               ? 'A new price applies to new deployments only.'
-              : 'Charged every month, for the time really used.'
+              : 'Per month, for the time really used.'
           }
           error={errors.price}
         >
           <Input
-            aria-label='Monthly price in euros'
+            aria-label='Price excluding tax'
             inputMode='decimal'
             placeholder='0.00'
             value={form.price}
             aria-invalid={errors.price ? true : undefined}
             onChange={(e) => set({ price: e.target.value })}
+          />
+        </RowField>
+        <RowField label='VAT rate (%)' hint='Added to the price excluding tax.' error={errors.vat}>
+          <Input
+            aria-label='VAT rate'
+            inputMode='decimal'
+            placeholder='20'
+            value={form.vat}
+            aria-invalid={errors.vat ? true : undefined}
+            onChange={(e) => set({ vat: e.target.value })}
+          />
+        </RowField>
+        <RowField label='Price including tax (TTC)' hint='What the customer pays each month.'>
+          <Input
+            aria-label='Price including tax'
+            readOnly
+            disabled
+            value={includingTax(form.price, form.vat)}
           />
         </RowField>
         {mode === 'create' ? (

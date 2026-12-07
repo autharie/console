@@ -8,7 +8,7 @@ export const toOffer = (wire: Schemas.OfferView): CatalogueOffer => ({
   name: wire.name,
   description: wire.description ?? null,
   priceMinor: wire.price_minor,
-  priceBasis: wire.price_basis,
+  vatRateBp: wire.vat_rate_bp,
   priceIncludingTaxMinor: wire.price_including_tax_minor,
   unit: wire.unit,
   limits: toLimits(wire.limits),

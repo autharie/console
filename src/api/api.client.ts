@@ -508,17 +508,16 @@ export namespace Schemas {
     users: number | null;
     webhooks: number | null;
   }>;
-  export type PriceBasis = "including_tax" | "excluding_tax";
   export type CreateOfferRequest = {
     availability?: (null | OfferVisibility) | undefined;
     code: string;
     description?: (string | null) | undefined;
     limits?: (null | TierLimits) | undefined;
     name: string;
-    price_basis?: (null | PriceBasis) | undefined;
     price_minor: number;
     profile?: (null | Offer) | undefined;
     unit?: (null | BillingUnit) | undefined;
+    vat_rate_bp?: (number | null) | undefined;
   };
   export type CreateOrganisationRequest = { name: string };
   export type OrganisationLimits = { max_instances: number; max_storage_gb: number; max_users: number };
@@ -951,12 +950,12 @@ export namespace Schemas {
     limits: TierLimits;
     monthly_price_including_tax_minor: number;
     name: string;
-    price_basis: PriceBasis;
     price_including_tax_minor: number;
     price_minor: number;
     profile: Offer;
     subscriptions?: (number | null) | undefined;
     unit: BillingUnit;
+    vat_rate_bp: number;
   };
   export type OfferResponse = { data: OfferView };
   export type OffersResponse = { data: Array<OfferView> };
@@ -1247,6 +1246,7 @@ export namespace Schemas {
     limits: null | TierLimits;
     name: string | null;
     price_minor: number | null;
+    vat_rate_bp: number | null;
   }>;
   export type UpdateOrganisationRequest = Partial<{ mcp_enabled: boolean | null }>;
   export type UpdateRoleRequest = Partial<{ color: string | null; name: string | null; permissions: number | null }>;

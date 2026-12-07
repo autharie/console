@@ -18,8 +18,8 @@ const offer: CatalogueOffer = {
   name: 'Pro',
   description: 'For teams',
   priceMinor: 4900,
-  priceBasis: 'including_tax',
-  priceIncludingTaxMinor: 4900,
+  vatRateBp: 2000,
+  priceIncludingTaxMinor: 5880,
   unit: 'per_deployment_month',
   limits: { ...noLimits(), users: 10 },
   profile: 'standard',
@@ -48,7 +48,7 @@ describe('offer form', () => {
         name: 'Pro',
         description: 'For teams',
         priceMinor: 4900,
-        priceBasis: 'including_tax',
+        vatRateBp: 2000,
         unit: 'per_deployment_month',
         limits: offer.limits,
         availability: 'hidden',
@@ -101,7 +101,7 @@ describe('offer form', () => {
     })
   })
 
-  it('builds a create request with the basis and the unit, and without a profile', () => {
+  it('builds a create request with the VAT rate and the unit, and without a profile', () => {
     const result = validateForm(filled({ description: 'Hi' }), 'create')
     if (!('values' in result)) throw new Error('invalid')
     const request = toCreateRequest(result.values)
@@ -110,7 +110,7 @@ describe('offer form', () => {
       name: 'Pro',
       description: 'Hi',
       price_minor: 4900,
-      price_basis: 'including_tax',
+      vat_rate_bp: 2000,
       unit: 'per_deployment_month',
       limits: noLimits(),
       availability: 'available',
@@ -124,7 +124,7 @@ describe('offer form', () => {
     expect('description' in toCreateRequest(result.values)).toBe(false)
   })
 
-  it('builds an update request that never carries code, profile, unit or basis and clears the description', () => {
+  it('builds an update request that never carries code, profile or unit and clears the description', () => {
     const result = validateForm(filled(), 'edit')
     if (!('values' in result)) throw new Error('invalid')
     const request = toUpdateRequest(result.values)
@@ -132,16 +132,17 @@ describe('offer form', () => {
       name: 'Pro',
       description: null,
       price_minor: 4900,
+      vat_rate_bp: 2000,
       limits: noLimits(),
       availability: 'available',
     })
-    for (const key of ['code', 'profile', 'unit', 'price_basis'])
-      expect(Object.keys(request)).not.toContain(key)
+    for (const key of ['code', 'profile', 'unit']) expect(Object.keys(request)).not.toContain(key)
   })
 
   it('detects a price change', () => {
     expect(priceChanged(filled({ price: '49.00' }), offer)).toBe(false)
     expect(priceChanged(filled({ price: '50' }), offer)).toBe(true)
+    expect(priceChanged(filled({ vat: '10' }), offer)).toBe(true)
     expect(priceChanged(filled({ price: 'abc' }), offer)).toBe(false)
     expect(priceChanged(filled({ price: '50' }), undefined)).toBe(false)
   })

@@ -8,17 +8,16 @@ export type Limits = Record<LimitKey, number | null>
 
 export type Availability = Schemas.OfferVisibility
 
-export type PriceBasis = Schemas.PriceBasis
-
 export type BillingUnit = Schemas.BillingUnit
 
 export type CatalogueOffer = {
   code: string
   name: string
   description: string | null
-  /** The monthly price as the operator entered it, on `priceBasis`. */
+  /** The monthly price excluding tax. */
   priceMinor: number
-  priceBasis: PriceBasis
+  /** The VAT rate of the offer, in basis points (2000 is 20 %). */
+  vatRateBp: number
   /** What the customer pays each month, tax included. */
   priceIncludingTaxMinor: number
   unit: BillingUnit
