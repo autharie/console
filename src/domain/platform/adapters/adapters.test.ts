@@ -393,6 +393,18 @@ describe('trail', () => {
     expect(title('announcement.published')).toBe(
       'Operator abcdef01… published announcement 3f2a9c1b…'
     )
+    expect(title('announcement.scheduled')).toBe(
+      'Operator abcdef01… scheduled announcement 3f2a9c1b…'
+    )
+    expect(title('announcement.unpublished')).toBe(
+      'Operator abcdef01… unpublished announcement 3f2a9c1b…'
+    )
+    expect(title('announcement.image_set')).toBe(
+      'Operator abcdef01… set the image of announcement 3f2a9c1b…'
+    )
+    expect(title('announcement.image_removed')).toBe(
+      'Operator abcdef01… removed the image of announcement 3f2a9c1b…'
+    )
     expect(title('announcement.deleted')).toBe('Operator abcdef01… deleted announcement 3f2a9c1b…')
     expect(toTrailEntry(entry({ action: 'announcement.created', target }), () => 'x').icon).toBe(
       'flag'

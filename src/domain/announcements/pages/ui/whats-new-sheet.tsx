@@ -1,44 +1,24 @@
-import type { Schemas } from '@/api/api.client'
+import type { MouseEvent } from 'react'
+
 import { EmptyState } from '@/components/mockup'
 import { SheetFrame } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
-import { formatShortDate } from '@/domain/shared/adapters/date'
-import { isHttpsUrl } from '../../form'
+
+import type { CardAction, CardContent } from '../../card'
+import { AnnouncementCard } from './announcement-card'
+
+export type WhatsNewRow = { id: string; content: CardContent }
 
 type Props = {
-  rows: Schemas.AnnouncementView[] | undefined
+  rows: WhatsNewRow[] | undefined
   isLoading: boolean
   error: Error | null
   hasMore: boolean
   loadingMore: boolean
   onLoadMore: () => void
   onRetry: () => void
-}
-
-function Item({ announcement }: { announcement: Schemas.AnnouncementView }) {
-  const { title, body, link, published_at, created_at } = announcement
-  return (
-    <article className='border-b border-border py-4 first:pt-0 last:border-b-0'>
-      <div className='flex items-baseline gap-3'>
-        <h3 className='m-0 flex-1 text-[15px] font-medium'>{title}</h3>
-        <time className='font-mono text-xs whitespace-nowrap text-subtle'>
-          {formatShortDate(published_at ?? created_at)}
-        </time>
-      </div>
-      <p className='mt-1.5 mb-0 text-[13.5px] whitespace-pre-line text-muted-foreground'>{body}</p>
-      {link && isHttpsUrl(link) ? (
-        <a
-          href={link}
-          target='_blank'
-          rel='noreferrer noopener'
-          className='mt-2 inline-block text-13 font-medium text-brand hover:underline'
-        >
-          Learn more
-        </a>
-      ) : null}
-    </article>
-  )
+  onAction: (id: string, action: CardAction, event: MouseEvent<HTMLAnchorElement>) => void
 }
 
 export function WhatsNewSheet(p: Props) {
@@ -54,18 +34,22 @@ export function WhatsNewSheet(p: Props) {
           <Spinner />
         </div>
       ) : p.rows.length ? (
-        <>
-          {p.rows.map((announcement) => (
-            <Item key={announcement.id} announcement={announcement} />
+        <div className='grid gap-4'>
+          {p.rows.map((row) => (
+            <AnnouncementCard
+              key={row.id}
+              content={row.content}
+              onAction={(action, event) => p.onAction(row.id, action, event)}
+            />
           ))}
           {p.hasMore ? (
-            <div className='pt-4 text-center'>
+            <div className='text-center'>
               <Button onClick={p.onLoadMore} disabled={p.loadingMore}>
                 Load more
               </Button>
             </div>
           ) : null}
-        </>
+        </div>
       ) : (
         <EmptyState>Nothing new yet.</EmptyState>
       )}

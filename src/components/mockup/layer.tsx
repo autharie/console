@@ -71,7 +71,7 @@ type ToastState = { message: string; leaving: boolean }
 type LayerState = {
   layer: LayerKind | null
   sheet: ReactNode
-  dialog: { node: ReactNode; open: boolean }
+  dialog: { node: ReactNode; open: boolean; onClose?: () => void }
   toast: ToastState | null
 }
 
@@ -127,12 +127,17 @@ export function openSpotlight() {
   update({ layer: 'spotlight' })
 }
 
-export function openDialog(node: ReactNode) {
-  update({ dialog: { node, open: true } })
+export function openDialog(node: ReactNode, onClose?: () => void) {
+  const replaced = state.dialog.open ? state.dialog.onClose : undefined
+  update({ dialog: { node, open: true, onClose } })
+  replaced?.()
 }
 
 export function closeDialog() {
-  if (state.dialog.open) update({ dialog: { ...state.dialog, open: false } })
+  if (!state.dialog.open) return
+  const { onClose } = state.dialog
+  update({ dialog: { node: state.dialog.node, open: false } })
+  onClose?.()
 }
 
 export type ConfirmOptions = {

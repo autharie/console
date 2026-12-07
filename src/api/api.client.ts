@@ -199,19 +199,45 @@ export namespace Schemas {
   };
   export type AgentsResponse = { data: AgentsView };
   export type AllowList = Array<string>;
+  export type AnnouncementActionTarget = { kind: "url"; url: string } | { kind: "page"; page: string };
+  export type AnnouncementAction = { label: string; target: AnnouncementActionTarget };
+  export type AnnouncementAudience = { kind: "everyone" } | { kind: "organisations"; organisation_ids: Array<string> };
+  export type AnnouncementCategory = "new" | "improvement" | "fix" | "maintenance";
+  export type AnnouncementIcon =
+    | "plug"
+    | "sparkles"
+    | "rocket"
+    | "chart"
+    | "bell"
+    | "calendar"
+    | "document"
+    | "users"
+    | "shield"
+    | "bolt"
+    | "image"
+    | "message"
+    | "settings"
+    | "map"
+    | "wrench"
+    | "star";
   export type AnnouncementId = string;
-  export type AnnouncementStatus = "draft" | "published";
+  export type AnnouncementPoint = { icon: AnnouncementIcon; text: string; title: string };
+  export type AnnouncementState = "draft" | "scheduled" | "live" | "expired";
+  export type AnnouncementStatsView = { clicks: number; views: number };
   export type AnnouncementView = {
+    action?: (null | AnnouncementAction) | undefined;
     body: string;
+    category: AnnouncementCategory;
     created_at: string;
     id: string;
+    image_path?: (string | null) | undefined;
+    important: boolean;
     link?: (string | null) | undefined;
+    points: Array<AnnouncementPoint>;
     published_at?: (string | null) | undefined;
-    status: AnnouncementStatus;
     title: string;
     updated_at: string;
   };
-  export type AnnouncementResponse = { data: AnnouncementView };
   export type ApiError =
     | "TokenNotFound"
     | { BadRequest: { reason: string } }
@@ -226,7 +252,9 @@ export namespace Schemas {
     | { Unprocessable: { reason: string } }
     | { BadGateway: { reason: string } }
     | { IdentityProviderUnavailable: { reason: string } }
-    | { ServiceUnavailable: { reason: string } };
+    | { ServiceUnavailable: { reason: string } }
+    | { PayloadTooLarge: { reason: string } }
+    | { UnsupportedMediaType: { reason: string } };
   export type KeyName = string;
   export type ProviderName = string;
   export type KeyVersion = number;
@@ -411,7 +439,15 @@ export namespace Schemas {
   export type Every = "all";
   export type ComponentSelection = Every | Array<string>;
   export type CostEstimate = { max: Money; min: Money };
-  export type CreateAnnouncementRequest = { body: string; link?: (string | null) | undefined; title: string };
+  export type CreateAnnouncementRequest = {
+    action?: (null | AnnouncementAction) | undefined;
+    audience: AnnouncementAudience;
+    category: AnnouncementCategory;
+    expires_at?: (string | null) | undefined;
+    important?: boolean | undefined;
+    points: Array<AnnouncementPoint>;
+    title: string;
+  };
   export type SealingJwk = {
     alg?: (string | null) | undefined;
     d?: (string | null) | undefined;
@@ -713,6 +749,10 @@ export namespace Schemas {
     | "announcement.created"
     | "announcement.updated"
     | "announcement.published"
+    | "announcement.scheduled"
+    | "announcement.unpublished"
+    | "announcement.image_set"
+    | "announcement.image_removed"
     | "announcement.deleted";
   export type FleetAuditEntryId = string;
   export type FleetTarget =
@@ -841,6 +881,26 @@ export namespace Schemas {
     shares_a_cluster: boolean;
   };
   export type ListOffersResponse = { data: Array<OfferAvailability> };
+  export type PlatformAnnouncementView = {
+    action?: (null | AnnouncementAction) | undefined;
+    audience: AnnouncementAudience;
+    category: AnnouncementCategory;
+    created_at: string;
+    expires_at?: (string | null) | undefined;
+    id: string;
+    image_path?: (string | null) | undefined;
+    important: boolean;
+    points: Array<AnnouncementPoint>;
+    published_at?: (string | null) | undefined;
+    state: AnnouncementState;
+    stats: AnnouncementStatsView;
+    title: string;
+    updated_at: string;
+  };
+  export type ListPlatformAnnouncementsResponse = {
+    data: Array<PlatformAnnouncementView>;
+    next_cursor?: (string | null) | undefined;
+  };
   export type ListRegionsResponse = { data: Array<Region> };
   export type ReleaseNotes = string;
   export type RolloutPercentage = number;
@@ -966,8 +1026,10 @@ export namespace Schemas {
   export type OrganisationResponse = { data: Organisation };
   export type OutcomeItemReport = { message?: (string | null) | undefined; phase: string };
   export type PaymentMethodSessionResponse = { url: string };
+  export type PlatformAnnouncementResponse = { data: PlatformAnnouncementView };
   export type ProviderEventsResponse = { received: boolean };
   export type ProviderOffers = { control_planes: Array<ControlPlaneOffer>; node_types: Array<NodeOffer> };
+  export type PublishAnnouncementRequest = Partial<{ at: string | null }>;
   export type PublishReleaseRequest = {
     minimum_operator_version?: (string | null) | undefined;
     notes?: string | undefined;
@@ -975,7 +1037,6 @@ export namespace Schemas {
     steps_through?: Array<string> | undefined;
     version: string;
   };
-  export type PublishedStatus = "published";
   export type PushLogsRequest = { ending?: (null | Ending) | undefined; lines: Array<LogLine> };
   export type PushLogsResponseData = { listening: boolean; relayed: number };
   export type PushLogsResponse = { data: PushLogsResponseData };
@@ -1078,7 +1139,6 @@ export namespace Schemas {
   };
   export type RotateAutonomousRequest = { sealing_key: SealingJwk };
   export type ServiceIntent = "draining" | "disabled" | "in_service";
-  export type SetAnnouncementStatusRequest = { status: PublishedStatus };
   export type SetBackupScheduleRequest = {
     at: string;
     day?: (string | null) | undefined;
@@ -1238,9 +1298,17 @@ export namespace Schemas {
     hits: Array<SpanHit>;
     total_hits: number;
   };
-  export type UnreadCount = { count: number };
-  export type UnreadAnnouncementsResponse = { data: UnreadCount };
-  export type UpdateAnnouncementRequest = Partial<{ body: string | null; link: string | null; title: string | null }>;
+  export type UnreadAnnouncementsView = { count: number; important?: (null | AnnouncementView) | undefined };
+  export type UnreadAnnouncementsResponse = { data: UnreadAnnouncementsView };
+  export type UpdateAnnouncementRequest = Partial<{
+    action: null | AnnouncementAction;
+    audience: null | AnnouncementAudience;
+    category: null | AnnouncementCategory;
+    expires_at: string | null;
+    important: boolean | null;
+    points: Array<AnnouncementPoint> | null;
+    title: string | null;
+  }>;
   export type UpdateDeploymentRequest = Partial<{ log_shipping_enabled: boolean | null; name: string | null }>;
   export type UpdateDeploymentResponse = { data: Deployment };
   export type UpdateOfferRequest = Partial<{
@@ -1338,6 +1406,15 @@ export namespace Schemas {
 export namespace Endpoints {
   // <Endpoints>
 
+  export type get_Announcement_image_handler = {
+    method: "GET";
+    path: "/announcement-images/{key}";
+    requestFormat: "json";
+    parameters: {
+      path: { key: string };
+    };
+    response: unknown;
+  };
   export type get_List_announcements_handler = {
     method: "GET";
     path: "/announcements";
@@ -1354,12 +1431,30 @@ export namespace Endpoints {
     parameters: never;
     response: unknown;
   };
-  export type get_Count_unread_announcements_handler = {
+  export type get_Unread_announcements_handler = {
     method: "GET";
     path: "/announcements/unread";
     requestFormat: "json";
     parameters: never;
     response: Schemas.UnreadAnnouncementsResponse;
+  };
+  export type put_Record_announcement_click_handler = {
+    method: "PUT";
+    path: "/announcements/{announcement_id}/click";
+    requestFormat: "json";
+    parameters: {
+      path: { announcement_id: string };
+    };
+    response: unknown;
+  };
+  export type put_Mark_announcement_seen_handler = {
+    method: "PUT";
+    path: "/announcements/{announcement_id}/seen";
+    requestFormat: "json";
+    parameters: {
+      path: { announcement_id: string };
+    };
+    response: unknown;
   };
   export type post_Provider_events_handler = {
     method: "POST";
@@ -2640,7 +2735,7 @@ export namespace Endpoints {
     parameters: {
       query: Partial<{ cursor: string; limit: number }>;
     };
-    response: Schemas.ListAnnouncementsResponse;
+    response: Schemas.ListPlatformAnnouncementsResponse;
   };
   export type post_Create_announcement_handler = {
     method: "POST";
@@ -2649,7 +2744,7 @@ export namespace Endpoints {
     parameters: {
       body: Schemas.CreateAnnouncementRequest;
     };
-    response: Schemas.AnnouncementResponse;
+    response: Schemas.PlatformAnnouncementResponse;
   };
   export type delete_Delete_announcement_handler = {
     method: "DELETE";
@@ -2669,18 +2764,47 @@ export namespace Endpoints {
 
       body: Schemas.UpdateAnnouncementRequest;
     };
-    response: Schemas.AnnouncementResponse;
+    response: Schemas.PlatformAnnouncementResponse;
+  };
+  export type put_Set_announcement_image_handler = {
+    method: "PUT";
+    path: "/platform/announcements/{announcement_id}/image";
+    requestFormat: "binary";
+    parameters: {
+      path: { announcement_id: string };
+
+      body: string;
+    };
+    response: Schemas.PlatformAnnouncementResponse;
+  };
+  export type delete_Remove_announcement_image_handler = {
+    method: "DELETE";
+    path: "/platform/announcements/{announcement_id}/image";
+    requestFormat: "json";
+    parameters: {
+      path: { announcement_id: string };
+    };
+    response: Schemas.PlatformAnnouncementResponse;
   };
   export type put_Publish_announcement_handler = {
     method: "PUT";
-    path: "/platform/announcements/{announcement_id}/status";
+    path: "/platform/announcements/{announcement_id}/publication";
     requestFormat: "json";
     parameters: {
       path: { announcement_id: string };
 
-      body: Schemas.SetAnnouncementStatusRequest;
+      body: Schemas.PublishAnnouncementRequest;
     };
-    response: Schemas.AnnouncementResponse;
+    response: Schemas.PlatformAnnouncementResponse;
+  };
+  export type delete_Unpublish_announcement_handler = {
+    method: "DELETE";
+    path: "/platform/announcements/{announcement_id}/publication";
+    requestFormat: "json";
+    parameters: {
+      path: { announcement_id: string };
+    };
+    response: Schemas.PlatformAnnouncementResponse;
   };
   export type get_List_fleet_audit_log_handler = {
     method: "GET";
@@ -3047,8 +3171,9 @@ export namespace Endpoints {
 // <EndpointByMethod>
 export type EndpointByMethod = {
   get: {
+    "/announcement-images/{key}": Endpoints.get_Announcement_image_handler;
     "/announcements": Endpoints.get_List_announcements_handler;
-    "/announcements/unread": Endpoints.get_Count_unread_announcements_handler;
+    "/announcements/unread": Endpoints.get_Unread_announcements_handler;
     "/cloud-providers": Endpoints.get_List_cloud_providers_handler;
     "/dataplanes": Endpoints.get_List_dataplanes_handler;
     "/dataplanes/{dataplane_id}": Endpoints.get_Get_dataplane_handler;
@@ -3132,6 +3257,8 @@ export type EndpointByMethod = {
   };
   put: {
     "/announcements/seen": Endpoints.put_Mark_announcements_seen_handler;
+    "/announcements/{announcement_id}/click": Endpoints.put_Record_announcement_click_handler;
+    "/announcements/{announcement_id}/seen": Endpoints.put_Mark_announcement_seen_handler;
     "/dataplanes/{dataplane_id}/service": Endpoints.put_Set_service_handler;
     "/organisations/{organisation_id}/billing/account": Endpoints.put_Put_billing_account_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/agents": Endpoints.put_Put_agents_handler;
@@ -3148,7 +3275,8 @@ export type EndpointByMethod = {
     "/organisations/{organisation_id}/deployments/{deployment_id}/upgrade-settings": Endpoints.put_Set_upgrade_settings_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/webhooks/{webhook_id}": Endpoints.put_Update_webhook_handler;
     "/organisations/{organisation_id}/members/{user_id}/roles": Endpoints.put_Set_member_roles_handler;
-    "/platform/announcements/{announcement_id}/status": Endpoints.put_Publish_announcement_handler;
+    "/platform/announcements/{announcement_id}/image": Endpoints.put_Set_announcement_image_handler;
+    "/platform/announcements/{announcement_id}/publication": Endpoints.put_Publish_announcement_handler;
     "/platform/features/{key}": Endpoints.put_Set_feature_default_handler;
     "/platform/offers/{code}": Endpoints.put_Update_offer_handler;
     "/platform/organisations/{organisation_id}/features/{key}": Endpoints.put_Set_tenant_feature_handler;
@@ -3221,6 +3349,8 @@ export type EndpointByMethod = {
     "/organisations/{organisation_id}/members/{user_id}": Endpoints.delete_Remove_member_handler;
     "/organisations/{organisation_id}/roles/{role_id}": Endpoints.delete_Delete_role_handler;
     "/platform/announcements/{announcement_id}": Endpoints.delete_Delete_announcement_handler;
+    "/platform/announcements/{announcement_id}/image": Endpoints.delete_Remove_announcement_image_handler;
+    "/platform/announcements/{announcement_id}/publication": Endpoints.delete_Unpublish_announcement_handler;
     "/platform/offers/{code}": Endpoints.delete_Delete_offer_handler;
   };
   patch: {

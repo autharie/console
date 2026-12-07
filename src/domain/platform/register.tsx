@@ -214,7 +214,7 @@ const deleteFlagConfirm = (key: string): ConfirmOptions | null => {
 }
 
 registerSheet('register', () => <RegisterSheet />)
-registerSheet('announcement', (id) => <AnnouncementSheet id={id} />)
+registerSheet('announcement', () => <AnnouncementSheet />)
 registerSheet('release', (kind) => <PublishReleaseSheet kind={toKind(kind) ?? 'ferriskey'} />)
 registerSheet('offer', (arg) => <OfferSheet arg={arg} />)
 registerSheet('uptime', (id) => <UptimeSheet deploymentId={id} />)

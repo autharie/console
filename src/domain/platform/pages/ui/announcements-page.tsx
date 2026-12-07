@@ -1,27 +1,56 @@
 import type { Schemas } from '@/api/api.client'
 import { Box, DataTable, Icon, PageHeader, Tag, type Column } from '@/components/mockup'
 import { Button } from '@/components/ui/button'
+import { CATEGORY_LABEL } from '@/domain/announcements/card'
 import { formatShortDate } from '@/domain/shared/adapters/date'
-import { EmptyRow, NameCell, Subtle } from './cells'
+import {
+  ANNOUNCEMENT_STATE,
+  audienceLabel,
+  canPublish,
+  canUnpublish,
+} from '../../adapters/announcement'
+import { EmptyRow, Mono, NameCell, Subtle } from './cells'
+
+type Announcement = Schemas.PlatformAnnouncementView
 
 type Props = {
-  rows: Schemas.AnnouncementView[]
+  rows: Announcement[]
   hasMore: boolean
   loadingMore: boolean
   onLoadMore: () => void
   onNew: () => void
-  onEdit: (announcement: Schemas.AnnouncementView) => void
-  onPublish: (announcement: Schemas.AnnouncementView) => void
-  onDelete: (announcement: Schemas.AnnouncementView) => void
+  onPublish: (announcement: Announcement) => void
+  onUnpublish: (announcement: Announcement) => void
+  onDelete: (announcement: Announcement) => void
 }
 
-const StatusTag = ({ status }: { status: Schemas.AnnouncementStatus }) =>
-  status === 'published' ? <Tag tone='ok'>Published</Tag> : <Tag>Draft</Tag>
-
 export function AnnouncementsPage(p: Props) {
-  const columns: Column<Schemas.AnnouncementView>[] = [
-    { key: 'title', header: 'Title', cell: (a) => <NameCell name={a.title} /> },
-    { key: 'status', header: 'Status', cell: (a) => <StatusTag status={a.status} /> },
+  const columns: Column<Announcement>[] = [
+    {
+      key: 'title',
+      header: 'Title',
+      cell: (a) => (
+        <NameCell
+          name={a.title}
+          sub={
+            a.important ? `${CATEGORY_LABEL[a.category]} · Important` : CATEGORY_LABEL[a.category]
+          }
+        />
+      ),
+    },
+    {
+      key: 'state',
+      header: 'State',
+      cell: (a) => (
+        <Tag tone={ANNOUNCEMENT_STATE[a.state].tone}>{ANNOUNCEMENT_STATE[a.state].label}</Tag>
+      ),
+    },
+    {
+      key: 'audience',
+      header: 'Audience',
+      hideOnMobile: true,
+      cell: (a) => <Subtle>{audienceLabel(a.audience)}</Subtle>,
+    },
     {
       key: 'published',
       header: 'Published',
@@ -29,17 +58,33 @@ export function AnnouncementsPage(p: Props) {
       cell: (a) => <Subtle>{a.published_at ? formatShortDate(a.published_at) : '—'}</Subtle>,
     },
     {
+      key: 'views',
+      header: 'Views',
+      align: 'right',
+      hideOnMobile: true,
+      cell: (a) => <Mono muted>{a.stats.views}</Mono>,
+    },
+    {
+      key: 'clicks',
+      header: 'Clicks',
+      align: 'right',
+      hideOnMobile: true,
+      cell: (a) => <Mono muted>{a.stats.clicks}</Mono>,
+    },
+    {
       key: 'act',
       header: '',
       align: 'right',
       cell: (a) => (
         <span className='inline-flex items-center gap-1.5'>
-          <Button size='sm' aria-label={`Edit ${a.title}`} onClick={() => p.onEdit(a)}>
-            Edit
-          </Button>
-          {a.status === 'draft' ? (
+          {canPublish(a) ? (
             <Button size='sm' aria-label={`Publish ${a.title}`} onClick={() => p.onPublish(a)}>
               Publish
+            </Button>
+          ) : null}
+          {canUnpublish(a) ? (
+            <Button size='sm' aria-label={`Unpublish ${a.title}`} onClick={() => p.onUnpublish(a)}>
+              Unpublish
             </Button>
           ) : null}
           <Button
@@ -58,7 +103,7 @@ export function AnnouncementsPage(p: Props) {
     <>
       <PageHeader
         title='Announcements'
-        description="What every user sees in What's new. A draft stays here until you publish it."
+        description="What users see in What's new. A draft stays here until you publish it."
         actions={
           <Button variant='pri' onClick={p.onNew}>
             <Icon name='plus' />
