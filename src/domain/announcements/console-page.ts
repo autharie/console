@@ -4,6 +4,32 @@ export type PageIds = { orgId: string; deploymentId: string; realmId: string }
 
 const SPACES: Record<string, Level> = { organisation: 'o', deployment: 'd', identity: 'i' }
 
+const SPACE_LABEL: Record<string, string> = {
+  organisation: 'Organisation',
+  deployment: 'Deployment',
+  identity: 'Identity',
+}
+
+export type ConsolePageOption = { slug: string; space: string; label: string }
+
+/** Every page a button can lead to, in the order of the navigation. */
+export const CONSOLE_PAGES: ReadonlyArray<ConsolePageOption> = Object.entries(SPACES).flatMap(
+  ([key, level]) => {
+    const space = SPACE_LABEL[key] ?? key
+    return TABS[level].flatMap(([tab, tabLabel]) => {
+      const groups = SUB[`${level}-${tab}`]
+      if (!groups) return [{ slug: `${key}.${tab}`, space, label: tabLabel }]
+      return groups.flatMap(([, items]) =>
+        items.map(([sub, subLabel]) => ({
+          slug: `${key}.${tab}.${sub}`,
+          space,
+          label: `${tabLabel} · ${subLabel}`,
+        }))
+      )
+    })
+  }
+)
+
 function tailOf(level: Level, tab: string, sub: string | undefined): string | null {
   if (!TABS[level].some(([key]) => key === tab)) return null
   const groups = SUB[`${level}-${tab}`]

@@ -20,7 +20,6 @@ import {
 } from '@/components/mockup/layer'
 import { Input } from '@/components/ui/input'
 import { go, orgPath, platformPath } from '@/lib/nav'
-import { AnnouncementSheet } from './pages/feature/announcement-sheet'
 import { DeleteSurveyDialog } from './pages/feature/delete-survey-dialog'
 import { RegisterSheet } from './pages/feature/register-sheet'
 import { OfferSheet } from './pages/feature/offer-sheet'
@@ -214,7 +213,6 @@ const deleteFlagConfirm = (key: string): ConfirmOptions | null => {
 }
 
 registerSheet('register', () => <RegisterSheet />)
-registerSheet('announcement', () => <AnnouncementSheet />)
 registerSheet('release', (kind) => <PublishReleaseSheet kind={toKind(kind) ?? 'ferriskey'} />)
 registerSheet('offer', (arg) => <OfferSheet arg={arg} />)
 registerSheet('uptime', (id) => <UptimeSheet deploymentId={id} />)

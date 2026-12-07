@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type MouseEvent } from 'react'
+import { useEffect, type MouseEvent } from 'react'
 
 import type { Schemas } from '@/api/api.client'
 import {
@@ -6,10 +6,9 @@ import {
   useAnnouncements,
   useUnreadAnnouncements,
 } from '@/api/announcement.api'
-import { useOrganisations } from '@/api/shared.api'
 import { closeDialog, closeLayer, openDialog, openSheet } from '@/components/mockup/layer'
 import { appConfig } from '@/lib/config'
-import { go, isSpaceRoute, useRoute } from '@/lib/nav'
+import { go } from '@/lib/nav'
 
 import { toCardContent, type CardAction } from '../../card'
 import type { PageIds } from '../../console-page'
@@ -17,19 +16,9 @@ import { createImportantGate } from '../../important'
 import { ImportantDialog } from '../ui/important-dialog'
 import { WhatsNewButton } from '../ui/whats-new-button'
 import { WhatsNewSheet } from '../ui/whats-new-sheet'
+import { useHere } from './use-here'
 
 const importantGate = createImportantGate()
-
-function useHere(): { here: PageIds; settled: boolean } {
-  const route = useRoute()
-  const organisations = useOrganisations()
-  const space = isSpaceRoute(route) && route.orgId ? route : null
-  const orgId = space?.orgId ?? organisations.data?.[0]?.id ?? ''
-  const deploymentId = space?.deploymentId ?? ''
-  const realmId = space?.realmId ?? ''
-  const here = useMemo(() => ({ orgId, deploymentId, realmId }), [orgId, deploymentId, realmId])
-  return { here, settled: space !== null || !organisations.isLoading }
-}
 
 const opensHere = (event: MouseEvent) =>
   event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey

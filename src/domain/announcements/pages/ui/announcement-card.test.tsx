@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
 import type { CardContent } from '../../card'
+import { formOf, previewContent } from '../../form'
 import { AnnouncementCard } from './announcement-card'
 
 const content: CardContent = {
@@ -70,5 +71,33 @@ describe('AnnouncementCard', () => {
 
   it('spec-ann2-22 shows no button without an action', () => {
     expect(render()).not.toContain('<a ')
+  })
+
+  it('spec-ann2-23 renders the editor form as it stands, through the same card', () => {
+    const form = {
+      ...formOf(null),
+      title: 'Agents are here',
+      category: 'fix' as const,
+      points: [
+        { key: 'a', icon: 'rocket' as const, title: 'Faster <i>start</i>', text: 'In 2 s.' },
+      ],
+    }
+    const html = renderToStaticMarkup(
+      <AnnouncementCard
+        content={previewContent(form, {
+          original: null,
+          pickedImage: 'blob:picked',
+          here: { orgId: 'org-1', deploymentId: '', realmId: '' },
+          apiUrl: 'https://api.autharie.fr',
+          now: new Date('2026-12-08T12:00:00Z'),
+        })}
+      />
+    )
+
+    expect(html).toContain('Agents are here')
+    expect(html).toContain('Fix')
+    expect(html).toContain('Dec 8')
+    expect(html).toContain('Faster &lt;i&gt;start&lt;/i&gt;')
+    expect(html).toContain('src="blob:picked"')
   })
 })

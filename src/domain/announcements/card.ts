@@ -23,6 +23,29 @@ export const CATEGORY_LABEL: Record<Schemas.AnnouncementCategory, string> = {
   maintenance: 'Maintenance',
 }
 
+export const CATEGORIES = Object.keys(CATEGORY_LABEL) as ReadonlyArray<Schemas.AnnouncementCategory>
+
+export const ICON_LABEL: Record<Schemas.AnnouncementIcon, string> = {
+  sparkles: 'Sparkles',
+  rocket: 'Rocket',
+  star: 'Star',
+  bolt: 'Bolt',
+  plug: 'Plug',
+  chart: 'Chart',
+  bell: 'Bell',
+  calendar: 'Calendar',
+  document: 'Document',
+  users: 'Users',
+  shield: 'Shield',
+  image: 'Image',
+  message: 'Message',
+  settings: 'Settings',
+  map: 'Map',
+  wrench: 'Wrench',
+}
+
+export const ICONS = Object.keys(ICON_LABEL) as ReadonlyArray<Schemas.AnnouncementIcon>
+
 export function isHttpsUrl(value: string): boolean {
   if (!/^https:\/\//i.test(value)) return false
   try {
