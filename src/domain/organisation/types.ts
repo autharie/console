@@ -65,10 +65,17 @@ export type Credential = {
 
 export type StatusTone = 'ok' | 'er' | 'wa' | 'in'
 
+export type CardInfo = {
+  brand: string
+  last4: string
+  expiry: string
+}
+
 export type Billing = {
   plan: string
   card: string
   cardExpiry: string
+  cardInfo: CardInfo | null
   email: string
   hasAccount: boolean
   paymentMethod: 'missing' | 'valid' | 'failing'

@@ -1,7 +1,7 @@
 import type { Schemas } from '@/api/api.client'
 import { safeExternalUrl } from '@/lib/safe-url'
 
-import type { Billing, BillingSummary, Invoice, StatusTone } from '../types'
+import type { Billing, BillingSummary, CardInfo, Invoice, StatusTone } from '../types'
 import { formatMoney, formatMoneyShort, formatPeriod } from './format'
 
 export const NO_CARD = 'No card'
@@ -16,6 +16,9 @@ export const cardLabel = (card: Schemas.CardResponse | null | undefined) =>
 export const cardExpiry = (card: Schemas.CardResponse | null | undefined) =>
   card ? `${String(card.exp_month).padStart(2, '0')} / ${card.exp_year}` : MISSING
 
+export const cardInfo = (card: Schemas.CardResponse | null | undefined): CardInfo | null =>
+  card ? { brand: card.brand, last4: card.last4, expiry: cardExpiry(card) } : null
+
 export const toBilling = (
   account: Schemas.BillingAccountResponse | null,
   plan: string
@@ -23,6 +26,7 @@ export const toBilling = (
   plan,
   card: cardLabel(account?.card),
   cardExpiry: cardExpiry(account?.card),
+  cardInfo: cardInfo(account?.card),
   email: account?.email ?? MISSING,
   hasAccount: account !== null,
   paymentMethod: account?.payment_method ?? 'missing',
