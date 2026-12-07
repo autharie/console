@@ -65,6 +65,21 @@ export type Credential = {
 
 export type StatusTone = 'ok' | 'er' | 'wa' | 'in'
 
+export type SubscribedDeployment = {
+  id: string
+  name: string
+  offer: string
+  price: string
+  since: string
+}
+
+export type DeploymentsBilling = {
+  rows: SubscribedDeployment[]
+  total: string
+  /** The same total as a bare amount, for a figure that carries its own unit. */
+  monthly: string
+}
+
 export type CardInfo = {
   brand: string
   last4: string
@@ -81,11 +96,13 @@ export type Billing = {
   paymentMethod: 'missing' | 'valid' | 'failing'
 }
 
+/** What the overview's bill tile shows: the month's summary and the monthly run rate. */
+export type BillTileData = BillingSummary & { monthly: string }
+
 export type BillingSummary = {
   title: string
   total: string
   deployments: number
-  monthly: string
 }
 
 export type DeploymentUsage = { mau: number; maxMau: number }

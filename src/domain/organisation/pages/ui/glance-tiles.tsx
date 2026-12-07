@@ -9,7 +9,7 @@ import type { Deployment, Member } from '@/domain/shared/types'
 
 import { uptimeLabel } from '../../adapters/usage'
 import { SEATS_PER_ROW, forecastOf, initialsOf, isOverQuota, seatLayout } from '../../lib/org-math'
-import type { AvailabilitySummary, BillingSummary } from '../../types'
+import type { AvailabilitySummary, BillTileData } from '../../types'
 
 const TONE_BG = {
   ok: 'bg-ok',
@@ -122,7 +122,7 @@ function QuotaTile({ deployments }: { deployments: ReadonlyArray<Deployment> }) 
   )
 }
 
-function BillTile({ bill }: { bill: BillingSummary | null }) {
+function BillTile({ bill }: { bill: BillTileData | null }) {
   return (
     <GlanceTile label='Bill'>
       <Row>
@@ -131,7 +131,7 @@ function BillTile({ bill }: { bill: BillingSummary | null }) {
       <Sub>{bill ? `${bill.title}, estimate so far` : 'no statement yet'}</Sub>
       {bill ? (
         <div className='mt-auto grid gap-0.5'>
-          <b className='text-xs font-medium text-muted-foreground'>{bill.monthly} per month</b>
+          <b className='text-xs font-medium text-muted-foreground'>{bill.monthly} TTC per month</b>
           <span className='text-[11px] text-subtle'>
             {bill.deployments} deployment{bill.deployments === 1 ? '' : 's'} billed
           </span>
@@ -211,7 +211,7 @@ type OrgGlanceProps = {
   orgId: string
   maxUsers: number
   availability: AvailabilitySummary | null
-  bill: BillingSummary | null
+  bill: BillTileData | null
 }
 
 export function OrgGlance({

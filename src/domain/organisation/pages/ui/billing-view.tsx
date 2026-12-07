@@ -3,37 +3,35 @@ import {
   DataTable,
   EmptyState,
   PageHeader,
-  RowList,
   SectionTitle,
   StatusDot,
   Stats,
 } from '@/components/mockup'
 import { Button } from '@/components/ui/button'
 
-import { priceLabel } from '../../adapters/billing'
-import type { Billing, BillingSummary, Invoice } from '../../types'
+import type { Billing, BillingSummary, DeploymentsBilling, Invoice } from '../../types'
 import { BankCard, EmptyBankCard } from './bank-card'
 
 type BillingViewProps = {
   billing: Billing
+  deployments: DeploymentsBilling
   seatsUsed: number
   seatsMax: number
   summary: BillingSummary
   invoices: ReadonlyArray<Invoice>
   canManageBilling?: boolean
-  onChangePlan: () => void
   onUpdateCard: () => void
   onDownload: (invoice: Invoice) => void
 }
 
 export function BillingView({
   billing,
+  deployments,
   seatsUsed,
   seatsMax,
   summary,
   invoices,
   canManageBilling,
-  onChangePlan,
   onUpdateCard,
   onDownload,
 }: BillingViewProps) {
@@ -41,16 +39,35 @@ export function BillingView({
     <>
       <PageHeader title='Plan & invoices' />
       <div className='grid grid-cols-2 gap-6 max-[860px]:grid-cols-1'>
-        <Box title='Plan'>
-          <RowList
-            rows={[
-              { label: 'Plan', value: billing.plan },
-              { label: 'Price', value: priceLabel(billing.plan) },
-              { label: 'Seats', value: `${seatsUsed} of ${seatsMax} used` },
-            ]}
-          />
-          <div className='px-4 pb-4'>
-            <Button onClick={onChangePlan}>Change plan</Button>
+        <Box title='Deployments'>
+          {deployments.rows.length ? (
+            <div className='px-4'>
+              {deployments.rows.map((d) => (
+                <div
+                  key={d.id}
+                  className='flex items-center justify-between gap-3 border-b border-border py-[11px] text-[13.5px]'
+                >
+                  <div className='min-w-0'>
+                    <div className='truncate font-medium'>{d.name}</div>
+                    <div className='text-muted-foreground'>
+                      {d.offer} · since {d.since}
+                    </div>
+                  </div>
+                  <div className='shrink-0'>{d.price}</div>
+                </div>
+              ))}
+              <div className='flex items-center justify-between py-[11px] text-[13.5px] font-medium'>
+                <span>Total per month</span>
+                <span>{deployments.total}</span>
+              </div>
+            </div>
+          ) : (
+            <p className='m-0 p-4 text-[13.5px] text-muted-foreground'>
+              No deployment is subscribed yet.
+            </p>
+          )}
+          <div className='border-t border-border px-4 py-[11px] text-[13.5px] text-muted-foreground'>
+            Seats: {seatsUsed} of {seatsMax} used
           </div>
         </Box>
         <Box
@@ -77,13 +94,13 @@ export function BillingView({
       <SectionTitle title='This month so far' description={summary.title} />
       <Stats
         items={[
-          { label: 'this month', value: summary.total, sub: 'estimate so far' },
+          { label: 'this month', value: summary.total, sub: 'TTC estimate so far' },
           {
             label: 'deployments',
             value: String(summary.deployments),
             sub: 'billed this month',
           },
-          { label: 'per month', value: summary.monthly, sub: 'at current deployments' },
+          { label: 'per month', value: deployments.monthly, sub: 'TTC at current deployments' },
         ]}
       />
       <SectionTitle title='Invoices' />

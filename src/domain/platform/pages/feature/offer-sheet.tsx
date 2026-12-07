@@ -20,7 +20,14 @@ import {
   type OfferForm,
 } from '@/domain/offers/adapters/form'
 import { LIMIT_HINTS, LIMIT_LABELS, NO_LIMIT } from '@/domain/offers/adapters/limits'
-import { UNIT_LABEL } from '@/domain/offers/adapters/price'
+import {
+  UNIT_OPTIONS,
+  formatEuros,
+  parseEuros,
+  parsePercent,
+  unitLabel,
+  withVat,
+} from '@/domain/offers/adapters/price'
 import { CODE_MAX, sanitizeCode, slugFromTitle } from '@/domain/offers/adapters/slug'
 import { FormCard } from '@/domain/offers/ui/form-card'
 import { RowField } from '@/domain/offers/ui/row-field'
@@ -30,6 +37,13 @@ import { messageOf } from '../../notify'
 import { SheetScope } from './sheet-scope'
 
 type Props = { offer?: CatalogueOffer }
+
+/** The price with the VAT added, as it is typed, or a dash while it is not a price. */
+function includingTax(price: string, vat: string) {
+  const minor = parseEuros(price)
+  const rate = parsePercent(vat)
+  return minor === null || rate === null ? '—' : `${formatEuros(withVat(minor, rate))} TTC / month`
+}
 
 function OfferFields({ offer }: Props) {
   const mode = offer ? 'edit' : 'create'
@@ -145,16 +159,16 @@ function OfferFields({ offer }: Props) {
       </FormCard>
       <FormCard title='Pricing'>
         <RowField
-          label='Price in euros'
+          label='Price excluding tax (HT)'
           hint={
             priceChanged(form, offer)
               ? 'A new price applies to new deployments only.'
-              : 'Charged every month.'
+              : 'Per month, for the time really used.'
           }
           error={errors.price}
         >
           <Input
-            aria-label='Price in euros'
+            aria-label='Price excluding tax'
             inputMode='decimal'
             placeholder='0.00'
             value={form.price}
@@ -162,9 +176,42 @@ function OfferFields({ offer }: Props) {
             onChange={(e) => set({ price: e.target.value })}
           />
         </RowField>
-        <RowField label='Unit' hint='What the price is counted on.'>
-          <Input aria-label='Unit' readOnly disabled value={UNIT_LABEL} />
+        <RowField label='VAT rate (%)' hint='Added to the price excluding tax.' error={errors.vat}>
+          <Input
+            aria-label='VAT rate'
+            inputMode='decimal'
+            placeholder='20'
+            value={form.vat}
+            aria-invalid={errors.vat ? true : undefined}
+            onChange={(e) => set({ vat: e.target.value })}
+          />
         </RowField>
+        <RowField label='Price including tax (TTC)' hint='What the customer pays each month.'>
+          <Input
+            aria-label='Price including tax'
+            readOnly
+            disabled
+            value={includingTax(form.price, form.vat)}
+          />
+        </RowField>
+        {mode === 'create' ? (
+          <OptionCards
+            label='Unit'
+            value={form.unit}
+            options={UNIT_OPTIONS.map((option) => ({
+              value: option.value,
+              title: option.label,
+            }))}
+            onChange={(value) => {
+              const unit = UNIT_OPTIONS.find((option) => option.value === value)
+              if (unit) set({ unit: unit.value })
+            }}
+          />
+        ) : (
+          <RowField label='Unit' hint='Fixed once the offer is saved.'>
+            <Input aria-label='Unit' readOnly disabled value={unitLabel(form.unit)} />
+          </RowField>
+        )}
       </FormCard>
       <FormCard title='Limits' description='Leave a field empty for no limit.'>
         {LIMIT_KEYS.map((key) => (

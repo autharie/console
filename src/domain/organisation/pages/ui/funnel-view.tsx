@@ -4,7 +4,7 @@ import { Box, Callout, Field, Icon, RowList } from '@/components/mockup'
 import { NavLink } from '@/components/shell/nav-link'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { UNIT_LABEL, formatEuros } from '@/domain/offers/adapters/price'
+import { formatEuros, unitLabel } from '@/domain/offers/adapters/price'
 import { PlanColumns } from '@/domain/offers/ui/plan-columns'
 import type { CatalogueOffer } from '@/domain/offers/types'
 import { orgPath } from '@/lib/nav'
@@ -52,7 +52,7 @@ const STEPS: Record<FunnelStep, StepCopy> = {
 const STEP_LIST = [STEPS[1], STEPS[2], STEPS[3]].map((s) => ({ title: s.label }))
 
 const priceOf = (offer: CatalogueOffer) =>
-  offer.priceMinor === 0 ? 'Free' : formatEuros(offer.priceMinor)
+  offer.priceIncludingTaxMinor === 0 ? 'Free' : `${formatEuros(offer.priceIncludingTaxMinor)} TTC`
 
 function GeneralStep({ name, onName }: FunnelViewProps) {
   return (
@@ -86,9 +86,11 @@ function PlanStep({ offers, offer, onOffer }: FunnelViewProps) {
         >
           <span className='text-[12.5px] text-subtle'>You will be billed</span>
           <b className='text-2xl font-medium tabular-nums'>
-            {offer.priceMinor === 0 ? 'Free' : formatEuros(offer.priceMinor)}
-            {offer.priceMinor === 0 ? null : (
-              <span className='text-[13px] font-normal text-muted-foreground'> / month</span>
+            {offer.priceIncludingTaxMinor === 0
+              ? 'Free'
+              : formatEuros(offer.priceIncludingTaxMinor)}
+            {offer.priceIncludingTaxMinor === 0 ? null : (
+              <span className='text-[13px] font-normal text-muted-foreground'> TTC / month</span>
             )}
           </b>
           <span className='text-[13px] font-medium'>{offer.name}</span>
@@ -96,12 +98,12 @@ function PlanStep({ offers, offer, onOffer }: FunnelViewProps) {
             rows={[
               {
                 label: 'Base',
-                value: offer.priceMinor === 0 ? 'Free' : formatEuros(offer.priceMinor),
+                value: priceOf(offer),
               },
-              { label: 'Per', value: 'Deployment' },
+              { label: 'Unit', value: unitLabel(offer.unit) },
             ]}
           />
-          <span className='text-[12px] text-subtle'>Excl. VAT</span>
+          <span className='text-[12px] text-subtle'>VAT included (TTC)</span>
         </aside>
       ) : null}
     </div>
@@ -116,7 +118,10 @@ function SummaryStep({ name, offer, version, canCreate, blockedReason }: FunnelV
           rows={[
             { label: 'Name', value: <span className='font-mono'>{name}</span> },
             { label: 'Plan', value: offer?.name ?? '' },
-            { label: 'Price', value: offer ? `${priceOf(offer)} · ${UNIT_LABEL}` : '' },
+            {
+              label: 'Price',
+              value: offer ? `${priceOf(offer)} / month · ${unitLabel(offer.unit)}` : '',
+            },
             { label: 'Version', value: version ? `FerrisKey ${version}` : 'Latest available' },
           ]}
         />

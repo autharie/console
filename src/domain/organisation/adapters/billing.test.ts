@@ -4,10 +4,11 @@ import {
   cardExpiry,
   cardInfo,
   cardLabel,
-  priceLabel,
+  offerLabel,
   statementStatus,
   toBilling,
   toBillingSummary,
+  toDeploymentsBilling,
   toInvoices,
 } from './billing'
 import { formatMoney, formatMoneyShort, formatPeriod } from './format'
@@ -105,12 +106,48 @@ describe('billing formatting', () => {
         total: 200,
         lines: [line, line],
       })
-    ).toEqual({ title: 'December 2026', total: '€2', deployments: 2, monthly: '€98' })
+    ).toEqual({ title: 'December 2026', total: '€2', deployments: 2 })
     expect(toBillingSummary('2026-12', null)).toMatchObject({ total: '€0', deployments: 0 })
   })
 
-  it('words the price row by plan', () => {
-    expect(priceLabel('Free')).toBe('Free')
-    expect(priceLabel('Starter')).toContain('per deployment')
+  it('names an offer from its code', () => {
+    expect(offerLabel('pro')).toBe('Pro')
+    expect(offerLabel('legacy-standard')).toBe('Standard')
+  })
+
+  it('lists the deployments with an open subscription and what they cost per month', () => {
+    const subscription = (tier: string, price: number, ends?: string) => ({
+      features: [],
+      monthly_price: price,
+      offer: 'standard' as const,
+      starts_at: '2026-12-07T08:39:00Z',
+      ends_at: ends ?? null,
+      tier,
+    })
+    const deployments = [
+      { id: 'a', name: 'paid-test' },
+      { id: 'b', name: 'scaling' },
+      { id: 'c', name: 'ended' },
+      { id: 'd', name: 'free' },
+      { id: 'e', name: 'none' },
+    ]
+    const subscriptions = new Map([
+      ['a', subscription('pro', 1000)],
+      ['b', subscription('scale', 49900)],
+      ['c', subscription('pro', 1000, '2026-12-08T00:00:00Z')],
+      ['d', subscription('legacy-free', 0)],
+      ['e', null],
+    ])
+
+    const result = toDeploymentsBilling(deployments, subscriptions)
+
+    expect(result.rows.map((row) => [row.name, row.offer, row.price])).toEqual([
+      ['paid-test', 'Pro', '€10 TTC / month'],
+      ['scaling', 'Scale', '€499 TTC / month'],
+      ['free', 'Free', 'Free'],
+    ])
+    expect(result.total).toBe('€509 TTC / month')
+    expect(result.monthly).toBe('€509')
+    expect(toDeploymentsBilling([], new Map())).toEqual({ rows: [], total: 'Free', monthly: '€0' })
   })
 })

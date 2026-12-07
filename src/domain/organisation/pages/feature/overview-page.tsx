@@ -7,6 +7,7 @@ import {
   useOrgAvailability,
   useOrgDeployments,
   useOrgMembers,
+  useDeploymentsBilling,
   useStatements,
 } from '@/api/organisation.api'
 import { useOrganisation, useRealms } from '@/api/shared.api'
@@ -28,6 +29,7 @@ export function OverviewPage() {
   const invitations = useInvitations(orgId)
   const organisation = useOrganisation(orgId)
   const statements = useStatements(orgId)
+  const billing = useDeploymentsBilling(orgId)
   const audit = useAudit(orgId)
   const availability = useOrgAvailability(orgId, deployments.data ?? [])
   const realms = useRealms().data
@@ -75,7 +77,11 @@ export function OverviewPage() {
       maxUsers={organisation.data?.maxUsers ?? members.data.length}
       latestVersion={actions.latestVersion}
       availability={deployments.data.length ? availability.data : null}
-      bill={statements.data?.summary ?? null}
+      bill={
+        statements.data
+          ? { ...statements.data.summary, monthly: billing.data?.monthly ?? '—' }
+          : null
+      }
       activity={activity}
       canCreate={canCreate}
       onOpenDeployment={actions.open}

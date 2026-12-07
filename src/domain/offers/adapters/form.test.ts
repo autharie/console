@@ -18,6 +18,9 @@ const offer: CatalogueOffer = {
   name: 'Pro',
   description: 'For teams',
   priceMinor: 4900,
+  vatRateBp: 2000,
+  priceIncludingTaxMinor: 5880,
+  unit: 'per_deployment_month',
   limits: { ...noLimits(), users: 10 },
   profile: 'standard',
   availability: 'hidden',
@@ -45,6 +48,8 @@ describe('offer form', () => {
         name: 'Pro',
         description: 'For teams',
         priceMinor: 4900,
+        vatRateBp: 2000,
+        unit: 'per_deployment_month',
         limits: offer.limits,
         availability: 'hidden',
       },
@@ -96,7 +101,7 @@ describe('offer form', () => {
     })
   })
 
-  it('builds a create request without profile or unit', () => {
+  it('builds a create request with the VAT rate and the unit, and without a profile', () => {
     const result = validateForm(filled({ description: 'Hi' }), 'create')
     if (!('values' in result)) throw new Error('invalid')
     const request = toCreateRequest(result.values)
@@ -105,11 +110,12 @@ describe('offer form', () => {
       name: 'Pro',
       description: 'Hi',
       price_minor: 4900,
+      vat_rate_bp: 2000,
+      unit: 'per_deployment_month',
       limits: noLimits(),
       availability: 'available',
     })
     expect(Object.keys(request)).not.toContain('profile')
-    expect(Object.keys(request)).not.toContain('unit')
   })
 
   it('omits an empty description on create', () => {
@@ -126,6 +132,7 @@ describe('offer form', () => {
       name: 'Pro',
       description: null,
       price_minor: 4900,
+      vat_rate_bp: 2000,
       limits: noLimits(),
       availability: 'available',
     })
@@ -135,6 +142,7 @@ describe('offer form', () => {
   it('detects a price change', () => {
     expect(priceChanged(filled({ price: '49.00' }), offer)).toBe(false)
     expect(priceChanged(filled({ price: '50' }), offer)).toBe(true)
+    expect(priceChanged(filled({ vat: '10' }), offer)).toBe(true)
     expect(priceChanged(filled({ price: 'abc' }), offer)).toBe(false)
     expect(priceChanged(filled({ price: '50' }), undefined)).toBe(false)
   })

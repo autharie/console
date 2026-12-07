@@ -317,7 +317,11 @@ export namespace Schemas {
     vat_number?: (string | null) | undefined;
   };
   export type BillingPeriod = string;
-  export type BillingUnit = "per_deployment_month";
+  export type BillingUnit =
+    | "per_deployment_hour"
+    | "per_deployment_day"
+    | "per_deployment_week"
+    | "per_deployment_month";
   export type HexColor = string;
   export type BrandingColors = Partial<{
     error: null | HexColor;
@@ -499,6 +503,7 @@ export namespace Schemas {
     price_minor: number;
     profile?: (null | Offer) | undefined;
     unit?: (null | BillingUnit) | undefined;
+    vat_rate_bp?: (number | null) | undefined;
   };
   export type CreateOrganisationRequest = { name: string };
   export type OrganisationLimits = { max_instances: number; max_storage_gb: number; max_users: number };
@@ -923,11 +928,14 @@ export namespace Schemas {
     description?: (string | null) | undefined;
     legacy: boolean;
     limits: TierLimits;
+    monthly_price_including_tax_minor: number;
     name: string;
+    price_including_tax_minor: number;
     price_minor: number;
     profile: Offer;
     subscriptions?: (number | null) | undefined;
     unit: BillingUnit;
+    vat_rate_bp: number;
   };
   export type OfferResponse = { data: OfferView };
   export type OffersResponse = { data: Array<OfferView> };
@@ -1213,6 +1221,7 @@ export namespace Schemas {
     limits: null | TierLimits;
     name: string | null;
     price_minor: number | null;
+    vat_rate_bp: number | null;
   }>;
   export type UpdateOrganisationRequest = Partial<{ mcp_enabled: boolean | null }>;
   export type UpdateRoleRequest = Partial<{ color: string | null; name: string | null; permissions: number | null }>;

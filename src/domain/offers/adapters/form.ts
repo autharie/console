@@ -3,24 +3,30 @@ import type { Schemas } from '@/api/api.client'
 import {
   LIMIT_KEYS,
   type Availability,
+  type BillingUnit,
   type CatalogueOffer,
   type LimitKey,
   type Limits,
 } from '../types'
 import { LIMIT_LABELS, limitInput, parseLimit } from './limits'
-import { euroInput, parseEuros } from './price'
+import { euroInput, parseEuros, parsePercent, percentInput } from './price'
 import { CODE_MAX, isValidCode } from './slug'
 
+export const DEFAULT_VAT_PERCENT = '20'
 export const NAME_MAX = 100
 export const DESCRIPTION_MAX = 500
 
-export type FormField = 'code' | 'name' | 'description' | 'price' | LimitKey
+export type FormField = 'code' | 'name' | 'description' | 'price' | 'vat' | LimitKey
 
 export type OfferForm = {
   code: string
   name: string
   description: string
+  /** The monthly price excluding tax, in euros. */
   price: string
+  /** The VAT rate in percent. */
+  vat: string
+  unit: BillingUnit
   limits: Record<LimitKey, string>
   availability: Availability
 }
@@ -32,6 +38,8 @@ export type OfferValues = {
   name: string
   description: string | null
   priceMinor: number
+  vatRateBp: number
+  unit: BillingUnit
   limits: Limits
   availability: Availability
 }
@@ -51,6 +59,8 @@ export const emptyForm = (): OfferForm => ({
   name: '',
   description: '',
   price: '',
+  vat: DEFAULT_VAT_PERCENT,
+  unit: 'per_deployment_month',
   limits: blankLimits(),
   availability: 'available',
 })
@@ -60,6 +70,8 @@ export const formFromOffer = (offer: CatalogueOffer): OfferForm => ({
   name: offer.name,
   description: offer.description ?? '',
   price: euroInput(offer.priceMinor),
+  vat: percentInput(offer.vatRateBp),
+  unit: offer.unit,
   limits: {
     deployments: limitInput(offer.limits.deployments),
     users: limitInput(offer.limits.users),
@@ -97,6 +109,9 @@ export function validateForm(
   const priceMinor = parseEuros(form.price)
   if (priceMinor === null) errors.price = 'Enter a price in euros, such as 49 or 49.90'
 
+  const vatRateBp = parsePercent(form.vat)
+  if (vatRateBp === null) errors.vat = 'Enter a rate between 0 and 100, such as 20 or 5.5'
+
   const limits: Limits = {
     deployments: null,
     users: null,
@@ -110,13 +125,15 @@ export function validateForm(
     else errors[key] = `${LIMIT_LABELS[key]}: enter a whole number, or leave empty for no limit`
   }
 
-  if (Object.keys(errors).length || priceMinor === null) return { errors }
+  if (Object.keys(errors).length || priceMinor === null || vatRateBp === null) return { errors }
   return {
     values: {
       code,
       name,
       description: description || null,
       priceMinor,
+      vatRateBp,
+      unit: form.unit,
       limits,
       availability: form.availability,
     },
@@ -128,6 +145,8 @@ export const toCreateRequest = (values: OfferValues): Schemas.CreateOfferRequest
   name: values.name,
   ...(values.description === null ? {} : { description: values.description }),
   price_minor: values.priceMinor,
+  vat_rate_bp: values.vatRateBp,
+  unit: values.unit,
   limits: values.limits,
   availability: values.availability,
 })
@@ -136,6 +155,7 @@ export const toUpdateRequest = (values: OfferValues): Schemas.UpdateOfferRequest
   name: values.name,
   description: values.description,
   price_minor: values.priceMinor,
+  vat_rate_bp: values.vatRateBp,
   limits: values.limits,
   availability: values.availability,
 })
@@ -143,7 +163,10 @@ export const toUpdateRequest = (values: OfferValues): Schemas.UpdateOfferRequest
 export const priceChanged = (form: OfferForm, offer: CatalogueOffer | undefined) => {
   if (!offer) return false
   const minor = parseEuros(form.price)
-  return minor !== null && minor !== offer.priceMinor
+  const rate = parsePercent(form.vat)
+  return (
+    (minor !== null && minor !== offer.priceMinor) || (rate !== null && rate !== offer.vatRateBp)
+  )
 }
 
 const FIELD_HINTS: ReadonlyArray<readonly [FormField, string]> = [
@@ -151,6 +174,7 @@ const FIELD_HINTS: ReadonlyArray<readonly [FormField, string]> = [
   ['name', 'name'],
   ['description', 'description'],
   ['price', 'price'],
+  ['vat', 'vat'],
   ['deployments', 'deployments'],
   ['users', 'users'],
   ['mcp_servers', 'mcp_servers'],
