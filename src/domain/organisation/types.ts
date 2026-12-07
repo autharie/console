@@ -96,6 +96,9 @@ export type Billing = {
   paymentMethod: 'missing' | 'valid' | 'failing'
 }
 
+/** What the overview's bill tile shows: the month's summary and the monthly run rate. */
+export type BillTileData = BillingSummary & { monthly: string }
+
 export type BillingSummary = {
   title: string
   total: string

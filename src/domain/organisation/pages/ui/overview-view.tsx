@@ -8,7 +8,7 @@ import { Box } from '@/components/mockup'
 import type { MenuEntry } from '@/components/mockup/layer'
 import type { Deployment, Member } from '@/domain/shared/types'
 
-import type { AttentionItem, AvailabilitySummary, BillingSummary } from '../../types'
+import type { AttentionItem, AvailabilitySummary, BillTileData } from '../../types'
 import { AttentionBox } from './attention-box'
 import { DeploymentsTable } from './deployments-table'
 import { OrgGlance } from './glance-tiles'
@@ -31,7 +31,7 @@ export type OverviewViewProps = {
   maxUsers: number
   latestVersion: string | null
   availability: AvailabilitySummary | null
-  bill: BillingSummary | null
+  bill: BillTileData | null
   activity: ReadonlyArray<ActivityItem> | null
   canCreate?: boolean
   onOpenDeployment: (deployment: Deployment) => void
