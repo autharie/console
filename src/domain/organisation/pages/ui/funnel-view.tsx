@@ -5,7 +5,7 @@ import { NavLink } from '@/components/shell/nav-link'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { UNIT_LABEL, formatEuros } from '@/domain/offers/adapters/price'
-import { OfferComparison } from '@/domain/offers/ui/offer-comparison'
+import { PlanColumns } from '@/domain/offers/ui/plan-columns'
 import type { CatalogueOffer } from '@/domain/offers/types'
 import { orgPath } from '@/lib/nav'
 
@@ -78,16 +78,29 @@ function GeneralStep({ name, onName }: FunnelViewProps) {
 function PlanStep({ offers, offer, onOffer }: FunnelViewProps) {
   return (
     <div className='relative grid gap-6'>
-      <OfferComparison offers={offers} selected={offer?.code ?? ''} onSelect={onOffer} />
+      <PlanColumns offers={offers} value={offer?.code ?? ''} onValueChange={onOffer} />
       {offer ? (
         <aside
           aria-label='Price'
           className='grid gap-3 rounded-md border border-border bg-surface p-4 xl:absolute xl:top-0 xl:left-full xl:ml-6 xl:w-[280px]'
         >
           <span className='text-[12.5px] text-subtle'>You will be billed</span>
-          <b className='text-2xl font-medium tabular-nums'>{priceOf(offer)}</b>
+          <b className='text-2xl font-medium tabular-nums'>
+            {offer.priceMinor === 0 ? 'Free' : formatEuros(offer.priceMinor)}
+            {offer.priceMinor === 0 ? null : (
+              <span className='text-[13px] font-normal text-muted-foreground'> / month</span>
+            )}
+          </b>
           <span className='text-[13px] font-medium'>{offer.name}</span>
-          <span className='text-[12.5px] text-subtle'>{UNIT_LABEL}</span>
+          <RowList
+            rows={[
+              {
+                label: 'Base',
+                value: offer.priceMinor === 0 ? 'Free' : formatEuros(offer.priceMinor),
+              },
+              { label: 'Per', value: 'Deployment' },
+            ]}
+          />
           <span className='text-[12px] text-subtle'>Excl. VAT</span>
         </aside>
       ) : null}
