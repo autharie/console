@@ -10,7 +10,7 @@ export const toOffer = (wire: Schemas.OfferView): CatalogueOffer => ({
   priceMinor: wire.price_minor,
   limits: toLimits(wire.limits),
   profile: wire.profile,
-  selectable: wire.selectable,
+  availability: wire.availability,
   legacy: wire.legacy,
   subscriptions: wire.subscriptions ?? 0,
 })

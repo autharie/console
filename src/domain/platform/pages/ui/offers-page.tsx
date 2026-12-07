@@ -26,7 +26,11 @@ type Props = {
 const Status = ({ offer }: { offer: CatalogueOffer }) => (
   <span className='inline-flex flex-wrap items-center gap-1.5'>
     {offer.legacy ? <Tag>Legacy</Tag> : null}
-    {offer.legacy ? null : offer.selectable ? <Tag tone='ok'>Selectable</Tag> : <Tag>Hidden</Tag>}
+    {offer.legacy ? null : offer.availability === 'available' ? (
+      <Tag tone='ok'>Available</Tag>
+    ) : (
+      <Tag>Hidden</Tag>
+    )}
   </span>
 )
 

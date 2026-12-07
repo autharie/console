@@ -12,7 +12,7 @@ const offer = (code: string, profile: CatalogueOffer['profile']): CatalogueOffer
   priceMinor: 0,
   limits: noLimits(),
   profile,
-  selectable: true,
+  availability: 'available',
   legacy: false,
   subscriptions: 0,
 })

@@ -2,10 +2,8 @@ import { useState } from 'react'
 
 import { useCreateOffer, usePlatformOffers, useUpdateOffer } from '@/api/platform.api'
 import { isApiError } from '@/api/http'
-import { Field } from '@/components/mockup'
 import { SheetFrame, closeLayer, toast } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import {
@@ -21,10 +19,13 @@ import {
   type FormErrors,
   type OfferForm,
 } from '@/domain/offers/adapters/form'
-import { LIMIT_LABELS, NO_LIMIT } from '@/domain/offers/adapters/limits'
+import { LIMIT_HINTS, LIMIT_LABELS, NO_LIMIT } from '@/domain/offers/adapters/limits'
 import { UNIT_LABEL } from '@/domain/offers/adapters/price'
 import { CODE_MAX, sanitizeCode, slugFromTitle } from '@/domain/offers/adapters/slug'
+import { FormCard } from '@/domain/offers/ui/form-card'
+import { RowField } from '@/domain/offers/ui/row-field'
 import { LIMIT_KEYS, type CatalogueOffer } from '@/domain/offers/types'
+import { OptionCards } from '@/domain/deployment/pages/ui/option-cards'
 import { messageOf } from '../../notify'
 import { SheetScope } from './sheet-scope'
 
@@ -92,55 +93,63 @@ function OfferFields({ offer }: Props) {
         </>
       }
     >
-      <Field label='Title' error={errors.name}>
-        <Input
-          aria-label='Title'
-          autoFocus
-          maxLength={NAME_MAX}
-          value={form.name}
-          aria-invalid={errors.name ? true : undefined}
-          onChange={(e) =>
-            set({
-              name: e.target.value,
-              ...(offer || codeTouched ? {} : { code: slugFromTitle(e.target.value) }),
-            })
+      <FormCard title='General'>
+        <RowField label='Title' hint='The name customers see.' error={errors.name}>
+          <Input
+            aria-label='Title'
+            autoFocus
+            maxLength={NAME_MAX}
+            value={form.name}
+            aria-invalid={errors.name ? true : undefined}
+            onChange={(e) =>
+              set({
+                name: e.target.value,
+                ...(offer || codeTouched ? {} : { code: slugFromTitle(e.target.value) }),
+              })
+            }
+          />
+        </RowField>
+        <RowField
+          label='Code'
+          hint={
+            offer
+              ? 'The identifier used by the API. It cannot change.'
+              : 'The identifier used by the API. Fixed once the offer is saved.'
           }
-        />
-      </Field>
-      <Field
-        label='Code'
-        hint={offer ? 'The code cannot change.' : 'Fixed once the offer is saved.'}
-        error={errors.code}
-      >
-        <Input
-          aria-label='Code'
-          className='font-mono'
-          maxLength={CODE_MAX}
-          readOnly={Boolean(offer)}
-          disabled={Boolean(offer)}
-          value={form.code}
-          aria-invalid={errors.code ? true : undefined}
-          onChange={(e) => {
-            setCodeTouched(true)
-            set({ code: sanitizeCode(e.target.value) })
-          }}
-        />
-      </Field>
-      <Field label='Description' hint='Optional.' error={errors.description}>
-        <Textarea
-          aria-label='Description'
-          rows={3}
-          maxLength={DESCRIPTION_MAX}
-          value={form.description}
-          aria-invalid={errors.description ? true : undefined}
-          onChange={(e) => set({ description: e.target.value })}
-        />
-      </Field>
-      <div className='grid grid-cols-2 gap-x-4 max-sm:grid-cols-1'>
-        <Field
+          error={errors.code}
+        >
+          <Input
+            aria-label='Code'
+            className='font-mono'
+            maxLength={CODE_MAX}
+            readOnly={Boolean(offer)}
+            disabled={Boolean(offer)}
+            value={form.code}
+            aria-invalid={errors.code ? true : undefined}
+            onChange={(e) => {
+              setCodeTouched(true)
+              set({ code: sanitizeCode(e.target.value) })
+            }}
+          />
+        </RowField>
+        <RowField label='Description' hint='Optional.' error={errors.description}>
+          <Textarea
+            aria-label='Description'
+            rows={3}
+            maxLength={DESCRIPTION_MAX}
+            value={form.description}
+            aria-invalid={errors.description ? true : undefined}
+            onChange={(e) => set({ description: e.target.value })}
+          />
+        </RowField>
+      </FormCard>
+      <FormCard title='Pricing'>
+        <RowField
           label='Price in euros'
           hint={
-            priceChanged(form, offer) ? 'A new price applies to new deployments only.' : undefined
+            priceChanged(form, offer)
+              ? 'A new price applies to new deployments only.'
+              : 'Charged every month.'
           }
           error={errors.price}
         >
@@ -152,15 +161,14 @@ function OfferFields({ offer }: Props) {
             aria-invalid={errors.price ? true : undefined}
             onChange={(e) => set({ price: e.target.value })}
           />
-        </Field>
-        <Field label='Unit'>
+        </RowField>
+        <RowField label='Unit' hint='What the price is counted on.'>
           <Input aria-label='Unit' readOnly disabled value={UNIT_LABEL} />
-        </Field>
-      </div>
-      <p className='m-0 mb-3 text-13 font-medium'>Limits</p>
-      <div className='grid grid-cols-2 gap-x-4 max-sm:grid-cols-1'>
+        </RowField>
+      </FormCard>
+      <FormCard title='Limits' description='Leave a field empty for no limit.'>
         {LIMIT_KEYS.map((key) => (
-          <Field key={key} label={LIMIT_LABELS[key]} error={errors[key]}>
+          <RowField key={key} label={LIMIT_LABELS[key]} hint={LIMIT_HINTS[key]} error={errors[key]}>
             <Input
               aria-label={LIMIT_LABELS[key]}
               inputMode='numeric'
@@ -169,13 +177,30 @@ function OfferFields({ offer }: Props) {
               aria-invalid={errors[key] ? true : undefined}
               onChange={(e) => set({ limits: { ...form.limits, [key]: e.target.value } })}
             />
-          </Field>
+          </RowField>
         ))}
-      </div>
-      <label className='mb-4 flex cursor-pointer items-center gap-2'>
-        <Checkbox checked={form.selectable} onCheckedChange={(selectable) => set({ selectable })} />
-        <span>Offered when creating a deployment</span>
-      </label>
+      </FormCard>
+      <FormCard>
+        <OptionCards
+          label='Visibility'
+          value={form.availability}
+          options={[
+            {
+              value: 'available',
+              title: 'Available',
+              detail: 'Visible and usable when creating a new deployment.',
+            },
+            {
+              value: 'hidden',
+              title: 'Hidden',
+              detail: 'Not offered for new deployments. Existing ones keep it.',
+            },
+          ]}
+          onChange={(value) =>
+            set({ availability: value === 'available' ? 'available' : 'hidden' })
+          }
+        />
+      </FormCard>
     </SheetFrame>
   )
 }

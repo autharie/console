@@ -482,6 +482,7 @@ export namespace Schemas {
     version: Version;
   };
   export type CreateDeploymentResponse = { data: Deployment };
+  export type OfferVisibility = "available" | "hidden";
   export type TierLimits = Partial<{
     deployments: number | null;
     mcp_servers: number | null;
@@ -490,13 +491,13 @@ export namespace Schemas {
     webhooks: number | null;
   }>;
   export type CreateOfferRequest = {
+    availability?: (null | OfferVisibility) | undefined;
     code: string;
     description?: (string | null) | undefined;
     limits?: (null | TierLimits) | undefined;
     name: string;
     price_minor: number;
     profile?: (null | Offer) | undefined;
-    selectable?: (boolean | null) | undefined;
     unit?: (null | BillingUnit) | undefined;
   };
   export type CreateOrganisationRequest = { name: string };
@@ -916,6 +917,7 @@ export namespace Schemas {
   export type NodeOffer = { monthly_price: Money; node_type: NodeType };
   export type OfferDefaultView = { offer: Offer; quota: Quota };
   export type OfferView = {
+    availability: OfferVisibility;
     code: string;
     currency: string;
     description?: (string | null) | undefined;
@@ -924,7 +926,6 @@ export namespace Schemas {
     name: string;
     price_minor: number;
     profile: Offer;
-    selectable: boolean;
     subscriptions?: (number | null) | undefined;
     unit: BillingUnit;
   };
@@ -1207,11 +1208,11 @@ export namespace Schemas {
   export type UpdateDeploymentRequest = Partial<{ log_shipping_enabled: boolean | null; name: string | null }>;
   export type UpdateDeploymentResponse = { data: Deployment };
   export type UpdateOfferRequest = Partial<{
+    availability: null | OfferVisibility;
     description: string | null;
     limits: null | TierLimits;
     name: string | null;
     price_minor: number | null;
-    selectable: boolean | null;
   }>;
   export type UpdateOrganisationRequest = Partial<{ mcp_enabled: boolean | null }>;
   export type UpdateRoleRequest = Partial<{ color: string | null; name: string | null; permissions: number | null }>;

@@ -12,6 +12,14 @@ export const LIMIT_LABELS: Record<LimitKey, string> = {
   webhooks: 'Webhooks per deployment',
 }
 
+export const LIMIT_HINTS: Record<LimitKey, string> = {
+  deployments: 'How many live deployments one organisation can hold on this offer.',
+  users: 'How many end users one deployment can manage. Shown to the customer, not enforced yet.',
+  mcp_servers: 'How many MCP servers one deployment can register.',
+  policies: 'How many agent policies one deployment can hold.',
+  webhooks: 'How many webhooks one deployment can register.',
+}
+
 const NOUNS: Record<LimitKey, readonly [one: string, many: string]> = {
   deployments: ['deployment per organisation', 'deployments per organisation'],
   users: ['user', 'users'],

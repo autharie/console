@@ -20,7 +20,7 @@ const offer: CatalogueOffer = {
   priceMinor: 4900,
   limits: { ...noLimits(), users: 10 },
   profile: 'standard',
-  selectable: false,
+  availability: 'hidden',
   legacy: false,
   subscriptions: 2,
 }
@@ -36,7 +36,7 @@ const filled = (patch: Partial<OfferForm> = {}): OfferForm => ({
 describe('offer form', () => {
   it('round-trips an offer through the form', () => {
     const form = formFromOffer(offer)
-    expect(form).toMatchObject({ price: '49.00', description: 'For teams', selectable: false })
+    expect(form).toMatchObject({ price: '49.00', description: 'For teams', availability: 'hidden' })
     expect(form.limits.users).toBe('10')
     const result = validateForm(form, 'edit')
     expect(result).toEqual({
@@ -46,7 +46,7 @@ describe('offer form', () => {
         description: 'For teams',
         priceMinor: 4900,
         limits: offer.limits,
-        selectable: false,
+        availability: 'hidden',
       },
     })
   })
@@ -106,7 +106,7 @@ describe('offer form', () => {
       description: 'Hi',
       price_minor: 4900,
       limits: noLimits(),
-      selectable: true,
+      availability: 'available',
     })
     expect(Object.keys(request)).not.toContain('profile')
     expect(Object.keys(request)).not.toContain('unit')
@@ -127,7 +127,7 @@ describe('offer form', () => {
       description: null,
       price_minor: 4900,
       limits: noLimits(),
-      selectable: true,
+      availability: 'available',
     })
     for (const key of ['code', 'profile', 'unit']) expect(Object.keys(request)).not.toContain(key)
   })

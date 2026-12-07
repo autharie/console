@@ -6,6 +6,8 @@ export type LimitKey = (typeof LIMIT_KEYS)[number]
 
 export type Limits = Record<LimitKey, number | null>
 
+export type Availability = Schemas.OfferVisibility
+
 export type CatalogueOffer = {
   code: string
   name: string
@@ -13,7 +15,7 @@ export type CatalogueOffer = {
   priceMinor: number
   limits: Limits
   profile: Schemas.Offer
-  selectable: boolean
+  availability: Availability
   legacy: boolean
   subscriptions: number
 }

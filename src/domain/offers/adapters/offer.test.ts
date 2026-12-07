@@ -12,7 +12,7 @@ const wire = (patch: Partial<Schemas.OfferView> = {}): Schemas.OfferView => ({
   name: 'Pro',
   price_minor: 4900,
   profile: 'standard',
-  selectable: true,
+  availability: 'available',
   unit: 'per_deployment_month',
   ...patch,
 })
@@ -26,7 +26,7 @@ describe('offer view model', () => {
       priceMinor: 4900,
       limits: { deployments: null, users: 10, mcp_servers: null, policies: null, webhooks: null },
       profile: 'standard',
-      selectable: true,
+      availability: 'available',
       legacy: false,
       subscriptions: 0,
     })

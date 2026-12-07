@@ -1,6 +1,12 @@
 import type { Schemas } from '@/api/api.client'
 
-import { LIMIT_KEYS, type CatalogueOffer, type LimitKey, type Limits } from '../types'
+import {
+  LIMIT_KEYS,
+  type Availability,
+  type CatalogueOffer,
+  type LimitKey,
+  type Limits,
+} from '../types'
 import { LIMIT_LABELS, limitInput, parseLimit } from './limits'
 import { euroInput, parseEuros } from './price'
 import { CODE_MAX, isValidCode } from './slug'
@@ -16,7 +22,7 @@ export type OfferForm = {
   description: string
   price: string
   limits: Record<LimitKey, string>
-  selectable: boolean
+  availability: Availability
 }
 
 export type FormErrors = Partial<Record<FormField, string>>
@@ -27,7 +33,7 @@ export type OfferValues = {
   description: string | null
   priceMinor: number
   limits: Limits
-  selectable: boolean
+  availability: Availability
 }
 
 export type FormMode = 'create' | 'edit'
@@ -46,7 +52,7 @@ export const emptyForm = (): OfferForm => ({
   description: '',
   price: '',
   limits: blankLimits(),
-  selectable: true,
+  availability: 'available',
 })
 
 export const formFromOffer = (offer: CatalogueOffer): OfferForm => ({
@@ -61,7 +67,7 @@ export const formFromOffer = (offer: CatalogueOffer): OfferForm => ({
     policies: limitInput(offer.limits.policies),
     webhooks: limitInput(offer.limits.webhooks),
   },
-  selectable: offer.selectable,
+  availability: offer.availability,
 })
 
 export function validateForm(
@@ -112,7 +118,7 @@ export function validateForm(
       description: description || null,
       priceMinor,
       limits,
-      selectable: form.selectable,
+      availability: form.availability,
     },
   }
 }
@@ -123,7 +129,7 @@ export const toCreateRequest = (values: OfferValues): Schemas.CreateOfferRequest
   ...(values.description === null ? {} : { description: values.description }),
   price_minor: values.priceMinor,
   limits: values.limits,
-  selectable: values.selectable,
+  availability: values.availability,
 })
 
 export const toUpdateRequest = (values: OfferValues): Schemas.UpdateOfferRequest => ({
@@ -131,7 +137,7 @@ export const toUpdateRequest = (values: OfferValues): Schemas.UpdateOfferRequest
   description: values.description,
   price_minor: values.priceMinor,
   limits: values.limits,
-  selectable: values.selectable,
+  availability: values.availability,
 })
 
 export const priceChanged = (form: OfferForm, offer: CatalogueOffer | undefined) => {
