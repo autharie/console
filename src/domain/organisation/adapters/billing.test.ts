@@ -106,7 +106,7 @@ describe('billing formatting', () => {
         total: 200,
         lines: [line, line],
       })
-    ).toEqual({ title: 'December 2026', total: '€2', deployments: 2, monthly: '€98' })
+    ).toEqual({ title: 'December 2026', total: '€2', deployments: 2 })
     expect(toBillingSummary('2026-12', null)).toMatchObject({ total: '€0', deployments: 0 })
   })
 
@@ -147,6 +147,7 @@ describe('billing formatting', () => {
       ['free', 'Free', 'Free'],
     ])
     expect(result.total).toBe('€509 / month')
-    expect(toDeploymentsBilling([], new Map())).toEqual({ rows: [], total: 'Free' })
+    expect(result.monthly).toBe('€509')
+    expect(toDeploymentsBilling([], new Map())).toEqual({ rows: [], total: 'Free', monthly: '€0' })
   })
 })

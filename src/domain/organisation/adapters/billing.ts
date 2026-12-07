@@ -71,9 +71,12 @@ export const toDeploymentsBilling = (
     ]
   })
 
+  const minor = rows.reduce((sum, entry) => sum + entry.minor, 0)
+
   return {
     rows: rows.map((entry) => entry.row),
-    total: monthlyPrice(rows.reduce((sum, entry) => sum + entry.minor, 0)),
+    total: monthlyPrice(minor),
+    monthly: formatMoneyShort(minor),
   }
 }
 
@@ -108,11 +111,9 @@ export const toBillingSummary = (
   statement: Schemas.StatementResponse | null | undefined
 ): BillingSummary => {
   const lines = statement?.lines ?? []
-  const run = lines.reduce((sum, line) => sum + line.monthly_price, 0)
   return {
     title: formatPeriod(period),
     total: formatMoneyShort(statement?.total ?? 0),
     deployments: lines.length,
-    monthly: formatMoneyShort(run),
   }
 }

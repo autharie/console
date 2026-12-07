@@ -76,6 +76,8 @@ export type SubscribedDeployment = {
 export type DeploymentsBilling = {
   rows: SubscribedDeployment[]
   total: string
+  /** The same total as a bare amount, for a figure that carries its own unit. */
+  monthly: string
 }
 
 export type CardInfo = {
@@ -98,7 +100,6 @@ export type BillingSummary = {
   title: string
   total: string
   deployments: number
-  monthly: string
 }
 
 export type DeploymentUsage = { mau: number; maxMau: number }

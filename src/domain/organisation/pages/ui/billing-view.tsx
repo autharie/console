@@ -100,7 +100,7 @@ export function BillingView({
             value: String(summary.deployments),
             sub: 'billed this month',
           },
-          { label: 'per month', value: summary.monthly, sub: 'at current deployments' },
+          { label: 'per month', value: deployments.monthly, sub: 'at current deployments' },
         ]}
       />
       <SectionTitle title='Invoices' />
