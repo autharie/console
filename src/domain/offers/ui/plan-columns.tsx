@@ -14,7 +14,7 @@ type PlanColumnsProps = {
 const SPAN = LIMIT_KEYS.length + 2
 
 function Price({ offer }: { offer: CatalogueOffer }) {
-  if (offer.priceMinor === 0) {
+  if (offer.priceIncludingTaxMinor === 0) {
     return (
       <>
         <b className='text-[26px]/8 font-medium'>Free</b>
@@ -25,8 +25,10 @@ function Price({ offer }: { offer: CatalogueOffer }) {
   return (
     <>
       <span className='flex items-baseline gap-1'>
-        <b className='text-[26px]/8 font-medium tabular-nums'>{formatEuros(offer.priceMinor)}</b>
-        <span className='text-[13px] text-muted-foreground'>/ month</span>
+        <b className='text-[26px]/8 font-medium tabular-nums'>
+          {formatEuros(offer.priceIncludingTaxMinor)}
+        </b>
+        <span className='text-[13px] text-muted-foreground'>TTC / month</span>
       </span>
       <span className='min-h-4 text-[12px] text-subtle'>per deployment</span>
     </>

@@ -142,11 +142,11 @@ describe('billing formatting', () => {
     const result = toDeploymentsBilling(deployments, subscriptions)
 
     expect(result.rows.map((row) => [row.name, row.offer, row.price])).toEqual([
-      ['paid-test', 'Pro', '€10 / month'],
-      ['scaling', 'Scale', '€499 / month'],
+      ['paid-test', 'Pro', '€10 TTC / month'],
+      ['scaling', 'Scale', '€499 TTC / month'],
       ['free', 'Free', 'Free'],
     ])
-    expect(result.total).toBe('€509 / month')
+    expect(result.total).toBe('€509 TTC / month')
     expect(result.monthly).toBe('€509')
     expect(toDeploymentsBilling([], new Map())).toEqual({ rows: [], total: 'Free', monthly: '€0' })
   })

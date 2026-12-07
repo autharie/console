@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { euroInput, formatEuros, parseEuros, priceLine } from './price'
+import { euroInput, formatEuros, parseEuros, priceLine, unitLabel } from './price'
 
 describe('price formatting', () => {
   it('shows whole euros without decimals and others with two', () => {
@@ -12,7 +12,12 @@ describe('price formatting', () => {
 
   it('says Free for a zero price', () => {
     expect(priceLine(0)).toBe('Free')
-    expect(priceLine(4900)).toBe('€49 / deployment / month')
+    expect(priceLine(4900)).toBe('€49 TTC / month')
+  })
+
+  it('names a unit of measure', () => {
+    expect(unitLabel('per_deployment_hour')).toBe('Per hour')
+    expect(unitLabel('per_deployment_month')).toBe('Per month')
   })
 
   it('fills the input with two decimals', () => {

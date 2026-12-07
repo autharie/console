@@ -42,7 +42,7 @@ export const toBilling = (
 export const offerLabel = (tier: string) => capitalise(tier.replace(/^legacy-/, ''))
 
 const monthlyPrice = (minor: number) =>
-  minor === 0 ? 'Free' : `${formatMoneyShort(minor)} / month`
+  minor === 0 ? 'Free' : `${formatMoneyShort(minor)} TTC / month`
 
 const sinceLabel = (iso: string) =>
   new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })

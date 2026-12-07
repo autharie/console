@@ -94,13 +94,13 @@ export function BillingView({
       <SectionTitle title='This month so far' description={summary.title} />
       <Stats
         items={[
-          { label: 'this month', value: summary.total, sub: 'estimate so far' },
+          { label: 'this month', value: summary.total, sub: 'TTC estimate so far' },
           {
             label: 'deployments',
             value: String(summary.deployments),
             sub: 'billed this month',
           },
-          { label: 'per month', value: deployments.monthly, sub: 'at current deployments' },
+          { label: 'per month', value: deployments.monthly, sub: 'TTC at current deployments' },
         ]}
       />
       <SectionTitle title='Invoices' />

@@ -9,7 +9,7 @@ import {
 } from '@/components/mockup'
 import { Button } from '@/components/ui/button'
 import { summarizeLimits } from '@/domain/offers/adapters/limits'
-import { priceLine } from '@/domain/offers/adapters/price'
+import { formatEuros, priceLine, unitLabel } from '@/domain/offers/adapters/price'
 import type { CatalogueOffer } from '@/domain/offers/types'
 import { EmptyRow, NameCell } from './cells'
 
@@ -40,7 +40,21 @@ const baseColumns: Column<CatalogueOffer>[] = [
     header: 'Title',
     cell: (o) => <NameCell name={o.name} sub={o.code} subMono />,
   },
-  { key: 'price', header: 'Price', cell: (o) => priceLine(o.priceMinor) },
+  {
+    key: 'price',
+    header: 'Price',
+    cell: (o) => (
+      <>
+        {priceLine(o.priceIncludingTaxMinor)}
+        {o.priceBasis === 'excluding_tax' && o.priceMinor > 0 ? (
+          <div className='text-[12px] text-muted-foreground'>
+            {formatEuros(o.priceMinor)} HT entered
+          </div>
+        ) : null}
+      </>
+    ),
+  },
+  { key: 'unit', header: 'Unit', hideOnMobile: true, cell: (o) => unitLabel(o.unit) },
   {
     key: 'limits',
     header: 'Limits',

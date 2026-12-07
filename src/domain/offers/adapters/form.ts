@@ -3,9 +3,11 @@ import type { Schemas } from '@/api/api.client'
 import {
   LIMIT_KEYS,
   type Availability,
+  type BillingUnit,
   type CatalogueOffer,
   type LimitKey,
   type Limits,
+  type PriceBasis,
 } from '../types'
 import { LIMIT_LABELS, limitInput, parseLimit } from './limits'
 import { euroInput, parseEuros } from './price'
@@ -21,6 +23,8 @@ export type OfferForm = {
   name: string
   description: string
   price: string
+  priceBasis: PriceBasis
+  unit: BillingUnit
   limits: Record<LimitKey, string>
   availability: Availability
 }
@@ -32,6 +36,8 @@ export type OfferValues = {
   name: string
   description: string | null
   priceMinor: number
+  priceBasis: PriceBasis
+  unit: BillingUnit
   limits: Limits
   availability: Availability
 }
@@ -51,6 +57,8 @@ export const emptyForm = (): OfferForm => ({
   name: '',
   description: '',
   price: '',
+  priceBasis: 'including_tax',
+  unit: 'per_deployment_month',
   limits: blankLimits(),
   availability: 'available',
 })
@@ -60,6 +68,8 @@ export const formFromOffer = (offer: CatalogueOffer): OfferForm => ({
   name: offer.name,
   description: offer.description ?? '',
   price: euroInput(offer.priceMinor),
+  priceBasis: offer.priceBasis,
+  unit: offer.unit,
   limits: {
     deployments: limitInput(offer.limits.deployments),
     users: limitInput(offer.limits.users),
@@ -117,6 +127,8 @@ export function validateForm(
       name,
       description: description || null,
       priceMinor,
+      priceBasis: form.priceBasis,
+      unit: form.unit,
       limits,
       availability: form.availability,
     },
@@ -128,6 +140,8 @@ export const toCreateRequest = (values: OfferValues): Schemas.CreateOfferRequest
   name: values.name,
   ...(values.description === null ? {} : { description: values.description }),
   price_minor: values.priceMinor,
+  price_basis: values.priceBasis,
+  unit: values.unit,
   limits: values.limits,
   availability: values.availability,
 })

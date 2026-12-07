@@ -20,7 +20,7 @@ import {
   type OfferForm,
 } from '@/domain/offers/adapters/form'
 import { LIMIT_HINTS, LIMIT_LABELS, NO_LIMIT } from '@/domain/offers/adapters/limits'
-import { UNIT_LABEL } from '@/domain/offers/adapters/price'
+import { BASIS_LABEL, UNIT_OPTIONS, unitLabel } from '@/domain/offers/adapters/price'
 import { CODE_MAX, sanitizeCode, slugFromTitle } from '@/domain/offers/adapters/slug'
 import { FormCard } from '@/domain/offers/ui/form-card'
 import { RowField } from '@/domain/offers/ui/row-field'
@@ -144,17 +144,47 @@ function OfferFields({ offer }: Props) {
         </RowField>
       </FormCard>
       <FormCard title='Pricing'>
+        {mode === 'create' ? (
+          <OptionCards
+            label='Price entered'
+            value={form.priceBasis}
+            options={[
+              {
+                value: 'including_tax',
+                title: BASIS_LABEL.including_tax,
+                detail: 'The price is what the customer pays.',
+              },
+              {
+                value: 'excluding_tax',
+                title: BASIS_LABEL.excluding_tax,
+                detail: 'The VAT is added when the offer is saved.',
+              },
+            ]}
+            onChange={(value) =>
+              set({ priceBasis: value === 'excluding_tax' ? 'excluding_tax' : 'including_tax' })
+            }
+          />
+        ) : (
+          <RowField label='Price entered' hint='Fixed once the offer is saved.'>
+            <Input
+              aria-label='Price entered'
+              readOnly
+              disabled
+              value={BASIS_LABEL[form.priceBasis]}
+            />
+          </RowField>
+        )}
         <RowField
-          label='Price in euros'
+          label={`Monthly price in euros (${form.priceBasis === 'excluding_tax' ? 'HT' : 'TTC'})`}
           hint={
             priceChanged(form, offer)
               ? 'A new price applies to new deployments only.'
-              : 'Charged every month.'
+              : 'Charged every month, for the time really used.'
           }
           error={errors.price}
         >
           <Input
-            aria-label='Price in euros'
+            aria-label='Monthly price in euros'
             inputMode='decimal'
             placeholder='0.00'
             value={form.price}
@@ -162,9 +192,24 @@ function OfferFields({ offer }: Props) {
             onChange={(e) => set({ price: e.target.value })}
           />
         </RowField>
-        <RowField label='Unit' hint='What the price is counted on.'>
-          <Input aria-label='Unit' readOnly disabled value={UNIT_LABEL} />
-        </RowField>
+        {mode === 'create' ? (
+          <OptionCards
+            label='Unit'
+            value={form.unit}
+            options={UNIT_OPTIONS.map((option) => ({
+              value: option.value,
+              title: option.label,
+            }))}
+            onChange={(value) => {
+              const unit = UNIT_OPTIONS.find((option) => option.value === value)
+              if (unit) set({ unit: unit.value })
+            }}
+          />
+        ) : (
+          <RowField label='Unit' hint='Fixed once the offer is saved.'>
+            <Input aria-label='Unit' readOnly disabled value={unitLabel(form.unit)} />
+          </RowField>
+        )}
       </FormCard>
       <FormCard title='Limits' description='Leave a field empty for no limit.'>
         {LIMIT_KEYS.map((key) => (
