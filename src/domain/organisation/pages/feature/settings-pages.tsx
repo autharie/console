@@ -12,6 +12,7 @@ import {
   useOrgUsageSeries,
   usePutBillingAccount,
   useSetOrganisationMcp,
+  useDeploymentsBilling,
   useStatements,
   useTokens,
   useTransfer,
@@ -287,26 +288,30 @@ export function BillingPage() {
   const { orgId } = useOrgPage('settings/billing')
   const billing = useBilling(orgId)
   const statements = useStatements(orgId)
+  const deployments = useDeploymentsBilling(orgId)
   const members = useOrgMembers(orgId)
   const organisation = useOrganisation(orgId)
   const canManage = useCan(orgId, PERM.manageBilling)
   const openSheet = useOpenSheet()
   useSheetFromUrl(BILLING_SHEETS)
 
-  const ready = Boolean(billing.data && members.data && statements.data && organisation.data)
-  const error = billing.error ?? statements.error ?? members.error ?? organisation.error
+  const ready = Boolean(
+    billing.data && members.data && statements.data && organisation.data && deployments.data
+  )
+  const error =
+    billing.error ?? statements.error ?? deployments.error ?? members.error ?? organisation.error
 
   return (
     <QueryGate error={error} ready={ready} onRetry={billing.refetch}>
-      {billing.data && members.data && statements.data && organisation.data ? (
+      {billing.data && members.data && statements.data && organisation.data && deployments.data ? (
         <BillingView
           billing={billing.data}
+          deployments={deployments.data}
           seatsUsed={members.data.length}
           seatsMax={organisation.data.maxUsers}
           summary={statements.data.summary}
           invoices={statements.data.invoices}
           canManageBilling={canManage}
-          onChangePlan={() => openSheet('plans')}
           onUpdateCard={() => openSheet('card')}
           onDownload={(invoice) => {
             const url = safeExternalUrl(invoice.url)

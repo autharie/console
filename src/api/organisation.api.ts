@@ -2,7 +2,12 @@ import { useEffect, useMemo } from 'react'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { toAuditEvents, type AuditNames } from '@/domain/organisation/adapters/audit'
-import { toBilling, toBillingSummary, toInvoices } from '@/domain/organisation/adapters/billing'
+import {
+  toBilling,
+  toBillingSummary,
+  toDeploymentsBilling,
+  toInvoices,
+} from '@/domain/organisation/adapters/billing'
 import { toCredential } from '@/domain/organisation/adapters/credential'
 import { toPendingInvitations } from '@/domain/organisation/adapters/invitation'
 import { mcpChange } from '@/domain/organisation/adapters/mcp'
@@ -33,6 +38,7 @@ import { toRequestMask } from '@/domain/shared/adapters/permissions'
 import { currentRoute, isSpaceRoute } from '@/lib/nav'
 import { safeExternalUrl } from '@/lib/safe-url'
 
+import { deploymentKeys } from './deployment.api'
 import { api, createApi, isApiError } from './http'
 import * as db from './mock/organisation.db'
 import { queryClient } from './query-client'
@@ -239,6 +245,52 @@ export const useBilling = (orgId: string) => {
     isLoading: account.isLoading || organisation.isLoading,
     error: account.error ?? organisation.error,
     refetch: account.refetch,
+  }
+}
+
+/** What each deployment of the organisation is subscribed to, read from its own subscription. */
+export const useDeploymentsBilling = (orgId: string) => {
+  const list = useQuery({
+    queryKey: sharedKeys.orgDeployments(orgId),
+    queryFn: ({ signal }) => listOrgDeployments(orgId, signal),
+    enabled: Boolean(orgId),
+  })
+  const deployments = list.data
+  const subscriptions = useQueries({
+    queries: (deployments ?? []).map((deployment) => ({
+      queryKey: deploymentKeys.subscription(deployment.id),
+      queryFn: async ({
+        signal,
+      }: {
+        signal: AbortSignal
+      }): Promise<Schemas.SubscriptionResponse | null> => {
+        try {
+          return await createApi(signal).get(
+            '/organisations/{organisation_id}/deployments/{deployment_id}/subscription',
+            { path: { organisation_id: orgId, deployment_id: deployment.id } }
+          )
+        } catch (error) {
+          if (absent(error, 404)) return null
+          throw error
+        }
+      },
+    })),
+  })
+  const settled = deployments !== undefined && subscriptions.every((query) => !query.isLoading)
+  const data = useMemo(
+    () =>
+      settled && deployments
+        ? toDeploymentsBilling(
+            deployments,
+            new Map(deployments.map((d, index) => [d.id, subscriptions[index]?.data ?? null]))
+          )
+        : undefined,
+    [settled, deployments, subscriptions]
+  )
+  return {
+    data,
+    isLoading: list.isLoading || subscriptions.some((query) => query.isLoading),
+    error: list.error ?? subscriptions.find((query) => query.error)?.error ?? null,
   }
 }
 

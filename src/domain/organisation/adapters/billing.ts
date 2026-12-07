@@ -1,7 +1,14 @@
 import type { Schemas } from '@/api/api.client'
 import { safeExternalUrl } from '@/lib/safe-url'
 
-import type { Billing, BillingSummary, CardInfo, Invoice, StatusTone } from '../types'
+import type {
+  Billing,
+  BillingSummary,
+  CardInfo,
+  DeploymentsBilling,
+  Invoice,
+  StatusTone,
+} from '../types'
 import { formatMoney, formatMoneyShort, formatPeriod } from './format'
 
 export const NO_CARD = 'No card'
@@ -32,8 +39,43 @@ export const toBilling = (
   paymentMethod: account?.payment_method ?? 'missing',
 })
 
-export const priceLabel = (plan: string) =>
-  plan === 'Free' ? 'Free' : 'Billed per deployment, see the invoices below'
+export const offerLabel = (tier: string) => capitalise(tier.replace(/^legacy-/, ''))
+
+const monthlyPrice = (minor: number) =>
+  minor === 0 ? 'Free' : `${formatMoneyShort(minor)} / month`
+
+const sinceLabel = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+
+type NamedDeployment = { id: string; name: string }
+
+/** The deployments that hold an open subscription, with what each costs per month. */
+export const toDeploymentsBilling = (
+  deployments: ReadonlyArray<NamedDeployment>,
+  subscriptions: ReadonlyMap<string, Schemas.SubscriptionResponse | null>
+): DeploymentsBilling => {
+  const rows = deployments.flatMap((deployment) => {
+    const subscription = subscriptions.get(deployment.id)
+    if (!subscription || subscription.ends_at) return []
+    return [
+      {
+        minor: subscription.monthly_price,
+        row: {
+          id: deployment.id,
+          name: deployment.name,
+          offer: offerLabel(subscription.tier),
+          price: monthlyPrice(subscription.monthly_price),
+          since: sinceLabel(subscription.starts_at),
+        },
+      },
+    ]
+  })
+
+  return {
+    rows: rows.map((entry) => entry.row),
+    total: monthlyPrice(rows.reduce((sum, entry) => sum + entry.minor, 0)),
+  }
+}
 
 type StatementStatus = Schemas.StatementViewStatus
 

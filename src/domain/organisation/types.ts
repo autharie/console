@@ -65,6 +65,19 @@ export type Credential = {
 
 export type StatusTone = 'ok' | 'er' | 'wa' | 'in'
 
+export type SubscribedDeployment = {
+  id: string
+  name: string
+  offer: string
+  price: string
+  since: string
+}
+
+export type DeploymentsBilling = {
+  rows: SubscribedDeployment[]
+  total: string
+}
+
 export type CardInfo = {
   brand: string
   last4: string
