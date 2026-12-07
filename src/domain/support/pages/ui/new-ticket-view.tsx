@@ -113,7 +113,7 @@ function DeploymentFields(props: NewTicketViewProps) {
         </Field>
       </div>
       <Field label='Severity'>
-        <div className='grid gap-2'>
+        <div className='grid grid-cols-3 gap-2 max-md:grid-cols-1'>
           {SEVERITIES.map((s) => (
             <OptionCard
               key={s.value}
