@@ -384,6 +384,21 @@ describe('trail', () => {
     })
   })
 
+  it('words every announcement action and shows the short id', () => {
+    const target = { kind: 'announcement', id: '3f2a9c1b-0000-4000-8000-000000000000' } as const
+    const title = (action: Schemas.FleetAuditAction) =>
+      toTrailEntry(entry({ action, target }), () => 'x').title
+    expect(title('announcement.created')).toBe('Operator abcdef01… created announcement 3f2a9c1b…')
+    expect(title('announcement.updated')).toBe('Operator abcdef01… edited announcement 3f2a9c1b…')
+    expect(title('announcement.published')).toBe(
+      'Operator abcdef01… published announcement 3f2a9c1b…'
+    )
+    expect(title('announcement.deleted')).toBe('Operator abcdef01… deleted announcement 3f2a9c1b…')
+    expect(toTrailEntry(entry({ action: 'announcement.created', target }), () => 'x').icon).toBe(
+      'flag'
+    )
+  })
+
   it('builds a staff action line', () => {
     expect(
       toStaffAction(entry({ actor: { kind: 'api', client_id: 'cli' } }), () => 'de-fra-2')

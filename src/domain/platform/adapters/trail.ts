@@ -13,6 +13,10 @@ const VERBS: Record<Schemas.FleetAuditAction, string> = {
   'operator.granted': 'granted operator rights to',
   'operator.revoked': 'revoked operator rights of',
   'feature.default_changed': 'changed the default of',
+  'announcement.created': 'created',
+  'announcement.updated': 'edited',
+  'announcement.published': 'published',
+  'announcement.deleted': 'deleted',
 }
 
 export function trailIcon(action: Schemas.FleetAuditAction): TrailEntry['icon'] {
@@ -31,6 +35,7 @@ export function actorName(actor: Schemas.FleetActor): string {
 export function targetName(target: Schemas.FleetTarget, planeName: (id: string) => string): string {
   if (target.kind === 'data_plane') return planeName(target.id)
   if (target.kind === 'operator') return shortSubject(target.subject)
+  if (target.kind === 'announcement') return `announcement ${shortSubject(target.id)}`
   return target.key
 }
 

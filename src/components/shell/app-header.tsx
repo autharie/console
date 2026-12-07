@@ -6,6 +6,7 @@ import { Menu, SwitcherPopover, openSpotlight, toast } from '@/components/mockup
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useDeployments, useOrganisations, useRealms } from '@/api/shared.api'
+import { WhatsNewContainer } from '@/domain/announcements/pages/feature/whats-new-container'
 import {
   deploymentPath,
   go,
@@ -193,6 +194,7 @@ export function AppHeader({ route }: { route: SpaceRoute }) {
         )}
       </nav>
       <div className='ml-auto flex flex-none items-center gap-2'>
+        <WhatsNewContainer />
         <button
           type='button'
           onClick={openSpotlight}
