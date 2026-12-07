@@ -19,6 +19,7 @@ type Props = {
   loadingMore: boolean
   onLoadMore: () => void
   onNew: () => void
+  onEdit: (announcement: Announcement) => void
   onPublish: (announcement: Announcement) => void
   onUnpublish: (announcement: Announcement) => void
   onDelete: (announcement: Announcement) => void
@@ -77,6 +78,9 @@ export function AnnouncementsPage(p: Props) {
       align: 'right',
       cell: (a) => (
         <span className='inline-flex items-center gap-1.5'>
+          <Button size='sm' aria-label={`Edit ${a.title}`} onClick={() => p.onEdit(a)}>
+            Edit
+          </Button>
           {canPublish(a) ? (
             <Button size='sm' aria-label={`Publish ${a.title}`} onClick={() => p.onPublish(a)}>
               Publish

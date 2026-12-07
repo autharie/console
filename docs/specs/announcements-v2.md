@@ -243,3 +243,9 @@ Amendments
 - Amended: 2026-12-07 a page slug is `organisation`, `deployment` or `identity`, then a tab of that space, then a sub-page when the tab has some (`organisation.settings.billing`, `deployment.observability.logs`, `identity.branding.theme`). The registry is read from the console's own navigation tables.
 - Amended: 2026-12-07 the important dialog shows what the first unread answer of a page load carries. Later answers of the same load never open it.
 - Amended: 2026-12-07 the console has no DOM test tooling. `@spec-ann2-20` is tested on the card's static markup, `@spec-ann2-21` on the rule that picks the announcement to show, `@spec-ann2-22` on the registry. That closing the dialog calls `seen` is not covered by a test.
+- Amended: 2026-12-08 the API has no route for one platform announcement. The editor finds it in the platform list, 50 at a time, and keeps no copy once it closes.
+- Amended: 2026-12-08 Save sends only the fields that changed and skips a step with nothing to do. A date left as it was loaded keeps its stored instant, so an expired announcement can be edited without moving its end date.
+- Amended: 2026-12-08 an announcement that is live or expired is not offered a schedule in the editor: it stays published or goes back to draft. Scheduling it again takes two saves.
+- Amended: 2026-12-08 from the editor, publishing now and unpublishing ask for confirmation, like the list. Saving a draft or a schedule does not.
+- Amended: 2026-12-08 when the image or the publication step fails on a new announcement, the editor stays open on the saved draft, so saving again does not write a second one.
+- Amended: 2026-12-08 `@spec-ann2-23` and `@spec-ann2-24` are tested on the validation and on the editor's static markup, `@spec-ann2-25` on the save sequence with a write that fails. The toast and the list refresh are not covered by a test.

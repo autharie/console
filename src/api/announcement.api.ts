@@ -1,10 +1,11 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 
 import type { Schemas } from '@/api/api.client'
+import { runSave, type SaveGateway, type SavePlan } from '@/domain/announcements/save'
 import { flattenPages, hasMorePages, type CursorPage } from '@/domain/platform/adapters/cursor'
 import { useSession } from '@/store/session'
 
-import { createApi } from './http'
+import { createApi, request } from './http'
 import { platformKeys } from './platform.api'
 import { queryClient } from './query-client'
 
@@ -16,6 +17,7 @@ export const announcementKeys = {
 }
 
 const LIST_PAGE_LIMIT = 20
+const SCAN_PAGE_LIMIT = 50
 
 const useCursorPages = <T>(
   queryKey: readonly unknown[],
@@ -51,6 +53,31 @@ export const usePlatformAnnouncements = () =>
     })
   )
 
+async function findPlatformAnnouncement(id: string, signal: AbortSignal) {
+  let cursor: string | undefined
+  do {
+    const page = await createApi(signal).get('/platform/announcements', {
+      query: { limit: SCAN_PAGE_LIMIT, cursor },
+    })
+    const found = page.data.find((announcement) => announcement.id === id)
+    if (found) return found
+    cursor = page.next_cursor ?? undefined
+  } while (cursor)
+  return null
+}
+
+/**
+ * One announcement as staff sees it, read from the list: the API has no route for a single
+ * one. Nothing is kept once the editor closes, so it always opens on what is stored.
+ */
+export const usePlatformAnnouncement = (id: string) =>
+  useQuery({
+    queryKey: [...announcementKeys.platform, 'one', id] as const,
+    enabled: Boolean(id),
+    gcTime: 0,
+    queryFn: ({ signal }) => findPlatformAnnouncement(id, signal),
+  })
+
 export function useUnreadAnnouncements() {
   const { signedIn } = useSession()
   return useQuery({
@@ -75,6 +102,35 @@ const refreshStaff = () =>
     platformKeys.staffActions
   )
 
+const one = (id: string) => ({ path: { announcement_id: id } })
+
+const writes: SaveGateway = {
+  create: async (body) => (await createApi().post('/platform/announcements', { body })).data,
+  update: async (id, body) =>
+    (await createApi().patch('/platform/announcements/{announcement_id}', { ...one(id), body }))
+      .data,
+  setImage: async (id, file) =>
+    (
+      await request<Schemas.PlatformAnnouncementResponse>(
+        'put',
+        '/platform/announcements/{announcement_id}/image',
+        { ...one(id), body: file }
+      )
+    ).data,
+  removeImage: async (id) =>
+    (await createApi().delete('/platform/announcements/{announcement_id}/image', one(id))).data,
+  publish: async (id, at) =>
+    (
+      await createApi().put('/platform/announcements/{announcement_id}/publication', {
+        ...one(id),
+        body: at ? { at } : {},
+      })
+    ).data,
+  unpublish: async (id) =>
+    (await createApi().delete('/platform/announcements/{announcement_id}/publication', one(id)))
+      .data,
+}
+
 export const announcementActions = {
   markSeen: async () => {
     await createApi().put('/announcements/seen')
@@ -96,28 +152,21 @@ export const announcementActions = {
     })
     await refresh(announcementKeys.unread)
   },
-  create: async (body: Schemas.CreateAnnouncementRequest) => {
-    try {
-      await createApi().post('/platform/announcements', { body })
-    } finally {
-      await refreshStaff()
-    }
+  save: async (plan: SavePlan) => {
+    const outcome = await runSave(plan, writes)
+    await refreshStaff()
+    return outcome
   },
   publish: async (id: string) => {
     try {
-      await createApi().put('/platform/announcements/{announcement_id}/publication', {
-        path: { announcement_id: id },
-        body: {},
-      })
+      await writes.publish(id, null)
     } finally {
       await refreshStaff()
     }
   },
   unpublish: async (id: string) => {
     try {
-      await createApi().delete('/platform/announcements/{announcement_id}/publication', {
-        path: { announcement_id: id },
-      })
+      await writes.unpublish(id)
     } finally {
       await refreshStaff()
     }

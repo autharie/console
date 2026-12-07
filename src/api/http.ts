@@ -81,6 +81,7 @@ export async function send(
   if (!sameOrigin(target)) throw new Error('Refusing to send credentials to a foreign origin.')
 
   const hasBody = options.body !== undefined
+  const file = options.body instanceof Blob ? options.body : null
   const attempt = async () => {
     const headers = new Headers({ Accept: 'application/json' })
     for (const [key, value] of Object.entries(options.header ?? {})) {
@@ -88,11 +89,12 @@ export async function send(
     }
     const token = await getAccessToken()
     if (token) headers.set('Authorization', `Bearer ${token}`)
-    if (hasBody) headers.set('Content-Type', 'application/json')
+    if (file) headers.set('Content-Type', file.type || 'application/octet-stream')
+    else if (hasBody) headers.set('Content-Type', 'application/json')
     return fetch(target, {
       method: method.toUpperCase(),
       headers,
-      body: hasBody ? JSON.stringify(options.body) : undefined,
+      body: file ?? (hasBody ? JSON.stringify(options.body) : undefined),
       signal: options.signal,
     })
   }

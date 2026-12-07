@@ -78,6 +78,16 @@ describe('request', () => {
     expect(headers.get('Content-Type')).toBe('application/json')
   })
 
+  it('sends a file as it is, under its own content type', async () => {
+    fetchMock.mockResolvedValue(json({}))
+    const file = new Blob(['png'], { type: 'image/png' })
+    await request('put', '/x/{id}/image', { path: { id: 'a' }, body: file })
+    const { url, init, headers } = lastCall()
+    expect(url).toBe('http://localhost:7777/x/a/image')
+    expect(init.body).toBe(file)
+    expect(headers.get('Content-Type')).toBe('image/png')
+  })
+
   it('passes the abort signal', async () => {
     fetchMock.mockResolvedValue(json({}))
     const controller = new AbortController()

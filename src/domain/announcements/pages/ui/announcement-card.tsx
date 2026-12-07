@@ -1,24 +1,5 @@
-import { useState, type ComponentType, type MouseEvent } from 'react'
-import {
-  BellIcon,
-  CalendarIcon,
-  ChartColumnIcon,
-  ConstructionIcon,
-  FileTextIcon,
-  ImageIcon,
-  MapIcon,
-  MessageSquareIcon,
-  PlugIcon,
-  RocketIcon,
-  SettingsIcon,
-  ShieldIcon,
-  SparklesIcon,
-  StarIcon,
-  TrendingUpIcon,
-  UsersIcon,
-  WrenchIcon,
-  ZapIcon,
-} from 'lucide-react'
+import { useState, type MouseEvent } from 'react'
+import { ConstructionIcon, SparklesIcon, TrendingUpIcon, WrenchIcon } from 'lucide-react'
 
 import type { Schemas } from '@/api/api.client'
 import { Tag, type TagTone } from '@/components/mockup'
@@ -26,27 +7,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 import { CATEGORY_LABEL, type CardAction, type CardContent } from '../../card'
-
-type IconComponent = ComponentType<{ className?: string; 'aria-hidden'?: boolean }>
-
-const POINT_ICON: Record<Schemas.AnnouncementIcon, IconComponent> = {
-  plug: PlugIcon,
-  sparkles: SparklesIcon,
-  rocket: RocketIcon,
-  chart: ChartColumnIcon,
-  bell: BellIcon,
-  calendar: CalendarIcon,
-  document: FileTextIcon,
-  users: UsersIcon,
-  shield: ShieldIcon,
-  bolt: ZapIcon,
-  image: ImageIcon,
-  message: MessageSquareIcon,
-  settings: SettingsIcon,
-  map: MapIcon,
-  wrench: WrenchIcon,
-  star: StarIcon,
-}
+import { POINT_ICON, type IconComponent } from './point-icons'
 
 const CATEGORY: Record<
   Schemas.AnnouncementCategory,

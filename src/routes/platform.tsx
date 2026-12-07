@@ -2,6 +2,7 @@ import type { ComponentType } from 'react'
 import { createRoute } from '@tanstack/react-router'
 
 import '@/domain/platform/register'
+import { AnnouncementEditorContainer } from '@/domain/platform/pages/feature/announcement-editor-container'
 import { AnnouncementsContainer } from '@/domain/platform/pages/feature/announcements-container'
 import { BillingContainer } from '@/domain/platform/pages/feature/billing-container'
 import {
@@ -47,6 +48,8 @@ const screen = <S extends Record<string, unknown>>(
 
 const base = '/platform'
 
+const noSearch = (): Record<string, never> => ({})
+
 export const platformRoutes = [
   screen(`${base}/overview`, parseOverviewSearch, OverviewContainer),
   screen(`${base}/billing`, parseBillingSearch, BillingContainer),
@@ -59,6 +62,8 @@ export const platformRoutes = [
   screen(`${base}/releases`, parsePagedSearch, ReleasesContainer),
   screen(`${base}/offers`, parsePagedSearch, OffersContainer),
   screen(`${base}/announcements`, parsePagedSearch, AnnouncementsContainer),
+  screen(`${base}/announcements/new`, noSearch, AnnouncementEditorContainer),
+  screen(`${base}/announcements/$announcementId`, noSearch, AnnouncementEditorContainer),
   screen(`${base}/features`, parseFeaturesSearch, FeaturesContainer),
   screen(`${base}/trail`, parsePagedSearch, TrailContainer),
 ]

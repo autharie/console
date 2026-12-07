@@ -8,7 +8,10 @@ import {
   canPublish,
   canUnpublish,
   deleteNotice,
+  publicationHint,
+  publicationOptions,
   publishNotice,
+  saveLabel,
   unpublishNotice,
 } from './announcement'
 
@@ -79,5 +82,36 @@ describe('announcement list', () => {
     expect(unpublishNotice(announcement({ state: 'live' }))).toContain('disappears for every user')
     expect(deleteNotice(announcement({ state: 'live' }))).toContain('disappears for every user')
     expect(deleteNotice(announcement())).toContain('The announcement is removed')
+  })
+})
+
+describe('announcement editor', () => {
+  const values = (stored: Schemas.PlatformAnnouncementView | null) =>
+    publicationOptions(stored).map((option) => option.value)
+
+  it('offers a schedule only before users received the announcement', () => {
+    expect(values(null)).toEqual(['draft', 'now', 'schedule'])
+    expect(values(announcement({ state: 'scheduled' }))).toEqual(['draft', 'now', 'schedule'])
+    expect(values(announcement({ state: 'live' }))).toEqual(['now', 'draft'])
+    expect(values(announcement({ state: 'expired' }))).toEqual(['now', 'draft'])
+  })
+
+  it('names the save after what it does to the publication', () => {
+    expect(saveLabel('draft', null)).toBe('Save draft')
+    expect(saveLabel('now', null)).toBe('Save and publish')
+    expect(saveLabel('schedule', announcement())).toBe('Save and schedule')
+    expect(saveLabel('now', announcement({ state: 'live' }))).toBe('Save')
+    expect(saveLabel('draft', announcement({ state: 'live' }))).toBe('Save as draft')
+  })
+
+  it('says what leaving the publication as it is means', () => {
+    expect(publicationHint('draft', null)).toBe('It stays here until you publish it.')
+    expect(publicationHint('draft', announcement({ state: 'live' }))).toContain(
+      'disappears for every user'
+    )
+    expect(publicationHint('now', announcement({ state: 'live' }))).toContain('stays published')
+    expect(
+      publicationHint('now', announcement({ state: 'expired', expires_at: '2026-11-20T09:00:00Z' }))
+    ).toContain('Nov 20')
   })
 })

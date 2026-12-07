@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { targetHref } from '@/lib/nav'
 
-import { resolveConsolePage, type PageIds } from './console-page'
+import { CONSOLE_PAGES, resolveConsolePage, type PageIds } from './console-page'
 
 const inOrg: PageIds = { orgId: 'org-1', deploymentId: '', realmId: '' }
 const inDeployment: PageIds = { orgId: 'org-1', deploymentId: 'dep-1', realmId: '' }
@@ -56,5 +56,31 @@ describe('resolveConsolePage', () => {
 
   it('knows no page for a reader who is in no organisation', () => {
     expect(resolveConsolePage('organisation.deployments', { ...inOrg, orgId: '' })).toBeNull()
+  })
+})
+
+describe('CONSOLE_PAGES', () => {
+  const inside = { orgId: 'org-1', deploymentId: 'dep-1', realmId: 'realm-1' }
+
+  it('lists only slugs the console resolves and the control plane accepts', () => {
+    expect(CONSOLE_PAGES.length).toBeGreaterThan(20)
+    for (const page of CONSOLE_PAGES) {
+      expect(resolveConsolePage(page.slug, inside), page.slug).not.toBeNull()
+      expect(page.slug).toMatch(/^[a-z]+(\.[a-z-]+){1,3}$/)
+      expect(page.slug.length).toBeLessThanOrEqual(60)
+    }
+  })
+
+  it('names a page by its tab and its sub-page', () => {
+    expect(CONSOLE_PAGES).toContainEqual({
+      slug: 'organisation.settings.billing',
+      space: 'Organisation',
+      label: 'Settings · Plan & invoices',
+    })
+    expect(CONSOLE_PAGES).toContainEqual({
+      slug: 'deployment.backups',
+      space: 'Deployment',
+      label: 'Backups',
+    })
   })
 })
