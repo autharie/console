@@ -156,15 +156,28 @@ export const deploymentPath = (orgId: string, deploymentId: string, tail = 'over
   params: { orgId, deploymentId },
 })
 
+/**
+ * A deployment that is still provisioning has no realm yet, and a path with an empty
+ * realm collapses into one that matches nothing. Its identity space is a page of its
+ * own, which says so, and sends the visitor on once a realm exists.
+ */
+export const identityPendingPath = (orgId: string, deploymentId: string): Target => ({
+  to: '/o/$orgId/deployments/$deploymentId/identity',
+  params: { orgId, deploymentId },
+})
+
 export const realmPath = (
   orgId: string,
   deploymentId: string,
   realmId: string,
   tail = 'overview'
-): Target => ({
-  to: `/o/$orgId/deployments/$deploymentId/realms/$realmId/${tail}`,
-  params: { orgId, deploymentId, realmId },
-})
+): Target =>
+  realmId
+    ? {
+        to: `/o/$orgId/deployments/$deploymentId/realms/$realmId/${tail}`,
+        params: { orgId, deploymentId, realmId },
+      }
+    : identityPendingPath(orgId, deploymentId)
 
 export const platformPath = (tail = 'overview'): Target => ({
   to: `/platform/${tail}`,
@@ -174,6 +187,7 @@ export const platformPath = (tail = 'overview'): Target => ({
 export function spacePath(lv: Level, ids: Ids, tail = 'overview'): Target {
   if (lv === 'p') return platformPath(tail)
   if (lv === 'o' || !ids.deploymentId) return orgPath(ids.orgId, tail)
+  if (lv === 'i' && !ids.realmId) return identityPendingPath(ids.orgId, ids.deploymentId)
   if (lv === 'd' || !ids.realmId) return deploymentPath(ids.orgId, ids.deploymentId, tail)
   return realmPath(ids.orgId, ids.deploymentId, ids.realmId, tail)
 }
@@ -213,6 +227,9 @@ export function parsePath(pathname: string): AppRoute {
         lv = 'i'
         realmId = segs[5]
         i = 6
+      } else if (segs[4] === 'identity') {
+        lv = 'i'
+        i = 5
       }
     }
   } else {
