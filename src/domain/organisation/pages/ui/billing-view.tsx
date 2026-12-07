@@ -53,22 +53,24 @@ export function BillingView({
             <Button onClick={onChangePlan}>Change plan</Button>
           </div>
         </Box>
-        <Box title='Payment method'>
+        <Box
+          title='Payment method'
+          actions={
+            <Button size='sm' disabled={canManageBilling === false} onClick={onUpdateCard}>
+              {billing.hasAccount ? 'Update card' : 'Add billing details'}
+            </Button>
+          }
+        >
           <div className='flex flex-col gap-4 p-4'>
+            <div className='min-w-0 text-[13.5px]'>
+              <div className='text-muted-foreground'>Billing email</div>
+              <div className='truncate'>{billing.email}</div>
+            </div>
             {billing.cardInfo ? (
               <BankCard card={billing.cardInfo} failing={billing.paymentMethod === 'failing'} />
             ) : (
               <EmptyBankCard />
             )}
-            <div className='flex flex-wrap items-center justify-between gap-3'>
-              <div className='min-w-0 text-[13.5px]'>
-                <div className='text-muted-foreground'>Billing email</div>
-                <div className='truncate'>{billing.email}</div>
-              </div>
-              <Button disabled={canManageBilling === false} onClick={onUpdateCard}>
-                {billing.hasAccount ? 'Update card' : 'Add billing details'}
-              </Button>
-            </div>
           </div>
         </Box>
       </div>
