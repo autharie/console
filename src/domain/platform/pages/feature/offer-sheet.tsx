@@ -115,7 +115,7 @@ function OfferFields({ offer }: Props) {
       }
     >
       {form.dataPlaneIds.length === 0 ? (
-        <Callout tone='wa' icon='tri'>
+        <Callout tone='wa' icon='tri' className='mb-4'>
           {form.availability === 'available'
             ? 'This offer is public, but no data plane is selected. Pick at least one so customers can use it.'
             : 'This offer has no data plane, so it is not valid. Pick at least one before making it public.'}
