@@ -1,19 +1,24 @@
 import { useEffect } from 'react'
 
+import { useSelectableOffers } from '@/api/shared.api'
 import { openDialog } from '@/components/mockup/layer'
 import { go, orgPath } from '@/lib/nav'
 
-import { useOrgPage } from './use-org-page'
+import { FunnelPage } from './funnel-page'
 import { NewDeploymentDialog } from './new-deployment-dialog'
+import { useOrgPage } from './use-org-page'
 
 export function NewDeploymentPage() {
   const { orgId } = useOrgPage('deployments/new')
+  const offers = useSelectableOffers()
+  const several = (offers.data?.length ?? 0) > 1
+  const ready = !offers.isLoading
 
   useEffect(() => {
-    if (!orgId) return
+    if (!orgId || !ready || several) return
     go(orgPath(orgId, 'deployments'), { replace: true })
     openDialog(<NewDeploymentDialog orgId={orgId} />)
-  }, [orgId])
+  }, [orgId, ready, several])
 
-  return null
+  return several ? <FunnelPage /> : null
 }

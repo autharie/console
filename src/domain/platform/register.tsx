@@ -22,6 +22,7 @@ import { Input } from '@/components/ui/input'
 import { go, orgPath, platformPath } from '@/lib/nav'
 import { DeleteSurveyDialog } from './pages/feature/delete-survey-dialog'
 import { RegisterSheet } from './pages/feature/register-sheet'
+import { OfferSheet } from './pages/feature/offer-sheet'
 import { PublishReleaseSheet, ReleaseDetailSheet } from './pages/feature/release-sheets'
 import { UptimeSheet } from './pages/feature/uptime-sheet'
 import { attempt } from './notify'
@@ -213,6 +214,7 @@ const deleteFlagConfirm = (key: string): ConfirmOptions | null => {
 
 registerSheet('register', () => <RegisterSheet />)
 registerSheet('release', (kind) => <PublishReleaseSheet kind={toKind(kind) ?? 'ferriskey'} />)
+registerSheet('offer', (arg) => <OfferSheet arg={arg} />)
 registerSheet('uptime', (id) => <UptimeSheet deploymentId={id} />)
 registerSheet('rel', (arg) => {
   const [rawKind, version = ''] = arg.split(':')

@@ -22,5 +22,6 @@ export const sharedKeys = {
   exitSurveys: ['shared', 'exit-surveys'] as const,
   regions: ['shared', 'regions'] as const,
   tiers: ['shared', 'tiers'] as const,
+  selectableOffers: ['shared', 'selectable-offers'] as const,
   supportWaiting: (organisation: string) => ['shared', 'support-waiting', organisation] as const,
 }

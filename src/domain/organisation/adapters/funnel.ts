@@ -1,30 +1,27 @@
-import type { Schemas } from '@/api/api.client'
-
-const LAUNCH_OFFER = 'free'
+import type { CatalogueOffer } from '@/domain/offers/types'
 
 export type DeploymentRequest = {
   orgId: string
   name: string
   version: string
   offer: string
-  tier?: string
+  tier: string
 }
+
+export const chosenOffer = (
+  offers: ReadonlyArray<CatalogueOffer>,
+  code: string
+): CatalogueOffer | undefined => offers.find((offer) => offer.code === code) ?? offers[0]
 
 export const deploymentRequest = (
   orgId: string,
   name: string,
   latest: string | null,
-  tiers: ReadonlyArray<Schemas.TierResponse>
+  offer: CatalogueOffer | undefined
 ): DeploymentRequest | null => {
   const version = latest?.trim()
-  if (!version) return null
-  return {
-    orgId,
-    name,
-    version,
-    offer: LAUNCH_OFFER,
-    tier: tiers.find((tier) => tier.offer === LAUNCH_OFFER)?.code,
-  }
+  if (!version || !offer) return null
+  return { orgId, name, version, offer: offer.profile, tier: offer.code }
 }
 
 export const sanitizeName = (value: string) => value.toLowerCase().replace(/[^a-z0-9-]/g, '')

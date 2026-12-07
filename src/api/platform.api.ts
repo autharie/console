@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react'
-import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import type { Schemas } from '@/api/api.client'
 import {
@@ -24,6 +24,7 @@ import {
   type TenantFeatures,
 } from '@/domain/platform/adapters/feature'
 import { changedLimits, parseLimit, toLimitRows } from '@/domain/platform/adapters/limits'
+import { toOffers } from '@/domain/offers/adapters/offer'
 import type { PlanValue } from '@/domain/platform/adapters/plan'
 import { toQuotaRows } from '@/domain/platform/adapters/quota'
 import { offerWrites, toOfferSwitches } from '@/domain/platform/adapters/offer'
@@ -68,6 +69,7 @@ export const platformKeys = {
   trail: ['platform', 'trail'] as const,
   staffActions: ['platform', 'staff-actions'] as const,
   signals: ['platform', 'signals'] as const,
+  offerCatalogue: ['platform', 'offer-catalogue'] as const,
   offers: (tenantId: string) => ['platform', 'offers', tenantId] as const,
   limits: (tenantId: string) => ['platform', 'limits', tenantId] as const,
   quotas: (tenantId: string) => ['platform', 'quotas', tenantId] as const,
@@ -547,6 +549,57 @@ export function useFleetOverview() {
     [deployments.data]
   )
   return { data, isLoading: deployments.isLoading, error: deployments.error }
+}
+
+export const usePlatformOffers = () =>
+  useQuery({
+    queryKey: platformKeys.offerCatalogue,
+    queryFn: async ({ signal }) => toOffers((await createApi(signal).get('/platform/offers')).data),
+  })
+
+export const useCreateOffer = () => {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (body: Schemas.CreateOfferRequest) =>
+      (await createApi().post('/platform/offers', { body })).data,
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: platformKeys.offerCatalogue }),
+        client.invalidateQueries({ queryKey: sharedKeys.selectableOffers }),
+      ]),
+  })
+}
+
+export const useUpdateOffer = () => {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (v: { code: string; body: Schemas.UpdateOfferRequest }) =>
+      (
+        await createApi().put('/platform/offers/{code}', {
+          path: { code: v.code },
+          body: v.body,
+        })
+      ).data,
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: platformKeys.offerCatalogue }),
+        client.invalidateQueries({ queryKey: sharedKeys.selectableOffers }),
+      ]),
+  })
+}
+
+export const useDeleteOffer = () => {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (code: string) => {
+      await createApi().delete('/platform/offers/{code}', { path: { code } })
+    },
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: platformKeys.offerCatalogue }),
+        client.invalidateQueries({ queryKey: sharedKeys.selectableOffers }),
+      ]),
+  })
 }
 
 export const useTenantOffers = (tenantId: string) =>

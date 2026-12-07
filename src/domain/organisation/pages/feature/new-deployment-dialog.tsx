@@ -1,50 +1,19 @@
 import { useState } from 'react'
 
-import { useCan, useLatestRelease, useOrgTiers } from '@/api/organisation.api'
-import { useAddDeployment } from '@/api/shared.api'
 import { Callout, Field } from '@/components/mockup'
-import { closeDialog, DialogFrame, DialogText, toast } from '@/components/mockup/layer'
+import { closeDialog, DialogFrame, DialogText } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { rememberCreated } from '@/domain/deployment/logic/admin-account'
-import { deploymentPath, go, orgPath } from '@/lib/nav'
 
-import { deploymentRequest, sanitizeName } from '../../adapters/funnel'
-import { PERM, missingPermissionMessage } from '../../adapters/permissions'
-import { toastError } from './toast-error'
-
-const NO_RELEASE =
-  'No FerrisKey release is available on this installation yet. An operator can publish one in Platform, Releases.'
+import { chosenOffer, sanitizeName } from '../../adapters/funnel'
+import { useCreateDeployment } from './use-create-deployment'
 
 export function NewDeploymentDialog({ orgId }: { orgId: string }) {
-  const release = useLatestRelease()
-  const latest = release.data ?? null
-  const tiers = useOrgTiers(orgId).data ?? []
-  const canCreate = useCan(orgId, PERM.createInstances)
-  const addDeployment = useAddDeployment()
+  const { offers, offersQuery, blocked, pending, create } = useCreateDeployment(orgId)
   const [name, setName] = useState('')
+  const offer = chosenOffer(offers, '')
 
-  const blocked = !canCreate
-    ? missingPermissionMessage('create deployments')
-    : release.isSuccess && latest === null
-      ? NO_RELEASE
-      : undefined
-
-  const submit = () => {
-    if (addDeployment.isPending || blocked) return
-    if (!name) return toast('Name is required')
-    const request = deploymentRequest(orgId, name, latest, tiers)
-    if (!request) return toast('The latest release is still loading, try again in a moment')
-    addDeployment.mutate(request, {
-      onSuccess: (created) => {
-        if (created) rememberCreated(created.id)
-        closeDialog()
-        go(created ? deploymentPath(orgId, created.id, 'overview') : orgPath(orgId, 'deployments'))
-        toast(`${name} is being created`)
-      },
-      onError: toastError,
-    })
-  }
+  const submit = () => create(name, offer, closeDialog)
 
   return (
     <DialogFrame
@@ -57,7 +26,7 @@ export function NewDeploymentDialog({ orgId }: { orgId: string }) {
           <Button
             variant='pri'
             onClick={submit}
-            disabled={addDeployment.isPending || Boolean(blocked) || !name}
+            disabled={pending || Boolean(blocked) || !name || !offer}
           >
             Create deployment
           </Button>
@@ -75,6 +44,11 @@ export function NewDeploymentDialog({ orgId }: { orgId: string }) {
           onKeyDown={(e) => e.key === 'Enter' && submit()}
         />
       </Field>
+      {offersQuery.isError ? (
+        <Callout tone='er' icon='info'>
+          The offers could not be loaded. Close this dialog and try again.
+        </Callout>
+      ) : null}
       {blocked ? (
         <Callout tone='wa' icon='info'>
           {blocked}

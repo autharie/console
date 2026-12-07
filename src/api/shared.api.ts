@@ -7,6 +7,7 @@ import {
   type UseQueryResult,
 } from '@tanstack/react-query'
 
+import { toOffers } from '@/domain/offers/adapters/offer'
 import { toDataPlane } from '@/domain/shared/adapters/dataplane'
 import { toDeployment, toDeployments } from '@/domain/shared/adapters/deployment'
 import { toMember } from '@/domain/shared/adapters/member'
@@ -356,6 +357,12 @@ export const useRemoveOrganisation = () => {
 
 type NewDeployment = Pick<Deployment, 'orgId' | 'name'> &
   Partial<Deployment> & { tier?: string; offer?: string; environment?: string }
+
+export const useSelectableOffers = () =>
+  useQuery({
+    queryKey: sharedKeys.selectableOffers,
+    queryFn: async ({ signal }) => toOffers((await createApi(signal).get('/offers')).data),
+  })
 
 export const useAddDeployment = () => {
   const client = useQueryClient()
