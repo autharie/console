@@ -48,28 +48,11 @@ export const NOTES: NotesGroup[] = [
     ],
   },
   {
-    title: 'Éditeur d’emails',
-    items: [
-      {
-        title: 'Éditeur visuel par blocs',
-        why: 'Identity › Branding › Email templates : une ligne ouvre l’éditeur plein écran. À gauche les blocs, les modèles et l’arbre ; au centre l’email (desktop, tablette, mobile) ; à droite les réglages du bloc sélectionné.',
-      },
-      {
-        title: 'Glisser-déposer',
-        why: 'Un bloc se glisse depuis la liste, ou se déplace par sa poignée ou depuis l’arbre. Structure : Section › Colonne › Contenu. Un bloc lâché entre deux sections crée sa propre section.',
-      },
-      {
-        title: 'Variables et aperçu',
-        why: '{{user.first_name}}, {{verify_url}}… s’insèrent depuis le panneau de droite. Preview les remplace par des valeurs d’exemple et montre l’objet et le preheader comme dans une boîte de réception.',
-      },
-    ],
-  },
-  {
     title: 'Authentication',
     items: [
       {
         title: 'Pages d’authentification',
-        why: 'Identity › Branding › Authentication › Pages : 14 écrans (login, register, TOTP, mot de passe oublié, magic link, consentement…) construits avec le même builder que les emails. Cliquer une carte ouvre l’éditeur plein écran.',
+        why: 'Identity › Branding › Authentication › Pages : 14 écrans (login, register, TOTP, mot de passe oublié, magic link, consentement…) construits avec un builder par blocs. Cliquer une carte ouvre l’éditeur plein écran.',
       },
       {
         title: 'Blocs et cartes',

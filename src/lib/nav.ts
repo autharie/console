@@ -99,7 +99,6 @@ export const SUB: Record<string, ReadonlyArray<SubGroup>> = {
       'Messages',
       [
         ['email', 'Email provider'],
-        ['templates', 'Email templates'],
         ['phone', 'Phone provider'],
       ],
     ],
@@ -114,7 +113,7 @@ export type Target = {
   search?: Record<string, string>
 }
 
-export type Screen = 'page' | 'funnel' | 'builder' | 'supportNew'
+export type Screen = 'page' | 'funnel' | 'supportNew'
 
 export type SpaceRoute = {
   lv: Level
@@ -233,9 +232,7 @@ export function parsePath(pathname: string): AppRoute {
   let screen: Screen = 'page'
   if (lv === 'o' && p === 'deployments' && rest[0] === 'new') screen = 'funnel'
   else if (lv === 'o' && p === 'support' && rest[0] === 'new') screen = 'supportNew'
-  else if (lv === 'i' && p === 'branding' && rest[0] === 'templates' && rest[2] === 'edit') {
-    screen = 'builder'
-  }
+
   return { lv, orgId, deploymentId, realmId, p, sub, sk, rest, screen }
 }
 
