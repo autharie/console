@@ -1,10 +1,8 @@
 import { Box, Chart, Tag } from '@/components/mockup'
 import { Segmented } from '@/components/ui/segmented'
 import { fD, fmt, type Pt } from '@/lib/seeded'
-import { cn } from '@/lib/utils'
 
-import type { ResourceRange, UsageRange } from '../../types'
-import { RESOURCE_LIMITS, RESOURCE_SAMPLES } from '../../data/usage'
+import type { UsageRange } from '../../types'
 import { RowsTable, type RowsColumn } from './rows-table'
 
 export type RealmUsage = { id: string; name: string; mau: number }
@@ -76,78 +74,6 @@ export function ActiveUsersBox({
   )
 }
 
-export function ResourcesBox({
-  range,
-  onRange,
-}: {
-  range: ResourceRange
-  onRange: (range: ResourceRange) => void
-}) {
-  const samples = RESOURCE_SAMPLES[range]
-  return (
-    <Box
-      title='Resources'
-      actions={
-        <Segmented
-          value={range}
-          onValueChange={onRange}
-          options={[
-            { value: '1h', label: '1 h' },
-            { value: '24h', label: '24 h' },
-            { value: '7d', label: '7 d' },
-          ]}
-        />
-      }
-    >
-      <div className='grid gap-4 p-4'>
-        {samples.map(([avg, peak], i) => {
-          const res = RESOURCE_LIMITS[i]
-          if (!res) return null
-          const p = avg / res.limit
-          const pp = peak / res.limit
-          return (
-            <div key={res.name}>
-              <div className='mb-1.5 flex justify-between gap-3 text-[13.5px]'>
-                <span>{res.name}</span>
-                <span className='text-muted-foreground tabular-nums'>
-                  {avg} <span className='text-subtle'>avg ·</span> {peak}{' '}
-                  <span className='text-subtle'>
-                    peak / {res.limit} {res.unit}
-                  </span>
-                </span>
-              </div>
-              <div className='relative h-1 rounded-xs bg-secondary'>
-                <i
-                  className={cn(
-                    'block h-full rounded-xs bg-brand',
-                    pp > 0.85 ? 'bg-er' : pp > 0.6 && 'bg-wa'
-                  )}
-                  style={{ width: `${Math.min(100, p * 100).toFixed(1)}%` }}
-                />
-                <u
-                  title={`Peak ${peak} ${res.unit}`}
-                  className='absolute -top-[3px] -bottom-[3px] -ml-px w-0.5 rounded-[1px] bg-foreground'
-                  style={{ left: `${Math.min(99.5, pp * 100).toFixed(1)}%` }}
-                />
-              </div>
-            </div>
-          )
-        })}
-      </div>
-      <div className='flex flex-wrap gap-x-[18px] gap-y-2 px-4 pb-4 text-[13px] text-muted-foreground'>
-        <span className='inline-flex items-center gap-1.5'>
-          <i className='inline-block size-2 rounded-xs bg-brand' />
-          average
-        </span>
-        <span className='inline-flex items-center gap-1.5'>
-          <i className='inline-block h-2 w-0.5 rounded-xs bg-foreground' />
-          peak
-        </span>
-      </div>
-    </Box>
-  )
-}
-
 export function RealmUsageTable({
   realms,
   total,
@@ -163,27 +89,23 @@ export function RealmUsageTable({
     { key: 'realm', header: 'Realm', cell: (r) => <span className='font-medium'>{r.name}</span> },
     { key: 'mau', header: 'MAU', align: 'right', cell: (r) => fmt(r.mau) },
     {
-      key: 'signins',
-      header: 'Sign-ins (30 d)',
-      align: 'right',
-      hideOnMobile: true,
-      cell: (r) => fmt(r.mau * 11),
-    },
-    {
       key: 'share',
       header: 'Share',
       align: 'right',
-      cell: (r) => (
-        <span className='inline-flex items-center gap-4'>
-          <span className='inline-block h-1 w-14 overflow-hidden rounded-[2px] bg-secondary'>
-            <i
-              className='block h-full bg-brand'
-              style={{ width: `${((r.mau / total) * 100).toFixed(0)}%` }}
-            />
+      cell: (r) =>
+        total === 0 ? (
+          '-'
+        ) : (
+          <span className='inline-flex items-center gap-4'>
+            <span className='inline-block h-1 w-14 overflow-hidden rounded-[2px] bg-secondary'>
+              <i
+                className='block h-full bg-brand'
+                style={{ width: `${((r.mau / total) * 100).toFixed(0)}%` }}
+              />
+            </span>
+            {Math.round((r.mau / total) * 100)}%
           </span>
-          {Math.round((r.mau / total) * 100)}%
-        </span>
-      ),
+        ),
     },
     {
       key: 'action',

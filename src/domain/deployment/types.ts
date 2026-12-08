@@ -59,7 +59,6 @@ export type TraceFilter = 'all' | 'err' | 'slow'
 export type TraceSort = 'dur' | 'time'
 
 export type UsageRange = '7d' | '30d' | '90d'
-export type ResourceRange = '1h' | '24h' | '7d'
 
 export type Snapshot = {
   id: string
