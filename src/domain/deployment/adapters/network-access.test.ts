@@ -17,15 +17,10 @@ describe('network access', () => {
     expect(isOpen({ kind: 'restricted', allowed: ['10.0.0.0/8'] })).toBe(false)
   })
 
-  it('uses the range as id and a label from the overlay', () => {
-    expect(
-      cidrsOf(
-        { kind: 'restricted', allowed: ['10.0.0.0/8', '1.2.3.4/32'] },
-        { '10.0.0.0/8': 'Office' }
-      )
-    ).toEqual([
-      { id: '10.0.0.0/8', range: '10.0.0.0/8', label: 'Office' },
-      { id: '1.2.3.4/32', range: '1.2.3.4/32', label: '—' },
+  it('uses the range as id', () => {
+    expect(cidrsOf({ kind: 'restricted', allowed: ['10.0.0.0/8', '1.2.3.4/32'] })).toEqual([
+      { id: '10.0.0.0/8', range: '10.0.0.0/8' },
+      { id: '1.2.3.4/32', range: '1.2.3.4/32' },
     ])
   })
 

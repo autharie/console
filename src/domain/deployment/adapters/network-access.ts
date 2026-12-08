@@ -7,12 +7,8 @@ export const rangesOf = (access: Schemas.NetworkAccess): string[] =>
 
 export const isOpen = (access: Schemas.NetworkAccess): boolean => rangesOf(access).length === 0
 
-export function cidrsOf(
-  access: Schemas.NetworkAccess,
-  labels: Readonly<Record<string, string>>
-): Cidr[] {
-  return rangesOf(access).map((range) => ({ id: range, range, label: labels[range] ?? '—' }))
-}
+export const cidrsOf = (access: Schemas.NetworkAccess): Cidr[] =>
+  rangesOf(access).map((range) => ({ id: range, range }))
 
 export function addRange(current: ReadonlyArray<string>, range: string): string[] {
   return current.includes(range) ? [...current] : [...current, range]

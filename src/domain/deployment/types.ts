@@ -71,14 +71,6 @@ export type Snapshot = {
 
 export type BackupSchedule = { frequency: string; at: string; retention: string; day?: string }
 
-export type Cidr = { id: string; range: string; label: string }
-
-export type Grant = {
-  id: string
-  name: string
-  issued: string
-  expires: string
-  state: 'active' | 'expired' | 'revoked'
-}
+export type Cidr = { id: string; range: string }
 
 export type VersionHistoryEntry = { id: string; date: string; change: string; by: string }

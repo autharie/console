@@ -4,17 +4,14 @@ import {
   apiMessage,
   useAddCidr,
   useDeployment,
-  useIssueGrant,
-  useMockSlice,
+  useIssueApiClient,
   useNetworkAccess,
   useRemoveCidr,
-  useRevokeGrant,
 } from '@/api/deployment.api'
 import { paginate } from '@/components/mockup'
 import { confirmDialog, toast } from '@/components/mockup/layer'
 
 import { cidrsOf, isCidrV4, rangesOf, removesLastRange } from '../../adapters/network-access'
-import { GRANT_DURATIONS, MY_ADDRESS } from '../../data/settings'
 import { omitDefault, type SecuritySearch } from '../../search'
 import { SecurityView } from '../ui/security-view'
 import { showAdminAccess } from './admin-access'
@@ -32,14 +29,10 @@ type Props = {
 export function SecurityFeature({ orgId, deploymentId, search, onSearch }: Props) {
   const deployment = useDeployment(deploymentId)
   const access = useNetworkAccess(deploymentId)
-  const slice = useMockSlice(deploymentId)
   const addCidr = useAddCidr(deploymentId)
   const removeCidr = useRemoveCidr(deploymentId)
-  const issue = useIssueGrant(deploymentId)
-  const revoke = useRevokeGrant(deploymentId)
+  const issue = useIssueApiClient(deploymentId)
   const [range, setRange] = useState('')
-  const [label, setLabel] = useState('')
-  const [duration, setDuration] = useState(GRANT_DURATIONS[0] ?? '15 minutes')
   useSheetFromUrl(search.sheet)
 
   const header = (
@@ -49,8 +42,8 @@ export function SecurityFeature({ orgId, deploymentId, search, onSearch }: Props
       onUpgrade={() => onSearch({ sheet: 'upgrade' })}
     />
   )
-  const problem = firstProblem(access, slice)
-  if (problem || !access.data || !slice.data) {
+  const problem = firstProblem(access)
+  if (problem || !access.data) {
     return (
       <>
         {header}
@@ -62,10 +55,9 @@ export function SecurityFeature({ orgId, deploymentId, search, onSearch }: Props
   const name = deployment?.name ?? ''
   const ranges = rangesOf(access.data)
   const pageSize = search.pageSize ?? 10
-  const cidrs = paginate(cidrsOf(access.data, slice.data.labels), search.page ?? 1, pageSize)
-  const grants = paginate(slice.data.grants, search.gpage ?? 1, pageSize)
+  const cidrs = paginate(cidrsOf(access.data), search.page ?? 1, pageSize)
   const sizeChange = (size: number) =>
-    onSearch({ pageSize: omitDefault(size, 10), page: undefined, gpage: undefined })
+    onSearch({ pageSize: omitDefault(size, 10), page: undefined })
 
   const add = () => {
     const value = range.trim()
@@ -73,28 +65,13 @@ export function SecurityFeature({ orgId, deploymentId, search, onSearch }: Props
       toast('Enter a range like 203.0.113.0/24')
       return
     }
-    addCidr.mutate(
-      { range: value, label: label.trim() || '—' },
-      {
-        onSuccess: () => {
-          setRange('')
-          setLabel('')
-          toast('Range added')
-        },
-        onError: (error) => toast(apiMessage(error)),
-      }
-    )
-  }
-
-  const addMine = () => {
-    const mine = `${MY_ADDRESS}/32`
-    const done = () => toast('Your address is allowed')
-    if (ranges.includes(mine)) done()
-    else
-      addCidr.mutate(
-        { range: mine, label: 'My address' },
-        { onSuccess: done, onError: (error) => toast(apiMessage(error)) }
-      )
+    addCidr.mutate(value, {
+      onSuccess: () => {
+        setRange('')
+        toast('Range added')
+      },
+      onError: (error) => toast(apiMessage(error)),
+    })
   }
 
   const remove = (id: string) => {
@@ -120,11 +97,8 @@ export function SecurityFeature({ orgId, deploymentId, search, onSearch }: Props
         deploymentName: name,
         cidrs: cidrs.rows,
         range,
-        label,
         onRange: setRange,
-        onLabel: setLabel,
         onAdd: add,
-        onAddMine: addMine,
         onRemove: remove,
         page: search.page ?? 1,
         pageSize,
@@ -132,28 +106,15 @@ export function SecurityFeature({ orgId, deploymentId, search, onSearch }: Props
         onPage: (page) => onSearch({ page: page === 1 ? undefined : page }),
         onPageSize: sizeChange,
       }}
-      grants={{
-        grants: grants.rows,
-        durations: GRANT_DURATIONS,
-        duration,
-        onDuration: setDuration,
+      apiClient={{
         issuing: issue.isPending,
         onIssue: () => {
           if (issue.isPending) return
-          issue.mutate(
-            { who: 'You' },
-            {
-              onSuccess: (issued) => showAdminAccess('API client issued', issued),
-              onError: (error) => toast(apiMessage(error)),
-            }
-          )
+          issue.mutate(undefined, {
+            onSuccess: (issued) => showAdminAccess('API client issued', issued),
+            onError: (error) => toast(apiMessage(error)),
+          })
         },
-        onRevoke: (id) => revoke.mutate(id, { onSuccess: () => toast('Access revoked') }),
-        page: search.gpage ?? 1,
-        pageSize,
-        total: grants.total,
-        onPage: (page) => onSearch({ gpage: page === 1 ? undefined : page }),
-        onPageSize: sizeChange,
       }}
     />
   )
