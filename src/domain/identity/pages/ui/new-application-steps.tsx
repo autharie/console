@@ -1,9 +1,10 @@
 import { Terminal } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { Callout, Icon, PageHeader, Tag } from '@/components/mockup'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
 
 import {
@@ -231,7 +232,15 @@ export function ApplicationStep({
         <Button type='button' variant='ghost' size='lg' onClick={onCancel}>
           Cancel
         </Button>
-        <Button type='submit' variant='pri' size='lg' disabled={busy}>
+        <Button
+          type='submit'
+          variant='pri'
+          size='lg'
+          disabled={busy}
+          aria-busy={busy}
+          className='disabled:opacity-80'
+        >
+          {busy ? <Spinner className='text-current' /> : null}
           {primaryLabel(kind)}
         </Button>
       </div>
@@ -262,6 +271,7 @@ export function AccessStep({
   onBack,
   onCreate,
 }: AccessStepProps) {
+  const [pressed, setPressed] = useState<'skip' | 'create' | null>(null)
   const card = KIND_CARDS.find((c) => c.kind === kind)
   const first = card?.logos[0]
   const logo: TechLogo | null = first ? TECH_LOGOS[first] : null
@@ -334,8 +344,13 @@ export function AccessStep({
             variant='ghost'
             size='lg'
             disabled={busy}
-            onClick={() => onCreate(true)}
+            aria-busy={busy && pressed === 'skip'}
+            onClick={() => {
+              setPressed('skip')
+              onCreate(true)
+            }}
           >
+            {busy && pressed === 'skip' ? <Spinner /> : null}
             Skip for now
           </Button>
           <Button
@@ -343,8 +358,14 @@ export function AccessStep({
             variant='pri'
             size='lg'
             disabled={busy}
-            onClick={() => onCreate(false)}
+            aria-busy={busy && pressed === 'create'}
+            className='disabled:opacity-80'
+            onClick={() => {
+              setPressed('create')
+              onCreate(false)
+            }}
           >
+            {busy && pressed === 'create' ? <Spinner className='text-current' /> : null}
             Create application
           </Button>
         </span>
