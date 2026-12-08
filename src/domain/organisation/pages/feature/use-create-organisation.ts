@@ -6,13 +6,12 @@ import { toastError } from './toast-error'
 
 export function useCreateOrganisation() {
   const add = useAddOrganisation()
-  const create = (name: string, after: () => void, onCreated?: () => void) => {
+  const create = (name: string, after: () => void) => {
     if (add.isPending) return
     add.mutate(
       { name },
       {
         onSuccess: (created) => {
-          onCreated?.()
           after()
           go(orgPath(created.id, 'overview'))
           toast(`${name} created`)

@@ -50,50 +50,6 @@ export const ORG_PERMISSIONS = [
   'View and manage billing',
 ]
 
-export const ORG_QUESTIONS = [
-  {
-    key: 'role',
-    label: 'Your role',
-    options: [
-      'Founder or CEO',
-      'CTO or engineering lead',
-      'Software developer',
-      'Security or compliance',
-      'Product manager',
-      'IT or operations',
-      'Student or researcher',
-      'Other',
-    ],
-  },
-  {
-    key: 'industry',
-    label: 'Industry',
-    options: [
-      'Healthcare',
-      'Finance and insurance',
-      'Public sector',
-      'Education',
-      'E-commerce and retail',
-      'SaaS and software',
-      'Media and entertainment',
-      'Other',
-    ],
-  },
-  {
-    key: 'why',
-    label: 'Why Autharie?',
-    options: [
-      'Replace our current login system',
-      'Add login to a new product',
-      'Meet compliance or data-residency rules',
-      'Control access for AI agents',
-      'Lower our identity costs',
-      'Just exploring',
-      'Other',
-    ],
-  },
-] as const
-
 export const TOKEN_EXPIRY_LABELS = [
   { value: '30', label: 'In 30 days', date: 'Jan 1, 2027' },
   { value: '90', label: 'In 90 days', date: 'Mar 2, 2027' },

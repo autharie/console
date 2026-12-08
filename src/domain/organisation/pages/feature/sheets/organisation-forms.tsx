@@ -1,15 +1,12 @@
 import { useState } from 'react'
 
-import { useAddProfile } from '@/api/organisation.api'
-import { Box, Callout, Field } from '@/components/mockup'
+import { Callout, Field } from '@/components/mockup'
 import { DialogFrame, SheetFrame, closeDialog, closeLayer, toast } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 
-import { ORG_QUESTIONS } from '../../../data/org-fixtures'
 import { slug } from '../../../lib/org-math'
-import { toChoices } from '../../../lib/choices'
-import { FormInput, OptionCards, SelectInput } from '../../ui/form-parts'
+import { FormInput, OptionCards } from '../../ui/form-parts'
 import { SheetFooter } from '../../ui/sheet-footer'
 import { sheetKey, useClearSheetOnClose } from '@/lib/sheet-param'
 import { useCreateOrganisation } from '../use-create-organisation'
@@ -72,30 +69,14 @@ export function NewOrganisationSheet() {
 
 export function CreateOrganisationDialog() {
   const { create, pending } = useCreateOrganisation()
-  const addProfile = useAddProfile()
   const [name, setName] = useState('')
-  const [answers, setAnswers] = useState<Record<string, string>>({})
   const [nameError, setNameError] = useState<string>()
-  const [answerErrors, setAnswerErrors] = useState<Record<string, string>>({})
-  const ready = ORG_QUESTIONS.every((q) => answers[q.key])
 
   const submit = () => {
     if (pending) return
     const trimmed = name.trim()
     if (!trimmed) return setNameError('Give the organisation a name')
-    const missing = Object.fromEntries(
-      ORG_QUESTIONS.filter((q) => !answers[q.key]).map((q) => [q.key, 'Choose an answer'])
-    )
-    setAnswerErrors(missing)
-    if (Object.keys(missing).length) return
-    create(trimmed, closeDialog, () =>
-      addProfile.mutate({
-        organisation: trimmed,
-        role: answers.role,
-        industry: answers.industry,
-        why: answers.why,
-      })
-    )
+    create(trimmed, closeDialog)
   }
 
   return (
@@ -106,7 +87,7 @@ export function CreateOrganisationDialog() {
           <Button variant='ghost' onClick={closeDialog}>
             Cancel
           </Button>
-          <Button variant='pri' disabled={!ready || pending} onClick={submit}>
+          <Button variant='pri' disabled={pending} onClick={submit}>
             Create organisation
           </Button>
         </>
@@ -137,43 +118,6 @@ export function CreateOrganisationDialog() {
           }}
         />
       </Field>
-      <div className='mt-1 mb-2'>
-        <Box>
-          <div className='grid gap-3 p-4'>
-            <div className='grid gap-0.5'>
-              <span className='text-[13px] font-medium'>A few questions about you</span>
-              <span className='text-[12.5px] text-subtle'>
-                All three are required. They help us set you up, and nothing is shared outside
-                Autharie.
-              </span>
-            </div>
-            {ORG_QUESTIONS.map((q) => (
-              <div key={q.key} className='grid gap-1.5'>
-                <span className='text-[13px] font-medium'>
-                  {q.label} <span className='font-normal text-subtle'>· required</span>
-                </span>
-                <SelectInput
-                  label={q.label}
-                  value={answers[q.key] ?? ''}
-                  choices={toChoices(q.options)}
-                  placeholder='Choose…'
-                  invalid={Boolean(answerErrors[q.key])}
-                  contentClassName='z-[80]'
-                  onValueChange={(v) => {
-                    setAnswers((c) => ({ ...c, [q.key]: v }))
-                    setAnswerErrors((c) => ({ ...c, [q.key]: '' }))
-                  }}
-                />
-                {answerErrors[q.key] ? (
-                  <span role='alert' className='text-[12.5px] text-er'>
-                    {answerErrors[q.key]}
-                  </span>
-                ) : null}
-              </div>
-            ))}
-          </div>
-        </Box>
-      </div>
     </DialogFrame>
   )
 }
