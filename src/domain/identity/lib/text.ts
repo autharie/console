@@ -10,8 +10,6 @@ export const isEmail = (value: string) => /^\S+@\S+\.\S+$/.test(value)
 
 export const isHttpsUrl = (value: string) => /^https:\/\/[^\s/]+\.[^\s]+/.test(value)
 
-export const isDomain = (value: string) => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(value)
-
 export const isRealmName = (value: string) => /^[a-z0-9-]{1,63}$/.test(value)
 
 export const isRoleName = (value: string) => /^[a-z0-9_-]+$/.test(value)
