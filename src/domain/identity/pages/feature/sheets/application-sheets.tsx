@@ -1,12 +1,36 @@
 import { useState } from 'react'
 
-import { useApplicationDetail } from '@/api/identity.api'
+import {
+  useApplicationDetail,
+  useDeleteApplication,
+  useUpdateApplication,
+} from '@/api/identity.api'
 import { CopyButton, Field, Tag } from '@/components/mockup'
-import { closeLayer, toast } from '@/components/mockup/layer'
+import { closeLayer, confirmDialog, toast } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
 import { useIssuer } from '@/api/deployment.api'
 
-import { CodeBlock, Spacer, Subtle } from '../../ui/form'
+import {
+  applicationChanges,
+  editKind,
+  hasChanges,
+  isMachine,
+  splitLines,
+  validateEditApplication,
+} from '../../../adapters/application-form'
+import { messageOf } from '../../../lib/errors'
+import type { Application } from '@/domain/shared/types'
+
+import {
+  CodeBlock,
+  Spacer,
+  Subtle,
+  SwitchBox,
+  SwitchRow,
+  TextAreaField,
+  TextField,
+} from '../../ui/form'
+import { reportErrors, useFields } from '../form-state'
 import { useRealmIds } from '../hooks'
 import { ErrorNotice, SkeletonRows } from '../query-state'
 import { SheetShell } from '../sheet-kit'
@@ -67,6 +91,8 @@ const CODE_TABS = [
 
 export function ApplicationSheet({ id }: { id: string }) {
   const detail = useApplicationDetail(id)
+  const remove = useDeleteApplication()
+  const [editing, setEditing] = useState(false)
   const { deploymentId, realmId } = useRealmIds()
   const issuer = useIssuer(deploymentId, realmId)
   const [search, update] = useSearchState(parseApplications)
@@ -91,6 +117,34 @@ export function ApplicationSheet({ id }: { id: string }) {
   const rotate = () => {
     toast('Rotating the secret is not available for this application yet.')
   }
+  const enabled = detail.data?.enabled ?? true
+  if (editing) {
+    return (
+      <EditApplicationSheet
+        id={id}
+        application={application}
+        enabled={enabled}
+        onDone={() => setEditing(false)}
+      />
+    )
+  }
+  const confirmDelete = () =>
+    confirmDialog({
+      title: `Delete ${application.name}?`,
+      body: 'Its client ID and secret stop working and users can no longer sign in to it. This cannot be undone.',
+      typeToConfirm: application.name,
+      confirmLabel: 'Delete application',
+      danger: true,
+      onConfirm: async () => {
+        try {
+          await remove.mutateAsync({ id })
+          closeLayer()
+          toast(`${application.name} deleted`)
+        } catch (error) {
+          toast(messageOf(error))
+        }
+      },
+    })
   const code = quickstart(issuer, application.clientId)[tab]
   return (
     <SheetShell
@@ -98,17 +152,21 @@ export function ApplicationSheet({ id }: { id: string }) {
       title={
         <>
           {application.name} <Tag>{application.type}</Tag>
+          {enabled ? null : <Tag tone='wa'>Disabled</Tag>}
         </>
       }
       footer={
         <>
+          <Button variant='outlineDanger' disabled={remove.isPending} onClick={confirmDelete}>
+            Delete application…
+          </Button>
           <Button variant='ghost' onClick={rotate}>
             Rotate secret…
           </Button>
           <Spacer />
           <Button onClick={closeLayer}>Close</Button>
-          <Button variant='pri' onClick={() => toast('Saved')}>
-            Save
+          <Button variant='pri' onClick={() => setEditing(true)}>
+            Edit
           </Button>
         </>
       }
@@ -178,6 +236,96 @@ export function ApplicationSheet({ id }: { id: string }) {
           </CodeBlock>
         </div>
       </Field>
+    </SheetShell>
+  )
+}
+
+type EditProps = {
+  id: string
+  application: Application
+  enabled: boolean
+  onDone: () => void
+}
+
+function EditApplicationSheet({ id, application, enabled, onDone }: EditProps) {
+  const update = useUpdateApplication()
+  const kind = editKind(application.type, application.redirectUris)
+  const machine = isMachine(kind)
+  const { values, set, errors, setErrors } = useFields({
+    name: application.name,
+    enabled,
+    redirects: application.redirectUris.join('\n'),
+  })
+
+  const submit = async () => {
+    if (reportErrors(validateEditApplication({ ...values, kind }), setErrors)) return
+    const changes = applicationChanges(
+      { name: application.name, enabled, redirectUris: application.redirectUris },
+      {
+        name: values.name,
+        enabled: values.enabled,
+        redirectUris: machine ? application.redirectUris : splitLines(values.redirects),
+      }
+    )
+    if (!hasChanges(changes)) {
+      toast('Nothing changed')
+      return
+    }
+    try {
+      await update.mutateAsync({
+        id,
+        name: changes.name,
+        enabled: changes.enabled,
+        redirectUris: changes.redirectUris,
+      })
+      toast('Application updated')
+      onDone()
+    } catch (error) {
+      toast(messageOf(error))
+    }
+  }
+
+  return (
+    <SheetShell
+      sheetKey={`app:${id}`}
+      title={`Edit ${application.name}`}
+      footer={
+        <>
+          <Spacer />
+          <Button variant='ghost' onClick={onDone}>
+            Cancel
+          </Button>
+          <Button variant='pri' disabled={update.isPending} onClick={() => void submit()}>
+            Save changes
+          </Button>
+        </>
+      }
+    >
+      <TextField
+        label='Name'
+        value={values.name}
+        error={errors.name}
+        onChange={(v) => set('name', v)}
+      />
+      <Field label='Status'>
+        <SwitchBox>
+          <SwitchRow
+            label='Enabled'
+            sub='A disabled application cannot sign users in or request tokens.'
+            checked={values.enabled}
+            onChange={(checked) => set('enabled', checked)}
+          />
+        </SwitchBox>
+      </Field>
+      {machine ? null : (
+        <TextAreaField
+          label='Redirect URIs'
+          hint='One per line, up to 10. The list replaces the current one.'
+          value={values.redirects}
+          error={errors.redirects}
+          onChange={(v) => set('redirects', v)}
+        />
+      )}
     </SheetShell>
   )
 }

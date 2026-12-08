@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 import { Field, Icon } from '@/components/mockup'
 import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import {
   Select,
   SelectContent,
@@ -54,6 +55,41 @@ export function TextField({
           </span>
         ) : null}
       </div>
+    </Field>
+  )
+}
+
+type TextAreaFieldProps = {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  error?: string
+  hint?: ReactNode
+  placeholder?: string
+  rows?: number
+}
+
+export function TextAreaField({
+  label,
+  value,
+  onChange,
+  error,
+  hint,
+  placeholder,
+  rows = 3,
+}: TextAreaFieldProps) {
+  return (
+    <Field label={label} hint={hint} error={error}>
+      <Textarea
+        aria-label={label}
+        aria-invalid={error ? true : undefined}
+        rows={rows}
+        placeholder={placeholder}
+        spellCheck={false}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className='font-mono text-12-5'
+      />
     </Field>
   )
 }

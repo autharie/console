@@ -40,6 +40,7 @@ export function ApplicationsFeature() {
             update({ pageSize: size === DEFAULT_PAGE_SIZE ? undefined : size, page: undefined })
           }
           onOpen={(a) => update({ sheet: `app:${a.id}` })}
+          onNew={() => update({ sheet: 'newapp' })}
         />
       ) : null}
     </QueryGate>

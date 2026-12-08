@@ -52,6 +52,8 @@ export type UserCreated = { id: string; username: string; temporaryPassword: str
 
 export type PasswordReset = { id: string; temporaryPassword: string }
 
+export type ApplicationCreated = { id: string; clientId: string; clientSecret: string | null }
+
 export type AdminAccess = { clientId: string; clientSecret: string }
 
 type Record_ = Record<string, unknown>
@@ -213,6 +215,20 @@ export function parseRevoked(value: unknown): { id: string; revoked: number } {
 export function parseAdminAccess(value: unknown): AdminAccess {
   const source = record(value)
   return { clientId: text(source, 'client_id'), clientSecret: text(source, 'client_secret') }
+}
+
+export function parseApplicationCreated(value: unknown): ApplicationCreated {
+  const source = record(value)
+  const secret = source.client_secret
+  return {
+    id: text(source, 'id'),
+    clientId: text(source, 'client_id'),
+    clientSecret: typeof secret === 'string' && secret !== '' ? secret : null,
+  }
+}
+
+export function parseApplicationRef(value: unknown): { id: string } {
+  return { id: text(record(value), 'id') }
 }
 
 export function parseJson(raw: string): unknown {
