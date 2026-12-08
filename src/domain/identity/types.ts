@@ -47,8 +47,6 @@ export type Delivery = {
   api: { lastError: string | null; updatedAt: number }
 }
 
-export type ApplicationKind = 'spa' | 'web' | 'native' | 'm2m' | 'mcp'
-
 export type SimWhen = 'wk' | 'we'
 
 export type SimInput = { agent: string; tool: string; when: SimWhen }

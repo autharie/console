@@ -1,12 +1,9 @@
-import type { Application } from '@/domain/shared/types'
-import { APPLICATION_KINDS } from '@/domain/identity/data/constants'
 import {
   DEFAULT_ROLE_NAMES,
   IDENTITY_ORGS,
   IDENTITY_ROLES,
 } from '@/domain/identity/data/orgs-roles'
-import { slug } from '@/domain/identity/lib/text'
-import type { ApplicationKind, IdentityOrg, IdentityRole, SsoState } from '@/domain/identity/types'
+import type { IdentityOrg, IdentityRole, SsoState } from '@/domain/identity/types'
 
 import { respond } from './respond'
 
@@ -14,7 +11,6 @@ const db = {
   orgs: structuredClone(IDENTITY_ORGS),
   roles: structuredClone(IDENTITY_ROLES),
   defaultRoles: [...DEFAULT_ROLE_NAMES],
-  createdApplications: [] as Application[],
 }
 
 export const peek = {
@@ -25,30 +21,6 @@ export const peek = {
 export const listOrgs = () => respond(db.orgs)
 export const listRoles = () => respond(db.roles)
 export const listDefaultRoles = () => respond(db.defaultRoles)
-export const listCreatedApplications = () => respond(db.createdApplications)
-
-export type NewApplication = { name: string; kind: ApplicationKind; uri: string }
-
-export function createApplication(input: NewApplication) {
-  const name = input.name.trim()
-  const machine = input.kind === 'm2m' || input.kind === 'mcp'
-  const application: Application = {
-    id: crypto.randomUUID(),
-    name,
-    type: APPLICATION_KINDS[input.kind],
-    clientId: slug(name) + (input.kind === 'spa' ? '-spa' : ''),
-    lastUsed: 'Never',
-    usage: '0',
-    usageUnit: machine ? 'tokens' : 'sign-ins',
-    redirectUris: machine ? [] : [input.uri.trim()],
-  }
-  db.createdApplications.push(application)
-  return respond(application)
-}
-
-export function importUsers(rows: ReadonlyArray<{ name: string; email: string }>) {
-  return respond(rows.length)
-}
 
 export function createOrg(input: { name: string; domain: string; sso: SsoState }) {
   const org: IdentityOrg = {

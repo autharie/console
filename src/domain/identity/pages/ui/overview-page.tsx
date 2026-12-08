@@ -111,26 +111,20 @@ export type OverviewPageProps = {
   logsTarget: Target
   brandingTarget: Target
   onNewRealm: () => void
-  onNewApplication: () => void
   onNewUser: () => void
   onCopied: () => void
 }
 
-function EmptyRealm({
-  onNewApplication,
-  onNewUser,
-}: Pick<OverviewPageProps, 'onNewApplication' | 'onNewUser'>) {
+function EmptyRealm({ onNewUser }: Pick<OverviewPageProps, 'onNewUser'>) {
   return (
     <section className='rounded-lg border border-border bg-background'>
       <div className='px-5 py-12 text-center text-[13.5px] text-muted-foreground'>
         <b className='mb-1.5 block text-[15px] font-medium text-foreground'>This realm is empty</b>
-        Create an application first, then users can sign in to it.
+        Create a user to get started.
         <div className='mt-4 flex justify-center gap-2'>
-          <Button variant='pri' onClick={onNewApplication}>
-            <Icon name='plus' />
-            New application
+          <Button variant='pri' onClick={onNewUser}>
+            Create user
           </Button>
-          <Button onClick={onNewUser}>Create user</Button>
         </div>
       </div>
     </section>

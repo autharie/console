@@ -16,7 +16,7 @@ import {
 import { currentRoute, go, isSpaceRoute, realmPath, withSearch } from '@/lib/nav'
 import { fmt } from '@/lib/seeded'
 
-import { ApplicationSheet, NewApplicationSheet } from './pages/feature/sheets/application-sheets'
+import { ApplicationSheet } from './pages/feature/sheets/application-sheets'
 import {
   CedarSheet,
   ConnectAgentSheet,
@@ -40,7 +40,6 @@ import {
 } from './pages/feature/sheets/webhook-sheets'
 
 registerSheet('newrealm', () => <NewRealmSheet />)
-registerSheet('newapp', () => <NewApplicationSheet />)
 registerSheet('app', (id) => <ApplicationSheet id={id} />)
 registerSheet('newuser', () => <NewUserSheet />)
 registerSheet('importcsv', () => <ImportCsvSheet />)

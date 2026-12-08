@@ -88,7 +88,6 @@ export function OverviewFeature() {
       brandingTarget={realmPath(orgId, deploymentId, realmId, 'branding/login')}
       logsTarget={deploymentPath(orgId, deploymentId, 'observability/logs')}
       onNewRealm={() => openSheetByKey('newrealm')}
-      onNewApplication={() => openSheetByKey('newapp')}
       onNewUser={() => openSheetByKey('newuser')}
       onCopied={() => toast('Copied')}
     />

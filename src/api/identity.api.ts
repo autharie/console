@@ -44,7 +44,7 @@ import {
   toWebhookRequest,
 } from '@/domain/identity/adapters/webhook'
 import type { EndpointDraft, IdentityOrg, ReplaySummary, SsoState } from '@/domain/identity/types'
-import type { Application, Policy, Realm } from '@/domain/shared/types'
+import type { Policy, Realm } from '@/domain/shared/types'
 import {
   CREDENTIAL_TIMEOUT_MS,
   IAM_TIMEOUT_MS,
@@ -78,7 +78,6 @@ export const identityKeys = {
   orgs: ['identity', 'orgs'] as const,
   roles: ['identity', 'roles'] as const,
   defaultRoles: ['identity', 'default-roles'] as const,
-  mockApplications: ['identity', 'mock-applications'] as const,
   applications: (deploymentId: string, realm: string) =>
     ['identity', 'applications', deploymentId, realm] as const,
   applicationPage: (deploymentId: string, realm: string, page: number, limit: number) =>
@@ -111,6 +110,7 @@ const WEBHOOK_POLL_MS = 3000
 const DELIVERIES_REFRESH_MS = 30_000
 const REQUEST_WAIT_MS = 120_000
 const REPLAY_CONCURRENCY = 5
+const IMPORT_CONCURRENCY = 3
 const DECISIONS_LIMIT = 20
 
 type ScopeIds = Pick<Scope, 'orgId' | 'deploymentId'>
@@ -193,19 +193,9 @@ function useAbortScope() {
   return { next, abort }
 }
 
-export type ApplicationsPageView = {
-  rows: Application[]
-  hasMore: boolean
-  created: Application[]
-}
-
 export function useIdentityApplications(page: number, limit: number) {
   const scope = useScope()
   const realm = useRealmName()
-  const created = useQuery({
-    queryKey: identityKeys.mockApplications,
-    queryFn: db.listCreatedApplications,
-  })
   const listed = useQuery({
     queryKey: identityKeys.applicationPage(scope.deploymentId, realm.name ?? '', page, limit),
     queryFn: async ({ signal }) => {
@@ -227,12 +217,10 @@ export function useIdentityApplications(page: number, limit: number) {
     refetchOnReconnect: false,
     retry: false,
   })
-  const data: ApplicationsPageView | undefined =
-    listed.data && created.data ? { ...listed.data, created: created.data } : undefined
   return {
-    data,
-    isLoading: realm.isLoading || listed.isLoading || created.isLoading,
-    error: realm.error ?? listed.error ?? created.error,
+    data: listed.data,
+    isLoading: realm.isLoading || listed.isLoading,
+    error: realm.error ?? listed.error,
     refetch: () => listed.refetch(),
     isFetching: listed.isFetching,
   }
@@ -331,6 +319,44 @@ export function useCreateIdentityUser() {
         },
         parseUserCreated
       ),
+    onSettled: () =>
+      client.invalidateQueries({
+        queryKey: identityKeys.userPages(scope.deploymentId, realm.name ?? ''),
+      }),
+  })
+}
+
+export type ImportSummary = { imported: number; failed: number }
+
+export function useImportIdentityUsers() {
+  const client = useQueryClient()
+  const scope = useScope()
+  const realm = useRealmName()
+  return useMutation({
+    mutationFn: async (drafts: readonly NewUserDraft[]): Promise<ImportSummary> => {
+      const name = requireRealm(realm.name)
+      const outcomes = await inBatches(drafts, IMPORT_CONCURRENCY, async (draft) => {
+        try {
+          await runIam(
+            scope,
+            name,
+            {
+              type: 'users.create',
+              email: draft.email.trim(),
+              ...(draft.first.trim() ? { firstname: draft.first.trim() } : {}),
+              ...(draft.last.trim() ? { lastname: draft.last.trim() } : {}),
+            },
+            parseUserCreated
+          )
+          return true
+        } catch (error) {
+          if (isApiError(error) && error.status === 401) throw error
+          return false
+        }
+      })
+      const imported = outcomes.filter(Boolean).length
+      return { imported, failed: outcomes.length - imported }
+    },
     onSettled: () =>
       client.invalidateQueries({
         queryKey: identityKeys.userPages(scope.deploymentId, realm.name ?? ''),
@@ -463,14 +489,6 @@ export function useDeleteIdentityUser() {
         queryKey: identityKeys.userPages(scope.deploymentId, realm.name ?? ''),
       }),
   })
-}
-
-export function useCreatedApplication(id: string) {
-  const created = useQuery({
-    queryKey: identityKeys.mockApplications,
-    queryFn: db.listCreatedApplications,
-  })
-  return { application: created.data?.find((a) => a.id === id), ready: Boolean(created.data) }
 }
 
 function usePoliciesQuery<T>(select: (policies: Schemas.AgentPolicy[]) => T) {
@@ -1213,16 +1231,6 @@ export function useSlowWait(active: boolean, slowAfterMs: number): boolean {
 
 const invalidate = (...keys: ReadonlyArray<readonly unknown[]>) =>
   Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })))
-
-export const createApplication = async (input: db.NewApplication) => {
-  const created = await db.createApplication(input)
-  await invalidate(identityKeys.mockApplications)
-  return created
-}
-
-export const importUsers = async (rows: Parameters<typeof db.importUsers>[0]) => {
-  return db.importUsers(rows)
-}
 
 export const createOrg = async (input: Parameters<typeof db.createOrg>[0]) => {
   const created = await db.createOrg(input)
