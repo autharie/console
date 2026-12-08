@@ -17,7 +17,7 @@ import {
   type KindCard,
 } from '../../adapters/application-flow'
 import type { ApplicationKind } from '../../adapters/application-form'
-import { TECH_LOGOS } from '../../data/tech-logos'
+import { TECH_LOGOS, type TechLogo } from '../../data/tech-logos'
 import { ListInput } from './list-input'
 
 export function Stepper({ kind, step }: { kind: ApplicationKind; step: FlowStep }) {
@@ -63,6 +63,28 @@ export function Stepper({ kind, step }: { kind: ApplicationKind; step: FlowStep 
   )
 }
 
+function LogoMark({ logo, colored }: { logo: TechLogo; colored: boolean }) {
+  const idle = 'currentColor'
+  return (
+    <svg
+      viewBox={logo.viewBox ?? '0 0 24 24'}
+      width={22}
+      height={22}
+      role='img'
+      aria-label={logo.name}
+      className={colored ? 'text-foreground' : 'text-subtle'}
+    >
+      {logo.layers ? (
+        logo.layers.map((layer) => (
+          <path key={layer.path} d={layer.path} fill={colored ? layer.fill : idle} />
+        ))
+      ) : (
+        <path d={logo.path} fill={colored ? logo.color : idle} />
+      )}
+    </svg>
+  )
+}
+
 export function LogoShelf({ card, on }: { card: KindCard; on: boolean }) {
   return (
     <span
@@ -71,22 +93,9 @@ export function LogoShelf({ card, on }: { card: KindCard; on: boolean }) {
         on ? 'bg-background' : 'bg-muted'
       )}
     >
-      {card.logos.map((id) => {
-        const logo = TECH_LOGOS[id]
-        return (
-          <svg
-            key={id}
-            viewBox='0 0 24 24'
-            width={22}
-            height={22}
-            role='img'
-            aria-label={logo.name}
-            className={on ? 'text-foreground' : 'text-subtle'}
-          >
-            <path d={logo.path} fill={on ? logo.color : 'currentColor'} />
-          </svg>
-        )
-      })}
+      {card.logos.map((id) => (
+        <LogoMark key={id} logo={TECH_LOGOS[id]} colored={on} />
+      ))}
       {card.glyphs.map((glyph) => (
         <Terminal
           key={glyph}
@@ -247,14 +256,26 @@ export function AccessStep({
 }: AccessStepProps) {
   const card = KIND_CARDS.find((c) => c.kind === kind)
   const first = card?.logos[0]
-  const logo = first ? TECH_LOGOS[first] : null
+  const logo: TechLogo | null = first ? TECH_LOGOS[first] : null
   return (
     <>
       <section className='overflow-hidden rounded-xl border border-border bg-background'>
         <div className='flex items-center gap-3.5 border-b border-border bg-surface px-7 py-4'>
           {logo ? (
-            <svg viewBox='0 0 24 24' width={22} height={22} role='img' aria-label={logo.name}>
-              <path d={logo.path} fill='var(--brand)' />
+            <svg
+              viewBox={logo.viewBox ?? '0 0 24 24'}
+              width={22}
+              height={22}
+              role='img'
+              aria-label={logo.name}
+            >
+              {logo.layers ? (
+                logo.layers.map((layer) => (
+                  <path key={layer.path} d={layer.path} fill='var(--brand)' />
+                ))
+              ) : (
+                <path d={logo.path} fill='var(--brand)' />
+              )}
             </svg>
           ) : null}
           <span className='text-[14.5px] font-medium'>{name.trim()}</span>
