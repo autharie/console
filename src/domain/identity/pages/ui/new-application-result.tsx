@@ -212,7 +212,7 @@ export function ApplicationResult({
         </Callout>
       ) : null}
       {noRedirect ? (
-        <Callout tone='in' icon='info' className='mt-3'>
+        <Callout tone='wa' icon='tri' className='mt-3'>
           Nobody can sign in yet: this application has no redirect URI.{' '}
           <Button type='button' variant='link' className='font-semibold' onClick={onAddRedirect}>
             Add a redirect URI
