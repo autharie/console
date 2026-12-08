@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import type { OrganisationDetail } from '../../../adapters/iam-result'
 import {
   buildOrganisationUpdate,
+  changedFieldErrors,
   editAlias,
   emptyOrganisationDraft,
   followAlias,
@@ -32,12 +33,14 @@ import { CloseFooter, SheetShell, SubmitFooter } from '../sheet-kit'
 
 type Remote = { alias?: string; domain?: string }
 
-function useDraft(initial: OrganisationDraft, followName: boolean) {
+type Check = (draft: OrganisationDraft) => OrganisationDraftErrors
+
+function useDraft(initial: OrganisationDraft, followName: boolean, check: Check) {
   const [draft, setDraft] = useState(initial)
   const [manual, setManual] = useState(!followName)
   const [checked, setChecked] = useState(false)
   const [remote, setRemote] = useState<Remote>({})
-  const local = checked ? organisationDraftErrors(draft) : {}
+  const local = checked ? check(draft) : {}
   const errors: OrganisationDraftErrors = {
     ...local,
     ...(remote.alias ? { alias: remote.alias } : {}),
@@ -61,7 +64,7 @@ function useDraft(initial: OrganisationDraft, followName: boolean) {
   }
   const validate = () => {
     setChecked(true)
-    const found = organisationDraftErrors(draft)
+    const found = check(draft)
     if (hasOrganisationErrors(found)) {
       toast('Check the highlighted fields')
       document
@@ -94,7 +97,8 @@ export function NewOrganisationSheet() {
   const create = useCreateOrganisation()
   const { draft, errors, change, onName, onAlias, validate, reject } = useDraft(
     emptyOrganisationDraft(),
-    true
+    true,
+    organisationDraftErrors
   )
 
   const submit = async () => {
@@ -154,7 +158,8 @@ function OrganisationForm({ org }: { org: OrganisationDetail }) {
   const remove = useDeleteOrganisation()
   const { draft, errors, change, onName, onAlias, validate, reject } = useDraft(
     organisationDraftFromOrganisation(org),
-    false
+    false,
+    (current) => changedFieldErrors(org, current)
   )
   const changes = buildOrganisationUpdate(org, draft)
   const busy = update.isPending || remove.isPending

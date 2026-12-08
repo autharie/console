@@ -4,6 +4,7 @@ import type { OrganisationSummary } from './iam-result'
 import {
   aliasError,
   buildOrganisationUpdate,
+  changedFieldErrors,
   createOperation,
   descriptionError,
   domainError,
@@ -69,6 +70,13 @@ describe('the organisation validators', () => {
     expect(domainError('-a.fr')).toBeDefined()
     expect(domainError('a.fr-')).toBeDefined()
     expect(domainError(`${'a'.repeat(251)}.fr`)).toBeDefined()
+    expect(domainError(`${'a'.repeat(63)}.fr`)).toBeUndefined()
+    expect(domainError(`${'a'.repeat(64)}.fr`)).toBeDefined()
+  })
+
+  it('refuses C1 control characters like the API', () => {
+    expect(descriptionError('a\u0085b')).toBeDefined()
+    expect(nameError('a\u009fb')).toBeDefined()
   })
 
   it('accepts an empty redirect URL, https, or http on a loopback host', () => {
@@ -82,6 +90,29 @@ describe('the organisation validators', () => {
     expect(redirectUrlError('example.com')).toBeDefined()
     expect(redirectUrlError('https://example.com/cb#top')).toBeDefined()
     expect(redirectUrlError(`https://example.com/${'a'.repeat(2048)}`)).toBeDefined()
+  })
+
+  it('refuses the redirect URLs the API refuses even when a browser would fix them', () => {
+    expect(redirectUrlError('HTTPS://app.example.com/cb')).toBeUndefined()
+    expect(redirectUrlError('HTTP://LOCALHOST/cb')).toBeUndefined()
+    expect(redirectUrlError('https:/app.example.com')).toBeDefined()
+    expect(redirectUrlError('https:app.example.com')).toBeDefined()
+    expect(redirectUrlError('https://user:pass@app.example.com')).toBeDefined()
+    expect(redirectUrlError('https://app example.com')).toBeDefined()
+    expect(redirectUrlError('https://app.example.com:99999')).toBeDefined()
+    expect(redirectUrlError('https://app.example.com:')).toBeDefined()
+    expect(redirectUrlError('https://')).toBeDefined()
+    expect(redirectUrlError('http://127.0.0.256/cb')).toBeDefined()
+  })
+
+  it('checks only the fields an edit changes', () => {
+    const stored = { ...org, domain: 'bad domain', redirectUrl: 'http://legacy.example.com' }
+    const draft = organisationDraftFromOrganisation(stored)
+    expect(changedFieldErrors(stored, draft)).toEqual({})
+    expect(Object.keys(changedFieldErrors(stored, { ...draft, alias: 'BAD' }))).toEqual(['alias'])
+    expect(Object.keys(changedFieldErrors(stored, { ...draft, domain: 'still bad' }))).toEqual([
+      'domain',
+    ])
   })
 
   it('gathers the errors of a draft', () => {

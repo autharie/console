@@ -17,8 +17,11 @@ export const ORGANISATION_FIELD_IDS = {
 } as const
 
 const ALIAS = /^[a-z0-9][a-z0-9-]{0,62}$/
-const DOMAIN = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/
-const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]'])
+const LABEL = '[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?'
+const DOMAIN = new RegExp(`^${LABEL}(\\.${LABEL})*$`)
+const URL_START = /^(https?):\/\/([^/?]*)/i
+const HOST = /^[A-Za-z0-9.-]+$/
+const IPV6 = /^\[[0-9A-Fa-f:.]+\]$/
 
 export type OrganisationDraft = {
   name: string
@@ -67,7 +70,7 @@ export const organisationDraftFromOrganisation = (org: OrganisationSummary): Org
 function hasControl(value: string): boolean {
   for (const char of value) {
     const code = char.charCodeAt(0)
-    if (code < 32 || code === 127) return true
+    if (code < 32 || (code >= 127 && code <= 159)) return true
   }
   return false
 }
@@ -108,21 +111,46 @@ export function domainError(value: string): string | undefined {
   return undefined
 }
 
+function splitAuthority(authority: string): { host: string; port?: string } | undefined {
+  if (authority.startsWith('[')) {
+    const end = authority.indexOf(']')
+    if (end < 0) return undefined
+    const tail = authority.slice(end + 1)
+    if (tail !== '' && !tail.startsWith(':')) return undefined
+    return { host: authority.slice(0, end + 1), port: tail ? tail.slice(1) : undefined }
+  }
+  const colon = authority.lastIndexOf(':')
+  if (colon < 0) return { host: authority }
+  return { host: authority.slice(0, colon), port: authority.slice(colon + 1) }
+}
+
+function isLoopback(host: string): boolean {
+  if (host.toLowerCase() === 'localhost' || host === '[::1]') return true
+  return (
+    /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host) &&
+    host.split('.').every((part) => Number(part) <= 255)
+  )
+}
+
 export function redirectUrlError(value: string): string | undefined {
   const url = value.trim()
   if (url === '') return undefined
   if (url.length > MAX_ORGANISATION_REDIRECT_URL) {
     return `Use at most ${MAX_ORGANISATION_REDIRECT_URL} characters.`
   }
-  let parsed: URL
-  try {
-    parsed = new URL(url)
-  } catch {
-    return 'Enter an absolute URL like https://app.example.com/callback.'
-  }
+  const absolute = 'Enter an absolute URL like https://app.example.com/callback.'
+  if (/\s/.test(url) || hasControl(url)) return absolute
   if (url.includes('#')) return 'Remove the fragment.'
-  if (parsed.protocol === 'https:') return undefined
-  if (parsed.protocol === 'http:' && LOOPBACK.has(parsed.hostname)) return undefined
+  const match = URL_START.exec(url)
+  if (!match) return 'Use an https:// URL (http:// only on localhost).'
+  const authority = splitAuthority(match[2] ?? '')
+  if (!authority) return absolute
+  const { host, port } = authority
+  if (port !== undefined && !/^\d{1,5}$/.test(port)) return absolute
+  if (port !== undefined && Number(port) > 65535) return absolute
+  if (host === '' || !(HOST.test(host) || IPV6.test(host))) return absolute
+  if (match[1]?.toLowerCase() === 'https') return undefined
+  if (isLoopback(host)) return undefined
   return 'Use an https:// URL (http:// only on localhost).'
 }
 
@@ -187,6 +215,19 @@ export function buildOrganisationUpdate(
   if (redirectUrl !== org.redirectUrl.trim()) update.redirectUrl = redirectUrl || null
   if (draft.enabled !== org.enabled) update.enabled = draft.enabled
   return update
+}
+
+export function changedFieldErrors(
+  org: OrganisationSummary,
+  draft: OrganisationDraft
+): OrganisationDraftErrors {
+  const changed = buildOrganisationUpdate(org, draft)
+  const errors = organisationDraftErrors(draft)
+  const kept: OrganisationDraftErrors = {}
+  for (const key of Object.keys(errors) as (keyof OrganisationDraftErrors)[]) {
+    if (changed[key] !== undefined) kept[key] = errors[key]
+  }
+  return kept
 }
 
 export const isEmptyUpdate = (update: OrganisationUpdate): boolean =>
