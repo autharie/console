@@ -12,8 +12,6 @@ export const isHttpsUrl = (value: string) => /^https:\/\/[^\s/]+\.[^\s]+/.test(v
 
 export const isRealmName = (value: string) => /^[a-z0-9-]{1,63}$/.test(value)
 
-export const isRoleName = (value: string) => /^[a-z0-9_-]+$/.test(value)
-
 export const isAgentName = (value: string) => /^[a-z0-9-]+$/.test(value)
 
 export const initialsOf = (value: string) =>

@@ -58,8 +58,6 @@ import {
 
 import type { Schemas } from './api.client'
 import { createApi, isApiError } from './http'
-import * as db from './mock/identity.db'
-import { queryClient } from './query-client'
 import { sharedKeys, useRealms } from './shared.api'
 
 type Scope = { orgId: string; deploymentId: string; realmId: string }
@@ -75,8 +73,6 @@ function useScope(): Scope {
 
 export const identityKeys = {
   all: ['identity'] as const,
-  roles: ['identity', 'roles'] as const,
-  defaultRoles: ['identity', 'default-roles'] as const,
   applications: (deploymentId: string, realm: string) =>
     ['identity', 'applications', deploymentId, realm] as const,
   applicationPage: (deploymentId: string, realm: string, page: number, limit: number) =>
@@ -118,12 +114,6 @@ const deploymentPath = (scope: ScopeIds) => ({
   organisation_id: scope.orgId,
   deployment_id: scope.deploymentId,
 })
-
-export const useIdentityRoles = () =>
-  useQuery({ queryKey: identityKeys.roles, queryFn: db.listRoles })
-
-export const useDefaultRoles = () =>
-  useQuery({ queryKey: identityKeys.defaultRoles, queryFn: db.listDefaultRoles })
 
 export function useRealm(realmId: string): Realm | undefined {
   return useRealms().data?.find((r) => r.id === realmId)
@@ -1224,37 +1214,4 @@ export function useSlowWait(active: boolean, slowAfterMs: number): boolean {
     }
   }, [active, slowAfterMs])
   return active && slow
-}
-
-const invalidate = (...keys: ReadonlyArray<readonly unknown[]>) =>
-  Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })))
-
-export const createRole = async (input: Parameters<typeof db.createRole>[0]) => {
-  const created = await db.createRole(input)
-  await invalidate(identityKeys.roles)
-  return created
-}
-
-export const saveRole = async (id: string, description: string, includes: string[]) => {
-  const saved = await db.updateRole(id, description, includes)
-  await invalidate(identityKeys.roles)
-  return saved
-}
-
-export const deleteRole = async (id: string) => {
-  const removed = await db.removeRole(id)
-  await invalidate(identityKeys.roles, identityKeys.defaultRoles)
-  return removed
-}
-
-export const addDefaultRole = async (name: string) => {
-  const added = await db.addDefaultRole(name)
-  await invalidate(identityKeys.defaultRoles)
-  return added
-}
-
-export const removeDefaultRole = async (name: string) => {
-  const removed = await db.removeDefaultRole(name)
-  await invalidate(identityKeys.defaultRoles)
-  return removed
 }
