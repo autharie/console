@@ -45,7 +45,6 @@ type ListProps = Paging & {
   filter: string
   onFilter: (filter: string) => void
   onView: (view: FeatureView) => void
-  onNew: () => void
   onOpen: (flag: Flag) => void
 }
 
@@ -70,19 +69,12 @@ const listColumns = (tenantCount: number): Column<FlagListRow>[] => [
   },
 ]
 
-const NewFlagButton = ({ onNew }: { onNew: () => void }) => (
-  <Button variant='pri' onClick={onNew}>
-    New flag
-  </Button>
-)
-
 export function FeaturesListPage(p: ListProps) {
   return (
     <>
       <PageHeader
         title='Features'
         description={`${p.flagCount} flags. Each one has a default that you can override, on or off, for any number of organisations.`}
-        actions={<NewFlagButton onNew={p.onNew} />}
       />
       <FeatureViewTabs view='feature' onView={p.onView} />
       <FlagFilterBar
@@ -122,7 +114,6 @@ type OrgsProps = Paging & {
   q: string
   onQ: (q: string) => void
   onView: (view: FeatureView) => void
-  onNew: () => void
   onOpen: (tenant: Tenant) => void
 }
 
@@ -143,7 +134,6 @@ export function FeaturesOrgsPage(p: OrgsProps) {
       <PageHeader
         title='Features'
         description='Pick an organisation to see and change every flag for it.'
-        actions={<NewFlagButton onNew={p.onNew} />}
       />
       <FeatureViewTabs view='org' onView={p.onView} />
       <FlagFilterBar q={p.q} onQ={p.onQ} placeholder='Search organisations' />
@@ -177,7 +167,6 @@ type DetailProps = Paging & {
   onFilter: (filter: string) => void
   onBack: () => void
   onAssign: () => void
-  onDelete: () => void
   onToggleDefault: () => void
   onSet: (tenantId: string, value: FlagValue) => void
   onRemove: (tenantId: string) => void
@@ -244,14 +233,9 @@ export function FlagDetailPage(p: DetailProps) {
           />
         }
         actions={
-          <>
-            <Button variant='pri' onClick={p.onAssign}>
-              Assign to organisations…
-            </Button>
-            <Button variant='outlineDanger' onClick={p.onDelete}>
-              Delete flag…
-            </Button>
-          </>
+          <Button variant='pri' onClick={p.onAssign}>
+            Assign to organisations…
+          </Button>
         }
       />
       <Box title='Default'>

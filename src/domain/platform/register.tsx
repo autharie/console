@@ -1,6 +1,5 @@
 import type { Schemas } from '@/api/api.client'
 import {
-  cachedFlags,
   cachedPlane,
   cachedTenant,
   platformActions,
@@ -33,7 +32,6 @@ const tenantOf = cachedTenant
 const planeOf = cachedPlane
 const releaseOf = (kind: Schemas.DeploymentKind, version: string) =>
   readCached<Release[]>(platformKeys.releases(kind))?.find((r) => r.version === version)
-const flagOf = (key: string) => cachedFlags().find((f) => f.key === key)
 
 const suspendConfirm = (id: string): ConfirmOptions | null => {
   const tenant = tenantOf(id)
@@ -193,25 +191,6 @@ const offerConfirm = (arg: string): ConfirmOptions | null => {
   }
 }
 
-const deleteFlagConfirm = (key: string): ConfirmOptions | null => {
-  const flag = flagOf(key)
-  if (!flag) return null
-  const count = Object.keys(flag.overrides).length
-  return {
-    title: `Delete ${key}?`,
-    body: `Code that reads this flag falls back to its built-in value. ${count} override${count === 1 ? '' : 's'} will be removed.`,
-    typeToConfirm: key,
-    confirmLabel: 'Delete flag',
-    danger: true,
-    onConfirm: () =>
-      attempt(async () => {
-        await platformActions.deleteFlag(key)
-        go(platformPath('features'))
-        toast(`${key} deleted`)
-      }),
-  }
-}
-
 registerSheet('register', () => <RegisterSheet />)
 registerSheet('release', (kind) => <PublishReleaseSheet kind={toKind(kind) ?? 'ferriskey'} />)
 registerSheet('offer', (arg) => <OfferSheet arg={arg} />)
@@ -229,7 +208,6 @@ registerConfirm('rmplane', removePlaneConfirm)
 registerConfirm('startup', startUpgradeConfirm)
 registerConfirm('move', moveConfirm)
 registerConfirm('offer', offerConfirm)
-registerConfirm('delflag', deleteFlagConfirm)
 
 registerAction('unsuspend', async (id) => {
   const tenant = tenantOf(id)

@@ -1,6 +1,6 @@
 import { platformActions, useFlags, usePlatformTenants } from '@/api/platform.api'
 import { paginate } from '@/components/mockup'
-import { confirmByKey, openDialog, toast } from '@/components/mockup/layer'
+import { openDialog, toast } from '@/components/mockup/layer'
 import { go, platformPath, withSearch } from '@/lib/nav'
 import {
   FLAGS_PER_PAGE,
@@ -18,7 +18,7 @@ import { parseFeaturesSearch, type FeaturesSearch, type FlagFilter } from '../..
 import type { Flag, FlagValue } from '../../types'
 import { FeaturesListPage, FeaturesOrgsPage, FlagDetailPage } from '../ui/features-page'
 import type { FeatureView } from '../ui/flag-parts'
-import { AssignDialog, NewFlagDialog } from './flag-dialogs'
+import { AssignDialog } from './flag-dialogs'
 import { gate } from './gate'
 import { useSearchState, type SearchUpdate } from './use-search-state'
 
@@ -36,7 +36,6 @@ export function FeaturesContainer() {
   const onPage = (next: number) => update({ page: next === 1 ? undefined : next })
   const onQ = (value: string) =>
     update({ q: value || undefined }, { replace: true, resetPage: true })
-  const newFlag = () => openDialog(<NewFlagDialog existing={flags.map((f) => f.key)} />)
   const onView = (view: FeatureView) =>
     go(
       view === 'org'
@@ -75,7 +74,6 @@ export function FeaturesContainer() {
         q={search.q ?? ''}
         onQ={onQ}
         onView={onView}
-        onNew={newFlag}
         onOpen={(t) => go(withSearch(platformPath(`organisations/${t.id}`), { tab: 'features' }))}
         page={page}
         pageSize={FLAGS_PER_PAGE}
@@ -112,7 +110,6 @@ export function FeaturesContainer() {
         update({ f: value === 'all' ? undefined : (value as FlagFilter) }, { resetPage: true })
       }
       onView={onView}
-      onNew={newFlag}
       onOpen={(f) => update({ flag: f.key, q: undefined, f: undefined, page: undefined })}
       page={page}
       pageSize={FLAGS_PER_PAGE}
@@ -173,7 +170,6 @@ function FlagDetail({ flag, search, update, q, onQ, page, onPage }: DetailProps)
       }
       onBack={() => go(platformPath('features'))}
       onAssign={() => openDialog(<AssignDialog flag={flag} tenants={tenants} />)}
-      onDelete={() => confirmByKey(`delflag:${flag.key}`)}
       onToggleDefault={() =>
         void attempt(async () => {
           await platformActions.toggleFlagDefault(flag.key)

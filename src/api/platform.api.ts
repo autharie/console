@@ -34,13 +34,7 @@ import { toStaffAction, toTrailEntry } from '@/domain/platform/adapters/trail'
 import { toTenant, toTenants } from '@/domain/platform/adapters/tenant'
 import { allAlreadyRequested, toUpgradeRequests } from '@/domain/platform/adapters/upgrade'
 import { toDataPlane } from '@/domain/shared/adapters/dataplane'
-import type {
-  Flag,
-  FlagValue,
-  NewDataPlane,
-  NewFlag,
-  RegisteredCredential,
-} from '@/domain/platform/types'
+import type { Flag, FlagValue, NewDataPlane, RegisteredCredential } from '@/domain/platform/types'
 import type { DataPlane, Organisation, Tenant } from '@/domain/shared/types'
 import { getSession } from '@/store/session'
 
@@ -65,7 +59,6 @@ export const platformKeys = {
   upgrades: ['platform', 'upgrades'] as const,
   dataplaneVersions: ['platform', 'dataplane-versions'] as const,
   flags: ['platform', 'flags'] as const,
-  mockFlags: ['platform', 'mock-flags'] as const,
   trail: ['platform', 'trail'] as const,
   staffActions: ['platform', 'staff-actions'] as const,
   signals: ['platform', 'signals'] as const,
@@ -432,17 +425,7 @@ export function useFlags() {
         return toFlags(features.data, await fetchTenantFeatures(tenants, signal))
       }, []),
   })
-  const mock = useQuery({ queryKey: platformKeys.mockFlags, queryFn: db.listFlags })
-  const data = useMemo<Flag[] | undefined>(
-    () => (api.data && mock.data ? [...api.data, ...mock.data] : undefined),
-    [api.data, mock.data]
-  )
-  return {
-    data,
-    isLoading: api.isLoading || mock.isLoading,
-    error: firstError(api.error, mock.error),
-    refetch: () => Promise.all([api.refetch(), mock.refetch()]),
-  }
+  return api
 }
 
 export function useTrail(page: number, pageSize: number) {
@@ -703,14 +686,6 @@ const isApiPlane = (id: string) => {
   return Boolean(planes && id in planes.allocations)
 }
 
-const isApiFlag = (key: string) =>
-  Boolean(readCached<Flag[]>(platformKeys.flags)?.some((flag) => flag.key === key))
-
-export const cachedFlags = (): Flag[] => [
-  ...(readCached<Flag[]>(platformKeys.flags) ?? []),
-  ...(readCached<Flag[]>(platformKeys.mockFlags) ?? []),
-]
-
 export const cachedPlane = (id: string): DataPlane | undefined =>
   readCached<PlanesData>(platformKeys.dataPlanes)?.planes.find((plane) => plane.id === id)
 
@@ -878,11 +853,6 @@ export const platformActions = {
     }
   },
   setFlagValue: async (key: string, tenantId: string, value: FlagValue) => {
-    if (!isApiFlag(key)) {
-      await db.setFlagValue(key, tenantId, value)
-      await refresh(platformKeys.mockFlags)
-      return
-    }
     const response = await createApi().put(
       '/platform/organisations/{organisation_id}/features/{key}',
       { path: { organisation_id: tenantId, key }, body: overrideBody(value) }
@@ -896,11 +866,6 @@ export const platformActions = {
     tenantIds: string[],
     value: 'on' | 'off'
   ): Promise<{ failed: number; message: string }> => {
-    if (!isApiFlag(key)) {
-      await db.assignFlag({ key, tenantIds, value })
-      await refresh(platformKeys.mockFlags)
-      return { failed: 0, message: '' }
-    }
     const results = await Promise.allSettled(
       tenantIds.map(async (tenantId) => {
         const response = await createApi().put(
@@ -920,11 +885,6 @@ export const platformActions = {
     }
   },
   toggleFlagDefault: async (key: string) => {
-    if (!isApiFlag(key)) {
-      await db.toggleFlagDefault(key)
-      await refresh(platformKeys.mockFlags)
-      return
-    }
     const current = readCached<Flag[]>(platformKeys.flags)?.find((flag) => flag.key === key)
     const response = await createApi().put('/platform/features/{key}', {
       path: { key },
@@ -934,15 +894,6 @@ export const platformActions = {
       flags ? applyDefault(flags, key, response.data.enabled_by_default) : flags
     )
     await refresh(platformKeys.trail, platformKeys.staffActions)
-  },
-  createFlag: async (input: NewFlag) => {
-    await db.createFlag(input)
-    await refresh(platformKeys.mockFlags)
-  },
-  deleteFlag: async (key: string) => {
-    if (!db.hasMockFlag(key)) return
-    await db.deleteFlag(key)
-    await refresh(platformKeys.mockFlags)
   },
   saveLimits: async (tenantId: string, values: Record<string, string>): Promise<LimitsSaved> => {
     const rows = readCached<ReturnType<typeof toLimitRows>>(platformKeys.limits(tenantId)) ?? []
