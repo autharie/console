@@ -28,6 +28,7 @@ import { toOffers } from '@/domain/offers/adapters/offer'
 import type { PlanValue } from '@/domain/platform/adapters/plan'
 import { toQuotaRows } from '@/domain/platform/adapters/quota'
 import { offerWrites, toOfferSwitches } from '@/domain/platform/adapters/offer'
+import { toExitView } from '@/domain/platform/adapters/exit-survey'
 import { toReleases } from '@/domain/platform/adapters/release'
 import { toSignal } from '@/domain/platform/adapters/signal'
 import { toStaffAction, toTrailEntry } from '@/domain/platform/adapters/trail'
@@ -62,6 +63,7 @@ export const platformKeys = {
   trail: ['platform', 'trail'] as const,
   staffActions: ['platform', 'staff-actions'] as const,
   signals: ['platform', 'signals'] as const,
+  exitSurveys: ['platform', 'exit-surveys'] as const,
   offerCatalogue: ['platform', 'offer-catalogue'] as const,
   offers: (tenantId: string) => ['platform', 'offers', tenantId] as const,
   limits: (tenantId: string) => ['platform', 'limits', tenantId] as const,
@@ -369,6 +371,13 @@ export const usePlatformReleases = (kind: Schemas.DeploymentKind) =>
           ),
         []
       ),
+  })
+
+export const useExitSurveySummary = () =>
+  useQuery({
+    queryKey: platformKeys.exitSurveys,
+    queryFn: async ({ signal }) =>
+      toExitView((await createApi(signal).get('/platform/exit-surveys')).data),
   })
 
 export function useUpgradeRequests() {
