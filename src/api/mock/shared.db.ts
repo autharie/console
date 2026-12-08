@@ -1,7 +1,6 @@
 import { FLEET_DEPLOYMENTS } from '@/domain/shared/data/deployments'
-import { EXIT_REASON_COUNTS, EXIT_REASON_LABEL } from '@/domain/shared/data/exit-reasons'
 import { SUPPORT_WAITING } from '@/domain/shared/data/support'
-import type { DataPlane, Deployment, ExitSurvey } from '@/domain/shared/types'
+import type { DataPlane, Deployment } from '@/domain/shared/types'
 
 import { cachedDeployments, cachedRealms } from '../shared.cache'
 import { respond } from './respond'
@@ -10,11 +9,9 @@ const db = {
   deployments: structuredClone(FLEET_DEPLOYMENTS),
   dataPlanes: [] as DataPlane[],
   supportWaiting: { ...SUPPORT_WAITING },
-  exitReasons: structuredClone(EXIT_REASON_COUNTS),
-  exitAnswers: [] as ExitSurvey[],
 }
 
-export type Family = 'deployments' | 'realms' | 'dataPlanes' | 'exitSurveys' | 'supportWaiting'
+export type Family = 'deployments' | 'realms' | 'dataPlanes' | 'supportWaiting'
 
 const listeners = new Set<(family: Family) => void>()
 
@@ -39,7 +36,6 @@ export const peek = {
 
 export const listFleetDeployments = () => respond(db.deployments)
 export const mockDataPlanes = () => db.dataPlanes
-export const listExitSurveys = () => respond({ reasons: db.exitReasons, answers: db.exitAnswers })
 export const getSupportWaiting = (organisation: string) =>
   respond(db.supportWaiting[organisation] ?? 0)
 
@@ -90,16 +86,3 @@ export const setDataPlaneDraining = (id: string, draining: boolean) =>
     status: draining ? 'wa' : 'ok',
     label: draining ? 'Draining' : 'Ready',
   })
-
-export type NewExitSurvey = Omit<ExitSurvey, 'id'>
-
-export function recordExitSurvey(input: NewExitSurvey) {
-  const reason = EXIT_REASON_LABEL[input.reason] ?? input.reason
-  const answer: ExitSurvey = { ...input, reason, id: crypto.randomUUID() }
-  db.exitAnswers.push(answer)
-  const row = db.exitReasons.find((x) => x.reason === reason)
-  if (row) row.count += 1
-  else db.exitReasons.push({ reason, count: 1 })
-  emit('exitSurveys')
-  return respond(answer)
-}

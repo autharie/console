@@ -10,7 +10,7 @@ import {
   type Column,
 } from '@/components/mockup'
 import { Segmented } from '@/components/ui/segmented'
-import type { ExitReason, OfferKey } from '../../types'
+import type { OfferKey } from '../../types'
 import { PAID_OFFERS } from '../../data/billing'
 import { eur } from '../../metrics'
 import type { BillingView, MovementRow } from '../../billing-view'
@@ -25,7 +25,6 @@ type Props = {
   onOffer: (offer: OfferKey | undefined) => void
   metric: string
   onMetric: (key: string) => void
-  exits: ExitReason[]
 }
 
 type OfferRow = BillingView['offerRows'][number]
@@ -254,35 +253,7 @@ function OfferTable({
   )
 }
 
-function Exits({ exits }: { exits: ExitReason[] }) {
-  const sorted = [...exits].sort((a, b) => b.count - a.count)
-  const total = sorted.reduce((acc, x) => acc + x.count, 0)
-  const mx = Math.max(...sorted.map((x) => x.count), 1)
-  return (
-    <div className='flex flex-col gap-3.5 p-4'>
-      {sorted.map((x) => (
-        <div
-          key={x.reason}
-          className='grid grid-cols-[200px_1fr_90px] items-center gap-3 text-[13px] max-sm:grid-cols-[1fr_80px]'
-        >
-          <span>{x.reason}</span>
-          <div className='h-1 overflow-hidden rounded-xs bg-secondary max-sm:hidden'>
-            <i
-              className='block h-full rounded-[3px] bg-brand'
-              style={{ width: `${(x.count / mx) * 100}%` }}
-            />
-          </div>
-          <b className='text-right font-medium tabular-nums'>
-            {x.count}{' '}
-            <span className='font-normal text-subtle'>{Math.round((x.count / total) * 100)}%</span>
-          </b>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-export function BillingPage({ range, view, offer, onOffer, metric, onMetric, exits }: Props) {
+export function BillingPage({ range, view, offer, onOffer, metric, onMetric }: Props) {
   return (
     <>
       <PageHeader
@@ -328,14 +299,6 @@ export function BillingPage({ range, view, offer, onOffer, metric, onMetric, exi
       <div className='mt-6'>
         <Box title='Offers'>
           <OfferTable rows={view.offerRows} offer={offer} onOffer={onOffer} />
-        </Box>
-      </div>
-      <div className='mt-6'>
-        <Box
-          title='Why deployments are deleted'
-          actions={<span className='text-[12.5px] text-subtle'>answers to the exit form</span>}
-        >
-          <Exits exits={exits} />
         </Box>
       </div>
       <div className='mt-6'>

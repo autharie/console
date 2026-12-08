@@ -217,19 +217,6 @@ export const useDataPlanes = () => {
   })
 }
 
-export const useExitSurveys = () => {
-  const client = useQueryClient()
-  useEffect(
-    () =>
-      db.subscribe((changed) => {
-        if (changed === 'exitSurveys')
-          void client.invalidateQueries({ queryKey: sharedKeys.exitSurveys })
-      }),
-    [client]
-  )
-  return useQuery({ queryKey: sharedKeys.exitSurveys, queryFn: db.listExitSurveys })
-}
-
 export const useSupportWaiting = (organisation: string) => {
   const client = useQueryClient()
   useEffect(
@@ -304,14 +291,6 @@ export const useRemoveDeployment = () => {
         client.invalidateQueries({ queryKey: sharedKeys.orgDeployments(v.orgId) }),
         client.invalidateQueries({ queryKey: sharedKeys.realms }),
       ]),
-  })
-}
-
-export const useRecordExitSurvey = () => {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: db.recordExitSurvey,
-    onSuccess: () => client.invalidateQueries({ queryKey: sharedKeys.exitSurveys }),
   })
 }
 

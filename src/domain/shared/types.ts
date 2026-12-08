@@ -166,15 +166,3 @@ export type NotesGroup = {
   title: string
   items: Array<{ title: string; why: string }>
 }
-
-export type ExitReasonCount = { reason: string; count: number }
-
-export type ExitSurvey = {
-  id: string
-  deployment: string
-  reason: string
-  comment: string
-  score: number
-}
-
-export type ExitSurveys = { reasons: ExitReasonCount[]; answers: ExitSurvey[] }

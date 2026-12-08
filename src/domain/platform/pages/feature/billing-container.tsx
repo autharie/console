@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 
-import { useExitReasons } from '@/api/platform.api'
 import { buildBillingView } from '../../billing-view'
 import { selectionOf } from '../../range'
 import { parseBillingSearch } from '../../search'
@@ -11,7 +10,6 @@ import type { BillingMetricKey } from '../../metrics'
 
 export function BillingContainer() {
   const { search, update } = useSearchState(parseBillingSearch)
-  const exits = useExitReasons().data ?? []
   const metric: BillingMetricKey = search.bm ?? 'mrr'
   const view = useMemo(
     () => buildBillingView(selectionOf(search), search.offer, metric),
@@ -25,7 +23,6 @@ export function BillingContainer() {
       onOffer={(offer) => update({ offer })}
       metric={metric}
       onMetric={(key) => update({ bm: key === 'mrr' ? undefined : (key as BillingMetricKey) })}
-      exits={exits}
     />
   )
 }

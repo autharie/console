@@ -16,7 +16,6 @@ export const sharedKeys = {
   fleetDeployments: ['shared', 'fleet-deployments'] as const,
   tenants: ['shared', 'tenants'] as const,
   releases: ['shared', 'releases'] as const,
-  exitSurveys: ['shared', 'exit-surveys'] as const,
   regions: ['shared', 'regions'] as const,
   tiers: ['shared', 'tiers'] as const,
   selectableOffers: ['shared', 'selectable-offers'] as const,

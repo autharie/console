@@ -44,8 +44,6 @@ export type Flag = {
 
 export type FlagValue = 'def' | 'on' | 'off'
 
-export type ExitReason = { reason: string; count: number }
-
 export type TrailEntry = {
   id: string
   icon: 'sliders' | 'flag' | 'up' | 'server' | 'key' | 'user'
