@@ -44,7 +44,7 @@ const SETTLING_POLL_MS = 5000
 
 export async function listOrganisations(signal?: AbortSignal): Promise<Organisation[]> {
   const response = await createApi(signal).get('/users/@me/organisations')
-  return [...response.data.map(toOrganisation), ...db.mockOrganisations()]
+  return response.data.map(toOrganisation)
 }
 
 export const ensureOrganisations = () =>
@@ -98,21 +98,11 @@ async function listApiDataPlanes(signal?: AbortSignal): Promise<DataPlane[]> {
   }
 }
 
-export const useOrganisations = () => {
-  const client = useQueryClient()
-  useEffect(
-    () =>
-      db.subscribe((changed) => {
-        if (changed === 'organisations')
-          void client.invalidateQueries({ queryKey: sharedKeys.organisations })
-      }),
-    [client]
-  )
-  return useQuery({
+export const useOrganisations = () =>
+  useQuery({
     queryKey: sharedKeys.organisations,
     queryFn: ({ signal }) => listOrganisations(signal),
   })
-}
 
 export const useOrganisation = (orgId: string) =>
   useQuery({
@@ -290,14 +280,6 @@ export const useAddOrganisation = () => {
       const response = await createApi().post('/organisations', { body: { name: v.name } })
       return toOrganisation(response.data)
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: sharedKeys.organisations }),
-  })
-}
-
-export const useRemoveOrganisation = () => {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: db.removeOrganisation,
     onSuccess: () => client.invalidateQueries({ queryKey: sharedKeys.organisations }),
   })
 }

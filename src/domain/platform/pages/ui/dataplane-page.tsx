@@ -1,4 +1,4 @@
-import { Box, Callout, DataTable, Meters, SectionTitle, type Column } from '@/components/mockup'
+import { Box, DataTable, Meters, SectionTitle, type Column } from '@/components/mockup'
 import { Button } from '@/components/ui/button'
 import type { DataPlane } from '@/domain/shared/types'
 import type { PlacedDeployment } from '../../types'
@@ -13,7 +13,6 @@ type Props = {
   onDrain: () => void
   onUndrain: () => void
   onRemove: () => void
-  onMapStandard: () => void
 }
 
 const columns: Column<PlacedDeployment>[] = [
@@ -37,7 +36,6 @@ export function DataPlanePage({
   onDrain,
   onUndrain,
   onRemove,
-  onMapStandard,
 }: Props) {
   const draining = plane.label === 'Draining'
   return (
@@ -72,22 +70,6 @@ export function DataPlanePage({
           </>
         }
       />
-      {plane.name === 'de-fra-1' && plane.status === 'wa' ? (
-        <Callout tone='er' icon='alert' className='mb-5'>
-          <div className='flex items-start gap-2.5'>
-            <div className='flex-1'>
-              <b className='font-medium'>Storage class "fast-ssd" is missing.</b>{' '}
-              <span className='text-muted-foreground'>
-                Business deployments ask for it. Install it, or map Business to "standard" on this
-                data plane.
-              </span>
-            </div>
-            <Button size='sm' onClick={onMapStandard}>
-              Map to "standard"
-            </Button>
-          </div>
-        </Callout>
-      ) : null}
       <div className='grid grid-cols-3 gap-6 max-[860px]:grid-cols-1'>
         <Box title='CPU'>
           <Meters items={resource(plane.cpu, 'vCPU')} />

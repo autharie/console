@@ -63,7 +63,7 @@ const behalfConfirm = (id: string): ConfirmOptions | null => {
     confirmLabel: 'Continue',
     onConfirm: () =>
       attempt(async () => {
-        const organisationId = await platformActions.actOnBehalf(tenant)
+        const organisationId = platformActions.actOnBehalf(tenant)
         go(orgPath(organisationId, 'overview'))
         toast(`Acting on behalf of ${tenant.name}`)
       }),
@@ -221,10 +221,6 @@ registerAction('undrain', async (id) => {
     await platformActions.undrain(id)
     toast(`${plane.name} accepts deployments again`)
   })
-})
-registerAction('mapstd', async () => {
-  await platformActions.mapStandardStorage()
-  toast('Retrying with storage class "standard"')
 })
 registerAction('delsurvey', (deployment) =>
   openDialog(<DeleteSurveyDialog deployment={deployment} />)
