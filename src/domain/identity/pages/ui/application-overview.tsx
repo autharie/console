@@ -2,17 +2,14 @@ import { Card } from './detail-fields'
 import { CopyAction, CredentialRow } from './credential-row'
 import { Quickstart, type QuickstartLanguage } from './application-quickstart'
 
-import {
-  applicationType,
-  clientTypeLabel,
-  formatDay,
-  protocolLabel,
-} from '../../adapters/application'
+import { clientTypeLabel, formatDay, protocolLabel } from '../../adapters/application'
+import { applicationTypeMeta, type ApplicationType } from '../../adapters/application-type'
 import { discoveryUrl } from '../../adapters/application-snippet'
 import type { ApplicationDetail } from '../../adapters/iam-result'
 
 type OverviewProps = {
   detail: ApplicationDetail
+  type: ApplicationType
   issuer: string
   language: QuickstartLanguage
   onLanguage: (language: QuickstartLanguage) => void
@@ -21,16 +18,20 @@ type OverviewProps = {
 
 export function ApplicationOverview({
   detail,
+  type,
   issuer,
   language,
   onLanguage,
   onCopied,
 }: OverviewProps) {
+  const meta = applicationTypeMeta(type)
   const summary: ReadonlyArray<readonly [string, string]> = [
-    ['Type', applicationType(detail)],
+    ['Type', meta.label],
     ['Protocol', protocolLabel(detail.protocol)],
     ['Client type', clientTypeLabel(detail.clientType)],
-    ['Redirect URIs', String(detail.redirectUris.length)],
+    ...(meta.usesAuthorizationCode
+      ? ([['Redirect URIs', String(detail.redirectUris.length)]] as const)
+      : []),
     ['Created', formatDay(detail.createdAt)],
     ['Updated', formatDay(detail.updatedAt)],
   ]
@@ -69,6 +70,7 @@ export function ApplicationOverview({
           />
         </section>
         <Quickstart
+          type={type}
           issuer={issuer}
           clientId={detail.clientId}
           language={language}

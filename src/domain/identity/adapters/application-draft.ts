@@ -1,6 +1,11 @@
 import type { Schemas } from '@/api/api.client'
 
 import { MAX_URI, isRedirectUri, nameError } from './application-form'
+import {
+  APPLICATION_TYPE_META,
+  inferApplicationType,
+  type ApplicationType,
+} from './application-type'
 import type { ApplicationDetail } from './iam-result'
 
 export type ListEntry = { value: string; enabled: boolean }
@@ -128,20 +133,32 @@ type Scalar = Exclude<
   'redirectUris' | 'postLogoutRedirectUris' | 'webOrigins'
 >
 
-const SCALARS: ReadonlyArray<Scalar> = [
+const COMMON_SCALARS: ReadonlyArray<Scalar> = [
   'name',
   'enabled',
-  'requirePkce',
-  'consentRequired',
   'directAccessGrantsEnabled',
   'oauthDeviceCodeGrantEnabled',
-  'backchannelLogoutUri',
-  'backchannelLogoutSessionRequired',
   'accessTokenMinutes',
   'refreshTokenMinutes',
   'idTokenMinutes',
   'temporaryTokenMinutes',
 ]
+
+const CODE_SCALARS: ReadonlyArray<Scalar> = [
+  'requirePkce',
+  'consentRequired',
+  'backchannelLogoutUri',
+  'backchannelLogoutSessionRequired',
+]
+
+export const detailType = (detail: ApplicationDetail): ApplicationType =>
+  inferApplicationType(detail)
+
+const usesCode = (type: ApplicationType): boolean =>
+  APPLICATION_TYPE_META[type].usesAuthorizationCode
+
+const scalarsFor = (type: ApplicationType): ReadonlyArray<Scalar> =>
+  usesCode(type) ? [...COMMON_SCALARS, ...CODE_SCALARS] : COMMON_SCALARS
 
 function normalised(draft: ApplicationDraft, key: Scalar): string | boolean {
   const value = draft[key]
@@ -153,7 +170,9 @@ const scalarChanged = (base: ApplicationDraft, draft: ApplicationDraft, key: Sca
 
 export function countChanges(detail: ApplicationDetail, draft: ApplicationDraft): number {
   const base = draftFromDetail(detail)
-  const scalars = SCALARS.filter((key) => scalarChanged(base, draft, key)).length
+  const type = detailType(detail)
+  const scalars = scalarsFor(type).filter((key) => scalarChanged(base, draft, key)).length
+  if (!usesCode(type)) return scalars
   const origins = listDelta(asEntries(base.webOrigins), asEntries(draft.webOrigins))
   return (
     scalars +
@@ -170,7 +189,9 @@ const lifetimeOf = (text: string): number | null | undefined => {
 
 export function buildUpdate(detail: ApplicationDetail, draft: ApplicationDraft): ApplicationUpdate {
   const base = draftFromDetail(detail)
-  const changed = (key: Scalar) => scalarChanged(base, draft, key)
+  const type = detailType(detail)
+  const code = usesCode(type)
+  const changed = (key: Scalar) => scalarsFor(type).includes(key) && scalarChanged(base, draft, key)
   const update: ApplicationUpdate = {}
   if (changed('name')) update.name = draft.name.trim()
   if (changed('enabled')) update.enabled = draft.enabled
@@ -199,6 +220,7 @@ export function buildUpdate(detail: ApplicationDetail, draft: ApplicationDraft):
     const seconds = lifetimeOf(draft[minutes])
     if (seconds !== undefined) update[lifetime] = seconds
   }
+  if (!code) return update
   if (deltaTotal(listDelta(base.redirectUris, draft.redirectUris)) > 0) {
     update.redirectUris = draft.redirectUris.map((entry) => ({ ...entry }))
   }
@@ -223,12 +245,12 @@ export type DraftErrors = Partial<
   >
 >
 
-export function draftErrors(draft: ApplicationDraft): DraftErrors {
+export function draftErrors(draft: ApplicationDraft, type?: ApplicationType): DraftErrors {
   const errors: DraftErrors = {}
   const name = nameError(draft.name)
   if (name) errors.name = name
   const logout = trimmedLogout(draft.backchannelLogoutUri)
-  if (logout && !isRedirectUri(logout, 'web')) {
+  if ((type === undefined || usesCode(type)) && logout && !isRedirectUri(logout, 'web')) {
     errors.backchannelLogoutUri = `Use a full https:// URL of at most ${MAX_URI} characters. Plain http is only accepted for localhost.`
   }
   for (const key of [

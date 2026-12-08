@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 
 import {
   applicationChanges,
-  editKind,
   hasChanges,
   isRedirectUri,
   isWebOrigin,
@@ -164,14 +163,5 @@ describe('changes', () => {
     expect(applicationChanges(original, { ...original, redirectUris: [] })).toEqual({
       redirectUris: [],
     })
-  })
-})
-
-describe('edit kind', () => {
-  it('derives the kind from the type and the redirects', () => {
-    expect(editKind('Machine to machine', [])).toBe('m2m')
-    expect(editKind('Web server', ['https://a.com'])).toBe('web')
-    expect(editKind('Single-page app', ['https://a.com'])).toBe('spa')
-    expect(editKind('Single-page app', ['https://a.com', 'app://cb'])).toBe('native')
   })
 })

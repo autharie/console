@@ -2,6 +2,8 @@ import { useId, type KeyboardEvent } from 'react'
 
 import { cn } from '@/lib/utils'
 
+import { applicationSnippet } from '../../adapters/application-snippet'
+import { applicationTypeMeta, type ApplicationType } from '../../adapters/application-type'
 import { CopyAction } from './credential-row'
 import { CodeBlock } from './form'
 
@@ -55,6 +57,7 @@ const plain = (segments: Segment[]): string =>
     .join('')
 
 type QuickstartProps = {
+  type: ApplicationType
   issuer: string
   clientId: string
   language: QuickstartLanguage
@@ -62,7 +65,61 @@ type QuickstartProps = {
   onCopied: () => void
 }
 
-export function Quickstart({ issuer, clientId, language, onLanguage, onCopied }: QuickstartProps) {
+export function Quickstart({
+  type,
+  issuer,
+  clientId,
+  language,
+  onLanguage,
+  onCopied,
+}: QuickstartProps) {
+  if (!applicationTypeMeta(type).usesAuthorizationCode) {
+    return <SingleQuickstart type={type} issuer={issuer} clientId={clientId} onCopied={onCopied} />
+  }
+  return (
+    <LanguageQuickstart
+      issuer={issuer}
+      clientId={clientId}
+      language={language}
+      onLanguage={onLanguage}
+      onCopied={onCopied}
+    />
+  )
+}
+
+type SingleProps = {
+  type: ApplicationType
+  issuer: string
+  clientId: string
+  onCopied: () => void
+}
+
+function SingleQuickstart({ type, issuer, clientId, onCopied }: SingleProps) {
+  const id = useId()
+  const { code } = applicationSnippet({ kind: type, issuer, clientId })
+  return (
+    <section aria-labelledby={`${id}-title`}>
+      <div className='mb-2 flex flex-wrap items-center justify-between gap-2'>
+        <h2 id={`${id}-title`} className='text-[15px] font-medium'>
+          Quickstart
+        </h2>
+        <CopyAction label='quickstart' value={code} onCopied={onCopied} />
+      </div>
+      <div
+        role='region'
+        aria-label='Quickstart code'
+        tabIndex={0}
+        className='focus-ring rounded-md'
+      >
+        <CodeBlock>{code}</CodeBlock>
+      </div>
+    </section>
+  )
+}
+
+type LanguageProps = Omit<QuickstartProps, 'type'>
+
+function LanguageQuickstart({ issuer, clientId, language, onLanguage, onCopied }: LanguageProps) {
   const id = useId()
   const segments = quickstart(issuer, clientId)[language]
   const tabId = (key: string) => `${id}-tab-${key}`

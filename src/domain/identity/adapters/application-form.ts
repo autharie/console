@@ -1,7 +1,5 @@
 import type { Schemas } from '@/api/api.client'
 
-import { applicationType } from './application'
-
 export type ApplicationKind = Schemas.ApplicationKindBody
 
 export const MAX_NAME = 100
@@ -161,12 +159,3 @@ export function applicationChanges(
 }
 
 export const hasChanges = (changes: ApplicationChanges) => Object.keys(changes).length > 0
-
-const MACHINE_TYPE = applicationType({ serviceAccountEnabled: true, publicClient: false })
-const PUBLIC_TYPE = applicationType({ serviceAccountEnabled: false, publicClient: true })
-
-export function editKind(type: string, redirectUris: readonly string[]): ApplicationKind {
-  if (type === MACHINE_TYPE) return 'm2m'
-  if (type !== PUBLIC_TYPE) return 'web'
-  return redirectUris.some((uri) => !/^https?:\/\//i.test(uri)) ? 'native' : 'spa'
-}

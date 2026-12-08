@@ -12,7 +12,7 @@ import { LogoMark } from './new-application-steps'
 type HeaderProps = {
   name: string
   typeLabel: string
-  kind: ApplicationKind
+  kind: ApplicationKind | null
   enabled: boolean
   clientId: string
   onBack: () => void

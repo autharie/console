@@ -224,3 +224,54 @@ describe('update operation', () => {
     })
   })
 })
+
+describe('type-aware drafts', () => {
+  const machine: ApplicationDetail = {
+    ...detail,
+    clientType: 'confidential',
+    publicClient: false,
+    serviceAccountEnabled: true,
+    redirectUris: [],
+    postLogoutRedirectUris: [],
+    webOrigins: [],
+  }
+
+  it('never sends code-flow fields for a machine client', () => {
+    const draft = {
+      ...draftFromDetail(machine),
+      requirePkce: false,
+      consentRequired: true,
+      backchannelLogoutUri: 'https://x.test/out',
+      backchannelLogoutSessionRequired: true,
+      redirectUris: [{ value: 'https://x.test/cb', enabled: true }],
+      postLogoutRedirectUris: [{ value: 'https://x.test/o', enabled: true }],
+      webOrigins: ['https://x.test'],
+      accessTokenMinutes: '10',
+    }
+    expect(buildUpdate(machine, draft)).toEqual({ accessTokenLifetime: 600 })
+    expect(countChanges(machine, draft)).toBe(1)
+  })
+
+  it('ignores code-flow fields for a device client', () => {
+    const device: ApplicationDetail = {
+      ...machine,
+      serviceAccountEnabled: false,
+      clientType: 'public',
+      oauthDeviceCodeGrantEnabled: true,
+    }
+    const draft = { ...draftFromDetail(device), consentRequired: true, enabled: false }
+    expect(buildUpdate(device, draft)).toEqual({ enabled: false })
+    expect(countChanges(device, draft)).toBe(1)
+  })
+
+  it('still sends code-flow fields for a code client', () => {
+    const draft = { ...draftFromDetail(detail), consentRequired: true }
+    expect(buildUpdate(detail, draft)).toEqual({ consentRequired: true })
+  })
+
+  it('skips the logout validation for types without it', () => {
+    const draft = { ...draftFromDetail(machine), backchannelLogoutUri: 'nope' }
+    expect(draftErrors(draft, 'm2m')).toEqual({})
+    expect(draftErrors(draft, 'web').backchannelLogoutUri).toBeDefined()
+  })
+})

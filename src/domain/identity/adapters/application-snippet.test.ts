@@ -75,4 +75,20 @@ describe('applicationSnippet', () => {
     expect(out.code).toContain('client_secret=<paste the secret>')
     expect(out.code).not.toContain('ignored')
   })
+
+  it('builds the device flow curls', () => {
+    const out = applicationSnippet({ ...base, kind: 'device', redirectUri: 'ignored' })
+    expect(out.caption).toBe('curl')
+    expect(out.code).toContain(
+      'curl -X POST https://id.example.com/realms/acme/protocol/openid-connect/auth/device'
+    )
+    expect(out.code).toContain('client_id=cid-123')
+    expect(out.code).toContain('scope=openid profile')
+    expect(out.code).toContain(
+      'curl -X POST https://id.example.com/realms/acme/protocol/openid-connect/token'
+    )
+    expect(out.code).toContain('grant_type=urn:ietf:params:oauth:grant-type:device_code')
+    expect(out.code).not.toContain('ignored')
+    expect(out.code).not.toContain('client_secret')
+  })
 })

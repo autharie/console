@@ -1,5 +1,3 @@
-import { Callout } from '@/components/mockup'
-
 import { originValidator, redirectValidator } from '../../adapters/application-flow'
 import { syncEntries, toggleEntry, type ApplicationDraft } from '../../adapters/application-draft'
 import type { ApplicationKind } from '../../adapters/application-form'
@@ -13,14 +11,6 @@ type AccessProps = {
 }
 
 export function ApplicationAccess({ kind, draft, onChange }: AccessProps) {
-  if (kind === 'm2m') {
-    return (
-      <Callout tone='in' icon='info'>
-        Machine-to-machine applications sign in with their client ID and secret. They have no
-        redirect URIs or web origins.
-      </Callout>
-    )
-  }
   const redirect = redirectValidator(kind)
   const placeholder =
     kind === 'native' ? 'com.example.app://oauth' : 'https://app.example.com/callback'

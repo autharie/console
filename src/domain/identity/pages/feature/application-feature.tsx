@@ -11,16 +11,21 @@ import {
 import { confirmDialog, toast } from '@/components/mockup/layer'
 import { applicationPath, applicationsPath, go, type Target } from '@/lib/nav'
 
-import { applicationType } from '../../adapters/application'
 import {
   buildUpdate,
   countChanges,
   draftErrors,
+  detailType,
   draftFromDetail,
   hasErrors,
   type ApplicationDraft,
 } from '../../adapters/application-draft'
-import { editKind } from '../../adapters/application-form'
+import {
+  applicationTypeMeta,
+  availableTabs,
+  kindOf,
+  resolveTab,
+} from '../../adapters/application-type'
 import type { ApplicationDetail } from '../../adapters/iam-result'
 import { messageOf } from '../../lib/errors'
 import { ApplicationAccess } from '../ui/application-access'
@@ -87,21 +92,22 @@ function ApplicationView({ detail, orgId, deploymentId, realmId }: ViewProps) {
 
   const base = useMemo(() => draftFromDetail(detail), [detail])
   const draft = edit ?? base
-  const errors = draftErrors(draft)
+  const type = detailType(detail)
+  const meta = applicationTypeMeta(type)
+  const errors = draftErrors(draft, type)
   const changes = edit ? countChanges(detail, edit) : 0
-  const kind = editKind(
-    applicationType(detail),
-    detail.redirectUris.map((entry) => entry.value)
-  )
-  const hasSecret = !detail.publicClient
-  const tabs: TabItem<ApplicationTab>[] = [
-    { key: 'overview', label: 'Overview' },
-    { key: 'access', label: 'Access' },
-    { key: 'settings', label: 'Settings' },
-    ...(hasSecret ? [{ key: 'secret' as const, label: 'Secret' }] : []),
-  ]
-  const requested = search.tab ?? 'overview'
-  const tab = tabs.some((item) => item.key === requested) ? requested : 'overview'
+  const kind = kindOf(type)
+  const tabLabels: Record<ApplicationTab, string> = {
+    overview: 'Overview',
+    access: 'Access',
+    settings: 'Settings',
+    secret: 'Secret',
+  }
+  const tabs: TabItem<ApplicationTab>[] = availableTabs(type).map((key) => ({
+    key,
+    label: tabLabels[key],
+  }))
+  const tab = resolveTab(type, search.tab)
 
   useBlocker({
     shouldBlockFn: ({ current, next }) => {
@@ -178,7 +184,7 @@ function ApplicationView({ detail, orgId, deploymentId, realmId }: ViewProps) {
     <>
       <ApplicationHeader
         name={detail.name}
-        typeLabel={applicationType(detail)}
+        typeLabel={meta.label}
         kind={kind}
         enabled={detail.enabled}
         clientId={detail.clientId}
@@ -188,15 +194,19 @@ function ApplicationView({ detail, orgId, deploymentId, realmId }: ViewProps) {
         {tab === 'overview' ? (
           <ApplicationOverview
             detail={detail}
+            type={type}
             issuer={issuer}
             language={search.code ?? 'js'}
             onLanguage={(code) => open(tab, code === 'js' ? undefined : code)}
             onCopied={() => toast('Copied')}
           />
         ) : null}
-        {tab === 'access' ? <ApplicationAccess kind={kind} draft={draft} onChange={patch} /> : null}
+        {tab === 'access' && kind ? (
+          <ApplicationAccess kind={kind} draft={draft} onChange={patch} />
+        ) : null}
         {tab === 'settings' ? (
           <ApplicationSettings
+            type={type}
             clientId={detail.clientId}
             draft={draft}
             errors={errors}

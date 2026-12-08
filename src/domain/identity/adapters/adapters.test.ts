@@ -77,11 +77,14 @@ describe('IAM results', () => {
 })
 
 describe('applications', () => {
-  const base = { serviceAccountEnabled: false, publicClient: false }
+  const base = { serviceAccountEnabled: false, publicClient: false, clientType: 'confidential' }
   it('derives the type from the client flags', () => {
     expect(applicationType({ ...base, serviceAccountEnabled: true })).toBe('Machine to machine')
-    expect(applicationType({ ...base, publicClient: true })).toBe('Single-page app')
-    expect(applicationType(base)).toBe('Web server')
+    expect(applicationType({ ...base, clientType: 'public', publicClient: true })).toBe(
+      'Single-page app'
+    )
+    expect(applicationType({ ...base, clientType: 'public' })).toBe('Mobile or desktop')
+    expect(applicationType(base)).toBe('Server-rendered web app')
   })
 
   it('fills neutral defaults for what the API does not report', () => {

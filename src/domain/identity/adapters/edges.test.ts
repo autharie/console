@@ -71,12 +71,16 @@ describe('delivery', () => {
 
 describe('application and results', () => {
   it('prefers machine to machine over public', () => {
-    expect(applicationType({ serviceAccountEnabled: true, publicClient: true })).toBe(
-      'Machine to machine'
-    )
-    expect(applicationType({ serviceAccountEnabled: false, publicClient: false })).toBe(
-      'Web server'
-    )
+    expect(
+      applicationType({ serviceAccountEnabled: true, publicClient: true, clientType: 'public' })
+    ).toBe('Machine to machine')
+    expect(
+      applicationType({
+        serviceAccountEnabled: false,
+        publicClient: false,
+        clientType: 'confidential',
+      })
+    ).toBe('Server-rendered web app')
   })
 
   it('maps redirect entries to their values', () => {

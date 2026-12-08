@@ -1,15 +1,20 @@
 import type { Application } from '@/domain/shared/types'
 
+import { APPLICATION_TYPE_META, inferApplicationType } from './application-type'
 import type { ApplicationSummary, RedirectEntry } from './iam-result'
 
 const NOT_REPORTED = '—'
 
 export function applicationType(
-  source: Pick<ApplicationSummary, 'serviceAccountEnabled' | 'publicClient'>
+  source: Pick<ApplicationSummary, 'serviceAccountEnabled' | 'publicClient' | 'clientType'>
 ) {
-  if (source.serviceAccountEnabled) return 'Machine to machine'
-  if (source.publicClient) return 'Single-page app'
-  return 'Web server'
+  return APPLICATION_TYPE_META[
+    inferApplicationType({
+      ...source,
+      oauthDeviceCodeGrantEnabled: false,
+      redirectUris: [],
+    })
+  ].label
 }
 
 export const toApplication = (
