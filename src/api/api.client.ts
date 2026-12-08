@@ -828,7 +828,7 @@ export namespace Schemas {
     | { id: string; type: "users.revoke_sessions" }
     | { id: string; type: "users.delete" }
     | {
-        client_id?: (string | null) | undefined;
+        client_id: string;
         kind: ApplicationKindBody;
         name: string;
         redirect_uris?: (Array<string> | null) | undefined;

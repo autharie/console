@@ -251,6 +251,7 @@ export function useApplicationDetail(id: string) {
 
 export type NewApplicationInput = {
   name: string
+  clientId: string
   kind: ApplicationKind
   redirectUris: readonly string[]
   webOrigins: readonly string[]
@@ -269,6 +270,7 @@ export function useCreateApplication() {
         {
           type: 'applications.create',
           name: input.name.trim(),
+          client_id: input.clientId.trim(),
           kind: input.kind,
           ...(!machine && input.redirectUris.length
             ? { redirect_uris: [...input.redirectUris] }

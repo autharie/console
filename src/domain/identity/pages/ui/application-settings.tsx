@@ -3,6 +3,7 @@ import { useId, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 
 import type { ApplicationDraft, DraftErrors } from '../../adapters/application-draft'
+import { CopyAction } from './credential-row'
 import { Card, LabeledInput } from './detail-fields'
 import { SwitchRow } from './form'
 
@@ -12,7 +13,31 @@ type SettingsProps = {
   errors: DraftErrors
   deleting: boolean
   onChange: (patch: Partial<ApplicationDraft>) => void
+  onCopied: () => void
   onDelete: () => void
+}
+
+function ClientIdRow({ clientId, onCopied }: { clientId: string; onCopied: () => void }) {
+  const id = useId()
+  return (
+    <div>
+      <span id={id} className='mb-1.5 block text-13 font-medium'>
+        Client ID
+      </span>
+      <div className='flex items-center gap-2'>
+        <code
+          aria-labelledby={id}
+          className='min-w-0 flex-1 truncate rounded-lg bg-muted px-3 py-2 font-mono text-[13px]'
+        >
+          {clientId}
+        </code>
+        <CopyAction label='client ID' value={clientId} onCopied={onCopied} />
+      </div>
+      <p className='mt-1.5 text-12-5 text-muted-foreground'>
+        It cannot be changed: your apps use it.
+      </p>
+    </div>
+  )
 }
 
 function SwitchCard({ title, children }: { title: string; children: ReactNode }) {
@@ -40,6 +65,7 @@ export function ApplicationSettings({
   errors,
   deleting,
   onChange,
+  onCopied,
   onDelete,
 }: SettingsProps) {
   return (
@@ -52,13 +78,9 @@ export function ApplicationSettings({
             error={errors.name}
             onChange={(name) => onChange({ name })}
           />
-          <LabeledInput
-            label='Client ID'
-            value={clientId}
-            readOnly
-            mono
-            hint='The client ID never changes: your apps use it.'
-          />
+        </div>
+        <div className='mt-4 max-w-[760px]'>
+          <ClientIdRow clientId={clientId} onCopied={onCopied} />
         </div>
       </Card>
       <SwitchCard title='Status'>

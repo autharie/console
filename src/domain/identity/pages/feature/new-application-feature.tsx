@@ -5,7 +5,16 @@ import { useCreateApplication } from '@/api/identity.api'
 import { toast } from '@/components/mockup/layer'
 import { applicationPath, applicationsPath, go, realmPath } from '@/lib/nav'
 
-import { kindTitle, needsAccess, type FlowStep } from '../../adapters/application-flow'
+import {
+  clientIdError,
+  editClientId,
+  followName,
+  isClientIdRejection,
+  kindTitle,
+  needsAccess,
+  type ClientIdState,
+  type FlowStep,
+} from '../../adapters/application-flow'
 import { nameError, type ApplicationKind } from '../../adapters/application-form'
 import type { ApplicationCreated } from '../../adapters/iam-result'
 import { messageOf } from '../../lib/errors'
@@ -31,6 +40,8 @@ export function NewApplicationFeature() {
   const issuer = useIssuer(deploymentId, realmId)
   const [step, setStep] = useState<FlowStep>('application')
   const [name, setName] = useState('')
+  const [client, setClient] = useState<ClientIdState>({ value: '', manual: false })
+  const [clientError, setClientError] = useState<string | undefined>()
   const [kind, setKind] = useState<ApplicationKind>('spa')
   const [error, setError] = useState<string | undefined>()
   const [redirects, setRedirects] = useState<string[]>([])
@@ -42,6 +53,8 @@ export function NewApplicationFeature() {
   const reset = () => {
     setStep('application')
     setName('')
+    setClient({ value: '', manual: false })
+    setClientError(undefined)
     setKind('spa')
     setError(undefined)
     setRedirects([])
@@ -55,6 +68,7 @@ export function NewApplicationFeature() {
     try {
       const result = await create.mutateAsync({
         name,
+        clientId: client.value,
         kind,
         redirectUris: sentRedirects,
         webOrigins: sentOrigins,
@@ -68,15 +82,22 @@ export function NewApplicationFeature() {
       })
       setStep('done')
     } catch (failure) {
-      toast(messageOf(failure))
+      const message = messageOf(failure)
+      if (isClientIdRejection(message)) {
+        setClientError(message)
+        setStep('application')
+        document.getElementById('application-client-id')?.focus()
+      } else toast(message)
     }
   }
 
   const next = () => {
     const problem = nameError(name)
+    const clientProblem = clientIdError(client.value)
     setError(problem ?? undefined)
-    if (problem) {
-      document.getElementById('application-name')?.focus()
+    setClientError(clientProblem ?? undefined)
+    if (problem || clientProblem) {
+      document.getElementById(problem ? 'application-name' : 'application-client-id')?.focus()
       return
     }
     if (needsAccess(kind)) setStep('access')
@@ -113,6 +134,7 @@ export function NewApplicationFeature() {
       {step === 'access' ? (
         <AccessStep
           name={name}
+          clientId={client.value}
           kind={kind}
           redirects={redirects}
           origins={origins}
@@ -126,11 +148,19 @@ export function NewApplicationFeature() {
         <ApplicationStep
           name={name}
           nameError={error}
+          clientId={client.value}
+          clientIdError={clientError}
           kind={kind}
           busy={create.isPending}
           onName={(value) => {
             setName(value)
+            setClient((state) => followName(state, value))
             if (error) setError(undefined)
+            if (clientError && !client.manual) setClientError(undefined)
+          }}
+          onClientId={(value) => {
+            setClient(editClientId(value))
+            if (clientError) setClientError(undefined)
           }}
           onKind={(value) => {
             setKind(value)

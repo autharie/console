@@ -202,6 +202,7 @@ function ApplicationView({ detail, orgId, deploymentId, realmId }: ViewProps) {
             errors={errors}
             deleting={remove.isPending}
             onChange={patch}
+            onCopied={() => toast('Copied')}
             onDelete={confirmDelete}
           />
         ) : null}

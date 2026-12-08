@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 
 import {
   KIND_CARDS,
+  MAX_CLIENT_ID,
   kindTitle,
   originValidator,
   primaryLabel,
@@ -128,9 +129,12 @@ export function LogoShelf({ card, on }: { card: KindCard; on: boolean }) {
 type ApplicationStepProps = {
   name: string
   nameError?: string
+  clientId: string
+  clientIdError?: string
   kind: ApplicationKind
   busy: boolean
   onName: (value: string) => void
+  onClientId: (value: string) => void
   onKind: (kind: ApplicationKind) => void
   onCancel: () => void
   onNext: () => void
@@ -139,9 +143,12 @@ type ApplicationStepProps = {
 export function ApplicationStep({
   name,
   nameError,
+  clientId,
+  clientIdError,
   kind,
   busy,
   onName,
+  onClientId,
   onKind,
   onCancel,
   onNext,
@@ -178,6 +185,36 @@ export function ApplicationStep({
           ) : (
             <p id='application-name-hint' className='mt-2 text-12-5 text-muted-foreground'>
               Shown on the sign-in page and in your list of applications.
+            </p>
+          )}
+        </div>
+        <div className='mb-7 max-w-[520px]'>
+          <label htmlFor='application-client-id' className='mb-2 block text-13 font-medium'>
+            Client ID
+          </label>
+          <Input
+            id='application-client-id'
+            type='text'
+            autoComplete='off'
+            autoCapitalize='none'
+            spellCheck={false}
+            maxLength={MAX_CLIENT_ID}
+            placeholder='patient-portal'
+            className='h-10 font-mono text-[13px]'
+            value={clientId}
+            aria-invalid={clientIdError ? true : undefined}
+            aria-describedby={
+              clientIdError ? 'application-client-id-error' : 'application-client-id-hint'
+            }
+            onChange={(event) => onClientId(event.target.value)}
+          />
+          {clientIdError ? (
+            <p id='application-client-id-error' role='alert' className='mt-2 text-12-5 text-er'>
+              {clientIdError}
+            </p>
+          ) : (
+            <p id='application-client-id-hint' className='mt-2 text-12-5 text-muted-foreground'>
+              Your apps use it to sign in. It cannot be changed later.
             </p>
           )}
         </div>
@@ -250,6 +287,7 @@ export function ApplicationStep({
 
 type AccessStepProps = {
   name: string
+  clientId: string
   kind: ApplicationKind
   redirects: readonly string[]
   origins: readonly string[]
@@ -262,6 +300,7 @@ type AccessStepProps = {
 
 export function AccessStep({
   name,
+  clientId,
   kind,
   redirects,
   origins,
@@ -297,6 +336,7 @@ export function AccessStep({
             </svg>
           ) : null}
           <span className='text-[14.5px] font-medium'>{name.trim()}</span>
+          <span className='font-mono text-12-5 text-muted-foreground'>{clientId}</span>
           <span className='text-13 text-muted-foreground'>{kindTitle(kind)}</span>
           <Button type='button' variant='link' className='ml-auto' onClick={onBack}>
             Change
