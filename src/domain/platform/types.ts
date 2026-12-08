@@ -64,26 +64,6 @@ export type StaffAction = { who: string; what: string; when: string }
 
 export type FleetVersion = { version: string; deployments: number }
 
-export type OfferKey = 'sandbox' | 'starter' | 'business' | 'enterprise'
-
-export type BillingOffer = {
-  key: OfferKey
-  name: string
-  price: number
-  customers: number
-  growth: number
-  swatch: string
-}
-
-export type SalesEvent = {
-  id: string
-  offer: OfferKey
-  customer: string
-  text: string
-  amount: string
-  date: string
-}
-
 export type NewDataPlane = {
   region: string
   organisationId: string
