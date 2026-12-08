@@ -1297,6 +1297,43 @@ export namespace Schemas {
   export type ResizeClusterResponse = { data: ClusterProfile };
   export type RestoreBackupRequest = { name: string; region?: (string | null) | undefined };
   export type RestoreBackupResponse = { data: Deployment };
+  export type EventKind = "new" | "changed" | "ended" | "payment_failed";
+  export type Figures = { customers: number; mrr_minor: number };
+  export type Movement = { churn_minor: number; contraction_minor: number; expansion_minor: number; new_minor: number };
+  export type OfferRevenue = {
+    customers: number;
+    monthly_price_minor: number;
+    mrr_minor: number;
+    name: string;
+    offer: string;
+    subscriptions: number;
+    tier_code: string;
+  };
+  export type RevenueWindow = 30 | 90 | 365;
+  export type RevenueEvent = {
+    amount_minor: number;
+    at: string;
+    kind: EventKind;
+    organisation_id: OrganisationId;
+    organisation_name: string;
+    tier_code?: (string | null) | undefined;
+    tier_name?: (string | null) | undefined;
+  };
+  export type SeriesPoint = { customers: number; date: string; mrr_minor: number };
+  export type Revenue = {
+    arpa_minor: number;
+    arr_minor: number;
+    as_of: string;
+    customers: number;
+    days: RevenueWindow;
+    events: Array<RevenueEvent>;
+    movement: Movement;
+    mrr_minor: number;
+    offers: Array<OfferRevenue>;
+    previous: Figures;
+    series: Array<SeriesPoint>;
+  };
+  export type RevenueResponse = { data: Revenue };
   export type ReviseReleaseRequest = {
     minimum_operator_version?: (string | null) | undefined;
     notes?: string | undefined;
@@ -3279,6 +3316,15 @@ export namespace Endpoints {
     };
     response: Schemas.TenantQuotaResponse;
   };
+  export type get_Platform_revenue_handler = {
+    method: "GET";
+    path: "/platform/revenue";
+    requestFormat: "json";
+    parameters: {
+      query: Partial<{ days: number }>;
+    };
+    response: Schemas.RevenueResponse;
+  };
   export type get_My_rights_handler = {
     method: "GET";
     path: "/platform/rights";
@@ -3497,6 +3543,7 @@ export type EndpointByMethod = {
     "/platform/organisations/{organisation_id}/offers": Endpoints.get_List_tenant_offers_handler;
     "/platform/organisations/{organisation_id}/organisation-quotas": Endpoints.get_List_tenant_organisation_quotas_handler;
     "/platform/organisations/{organisation_id}/quotas": Endpoints.get_List_tenant_quotas_handler;
+    "/platform/revenue": Endpoints.get_Platform_revenue_handler;
     "/platform/rights": Endpoints.get_My_rights_handler;
     "/platform/exit-surveys": Endpoints.get_Exit_survey_summary_handler;
     "/platform/signals": Endpoints.get_List_signals_handler;
