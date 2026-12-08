@@ -109,7 +109,3 @@ export type Release = {
   deployments: number
   notes: string
 }
-
-export type FlagAssignment = { key: string; tenantIds: string[]; value: 'on' | 'off' }
-
-export type NewFlag = { key: string; description: string; defaultOn: boolean }
