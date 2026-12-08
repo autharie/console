@@ -2,15 +2,6 @@ import type { Endpoint, HeaderPair, Policy } from '@/domain/shared/types'
 
 export type { Endpoint, HeaderPair }
 
-export type IdentityRole = {
-  id: string
-  name: string
-  description: string
-  users: number
-  usedBy: string
-  includes: string[]
-}
-
 export type PolicyEntry = Policy
 
 export type EndpointPhase = 'Pending' | 'Active' | 'Failed'

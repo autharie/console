@@ -10,7 +10,7 @@ export const NOTES: NotesGroup[] = [
       },
       {
         title: 'Un déploiement a deux espaces',
-        why: 'La bascule Infrastructure | Identity, à gauche des onglets, reprend celle de la console actuelle. Infrastructure pour opérer l’instance : Overview, Observability, Backups, Security, Settings. Identity pour gérer les identités : Overview, Applications, Users, Organisations, Roles, Branding, Agents, Webhooks. Le realm n’apparaît dans le fil d’Ariane que côté Identity.',
+        why: 'La bascule Infrastructure | Identity, à gauche des onglets, reprend celle de la console actuelle. Infrastructure pour opérer l’instance : Overview, Observability, Backups, Security, Settings. Identity pour gérer les identités : Overview, Applications, Users, Organisations, Branding, Agents, Webhooks. Le realm n’apparaît dans le fil d’Ariane que côté Identity.',
       },
       {
         title: 'Platform pour l’équipe Autharie',
