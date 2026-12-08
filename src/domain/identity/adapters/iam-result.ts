@@ -79,6 +79,21 @@ export type RoleDetail = RoleSummary & { updatedAt: string | null }
 
 export type RolePage = { items: RoleSummary[]; nextPage: number | null }
 
+export type OrganisationSummary = {
+  id: string
+  name: string
+  alias: string
+  description: string
+  domain: string
+  enabled: boolean
+  redirectUrl: string
+  createdAt: string
+}
+
+export type OrganisationDetail = OrganisationSummary & { updatedAt: string | null }
+
+export type OrganisationPage = { items: OrganisationSummary[]; nextPage: number | null }
+
 export type Record_ = Record<string, unknown>
 
 export const MALFORMED = 'The data plane answered with data this console does not understand.'
@@ -305,6 +320,41 @@ export function parseRoleDetail(value: unknown): RoleDetail {
 }
 
 export function parseRoleRef(value: unknown): { id: string } {
+  return { id: text(record(value), 'id') }
+}
+
+function organisationSummary(source: Record_): OrganisationSummary {
+  return {
+    id: text(source, 'id'),
+    name: text(source, 'name'),
+    alias: text(source, 'alias'),
+    description: text(source, 'description'),
+    domain: text(source, 'domain'),
+    enabled: flag(source, 'enabled'),
+    redirectUrl: text(source, 'redirect_url'),
+    createdAt: text(source, 'created_at'),
+  }
+}
+
+export function parseOrganisationPage(value: unknown): OrganisationPage {
+  const source = record(value)
+  const items = source.items
+  if (!Array.isArray(items)) throw new Error(MALFORMED)
+  return {
+    items: items.map((item) => organisationSummary(record(item))),
+    nextPage: nextPageOf(source),
+  }
+}
+
+export function parseOrganisationDetail(value: unknown): OrganisationDetail {
+  const source = record(value)
+  return {
+    ...organisationSummary(source),
+    updatedAt: typeof source.updated_at === 'string' ? source.updated_at : null,
+  }
+}
+
+export function parseOrganisationRef(value: unknown): { id: string } {
   return { id: text(record(value), 'id') }
 }
 

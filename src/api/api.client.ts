@@ -879,6 +879,33 @@ export namespace Schemas {
       }
     | { id: string; type: "roles.delete" }
     | {
+        limit?: (number | null) | undefined;
+        page?: (number | null) | undefined;
+        search?: (string | null) | undefined;
+        type: "organisations.list";
+      }
+    | { id: string; type: "organisations.get" }
+    | {
+        alias: string;
+        description?: (string | null) | undefined;
+        domain?: (string | null) | undefined;
+        enabled?: (boolean | null) | undefined;
+        name: string;
+        redirect_url?: (string | null) | undefined;
+        type: "organisations.create";
+      }
+    | {
+        alias?: (string | null) | undefined;
+        description?: (string | null) | undefined;
+        domain?: (string | null) | undefined;
+        enabled?: (boolean | null) | undefined;
+        id: string;
+        name?: (string | null) | undefined;
+        redirect_url?: (string | null) | undefined;
+        type: "organisations.update";
+      }
+    | { id: string; type: "organisations.delete" }
+    | {
         email_type?: (EmailTemplateType | null) | undefined;
         limit?: (number | null) | undefined;
         page?: (number | null) | undefined;
