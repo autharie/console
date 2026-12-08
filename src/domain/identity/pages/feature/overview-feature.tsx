@@ -4,7 +4,7 @@ import { useActiveUsers, useRealm } from '@/api/identity.api'
 import { useIssuer } from '@/api/deployment.api'
 import { EmptyState } from '@/components/mockup'
 import { openSheetByKey, toast } from '@/components/mockup/layer'
-import { deploymentPath, realmPath } from '@/lib/nav'
+import { applicationNewPath, deploymentPath, go, realmPath } from '@/lib/nav'
 import { NOW } from '@/lib/seeded'
 
 import { LOCKED_SERIES, METRICS } from '../../data/constants'
@@ -88,6 +88,7 @@ export function OverviewFeature() {
       brandingTarget={realmPath(orgId, deploymentId, realmId, 'branding/login')}
       logsTarget={deploymentPath(orgId, deploymentId, 'observability/logs')}
       onNewRealm={() => openSheetByKey('newrealm')}
+      onNewApplication={() => go(applicationNewPath(orgId, deploymentId, realmId))}
       onNewUser={() => openSheetByKey('newuser')}
       onCopied={() => toast('Copied')}
     />

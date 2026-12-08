@@ -255,6 +255,7 @@ export namespace Schemas {
     | { ServiceUnavailable: { reason: string } }
     | { PayloadTooLarge: { reason: string } }
     | { UnsupportedMediaType: { reason: string } };
+  export type ApplicationKindBody = "spa" | "native" | "web" | "m2m";
   export type KeyName = string;
   export type ProviderName = string;
   export type KeyVersion = number;
@@ -824,7 +825,24 @@ export namespace Schemas {
     | { id: string; type: "users.reset_password" }
     | { id: string; type: "users.unlock" }
     | { id: string; type: "users.revoke_sessions" }
-    | { id: string; type: "users.delete" };
+    | { id: string; type: "users.delete" }
+    | {
+        client_id?: (string | null) | undefined;
+        kind: ApplicationKindBody;
+        name: string;
+        redirect_uris?: (Array<string> | null) | undefined;
+        type: "applications.create";
+        web_origins?: (Array<string> | null) | undefined;
+      }
+    | {
+        enabled?: (boolean | null) | undefined;
+        id: string;
+        name?: (string | null) | undefined;
+        redirect_uris?: (Array<string> | null) | undefined;
+        type: "applications.update";
+        web_origins?: (Array<string> | null) | undefined;
+      }
+    | { id: string; type: "applications.delete" };
   export type IamPending = { status: string };
   export type IamRequestData = { request_id: string };
   export type IamRequestAccepted = { data: IamRequestData };

@@ -16,9 +16,12 @@ import { groupEvents } from '@/domain/identity/adapters/webhook-catalog'
 import { updateBody, type PolicyForm } from '@/domain/identity/adapters/policy-edit'
 import { toDecisionRow } from '@/domain/identity/adapters/decision'
 import { sortDeliveries, toDelivery } from '@/domain/identity/adapters/delivery'
+import type { ApplicationKind } from '@/domain/identity/adapters/application-form'
 import {
+  parseApplicationCreated,
   parseApplicationDetail,
   parseApplicationPage,
+  parseApplicationRef,
   parseRealmCreated,
   parsePasswordReset,
   parseJson,
@@ -237,6 +240,96 @@ export function useApplicationDetail(id: string) {
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     retry: false,
+  })
+}
+
+export type NewApplicationInput = {
+  name: string
+  kind: ApplicationKind
+  redirectUris: readonly string[]
+  webOrigins: readonly string[]
+}
+
+export function useCreateApplication() {
+  const client = useQueryClient()
+  const scope = useScope()
+  const realm = useRealmName()
+  return useMutation({
+    mutationFn: (input: NewApplicationInput) => {
+      const machine = input.kind === 'm2m'
+      return runIam(
+        scope,
+        requireRealm(realm.name),
+        {
+          type: 'applications.create',
+          name: input.name.trim(),
+          kind: input.kind,
+          ...(!machine && input.redirectUris.length
+            ? { redirect_uris: [...input.redirectUris] }
+            : {}),
+          ...(!machine && input.webOrigins.length ? { web_origins: [...input.webOrigins] } : {}),
+        },
+        parseApplicationCreated
+      )
+    },
+    onSettled: () =>
+      client.invalidateQueries({
+        queryKey: identityKeys.applications(scope.deploymentId, realm.name ?? ''),
+      }),
+  })
+}
+
+export type UpdateApplicationInput = {
+  id: string
+  name?: string
+  enabled?: boolean
+  redirectUris?: readonly string[]
+  webOrigins?: readonly string[]
+}
+
+export function useUpdateApplication() {
+  const client = useQueryClient()
+  const scope = useScope()
+  const realm = useRealmName()
+  return useMutation({
+    mutationFn: (input: UpdateApplicationInput) =>
+      runIam(
+        scope,
+        requireRealm(realm.name),
+        {
+          type: 'applications.update',
+          id: input.id,
+          ...(input.name !== undefined ? { name: input.name.trim() } : {}),
+          ...(input.enabled !== undefined ? { enabled: input.enabled } : {}),
+          ...(input.redirectUris !== undefined ? { redirect_uris: [...input.redirectUris] } : {}),
+          ...(input.webOrigins !== undefined ? { web_origins: [...input.webOrigins] } : {}),
+        },
+        parseApplicationRef
+      ),
+    onSettled: () =>
+      client.invalidateQueries({
+        queryKey: identityKeys.applications(scope.deploymentId, realm.name ?? ''),
+      }),
+  })
+}
+
+export function useDeleteApplication() {
+  const client = useQueryClient()
+  const scope = useScope()
+  const realm = useRealmName()
+  return useMutation({
+    mutationFn: (v: { id: string }) =>
+      runIam(
+        scope,
+        requireRealm(realm.name),
+        { type: 'applications.delete', id: v.id },
+        parseApplicationRef
+      ),
+    onSettled: () =>
+      client.invalidateQueries({
+        queryKey: identityKeys.applications(scope.deploymentId, realm.name ?? ''),
+        predicate: (query) => query.queryKey[4] !== 'detail',
+      }),
   })
 }
 
