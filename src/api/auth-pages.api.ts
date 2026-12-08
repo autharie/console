@@ -8,7 +8,7 @@ import {
   type ThemeFields,
 } from '@/domain/auth-pages/adapters/theme'
 import { DEFAULT_THEME } from '@/domain/auth-pages/data/theme'
-import type { AuthPagesView, AuthTheme, PageDoc, PageTypeId } from '@/domain/auth-pages/types'
+import type { AuthTheme, ThemeSnapshot } from '@/domain/auth-pages/types'
 
 import * as db from './mock/auth-pages.db'
 import {
@@ -23,17 +23,17 @@ export const authPagesKeys = { all: themeKeys.authPages }
 
 const THEME_POLL_MS = 3000
 
-const touched = (state: AuthPagesView): AuthPagesView['live'] =>
+const touched = (state: ThemeSnapshot): ThemeSnapshot['live'] =>
   state.live === 'live' ? 'changed' : state.live
 
-export const useAuthPages = () => {
+export const useAuthTheme = () => {
   const scope = useBrandingScope()
   const api = apiScopeOf(scope)
   return useQuery({
     queryKey: [...authPagesKeys.all, scope.key, scope.realm],
     enabled: !scope.loading,
-    queryFn: async ({ signal }): Promise<AuthPagesView> => {
-      if (!api) return { ...(await db.getAuthPages()), syncing: false, failure: null }
+    queryFn: async ({ signal }): Promise<ThemeSnapshot> => {
+      if (!api) return { ...(await db.getTheme()), syncing: false, failure: null }
       const [local, themes] = await Promise.all([db.getLocal(), fetchThemes(api, signal)])
       const target = pickTheme(themes.data)
       const base = themeFromTokens(target?.tokens ?? {}, {
@@ -46,7 +46,6 @@ export const useAuthPages = () => {
       const live = Object.keys(dirty).length && status.live === 'live' ? 'changed' : status.live
       return {
         theme: { ...base, ...dirty },
-        docs: local.docs,
         live,
         syncing: status.syncing,
         failure: status.failure,
@@ -66,8 +65,8 @@ export const useUpdateTheme = () => {
       api ? db.patchDraft(scope.key, patch) : db.patchTheme(patch),
     onMutate: async (patch) => {
       await client.cancelQueries({ queryKey: key })
-      const previous = client.getQueryData<AuthPagesView>(key)
-      client.setQueryData<AuthPagesView>(key, (state) =>
+      const previous = client.getQueryData<ThemeSnapshot>(key)
+      client.setQueryData<ThemeSnapshot>(key, (state) =>
         state ? { ...state, theme: { ...state.theme, ...patch }, live: touched(state) } : state
       )
       return { previous }
@@ -79,14 +78,6 @@ export const useUpdateTheme = () => {
   })
 }
 
-export const useSavePage = () => {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: (vars: { type: PageTypeId; doc: PageDoc }) => db.savePage(vars.type, vars.doc),
-    onSettled: () => client.invalidateQueries({ queryKey: authPagesKeys.all }),
-  })
-}
-
 export const usePublishTheme = () => {
   const client = useQueryClient()
   const scope = useBrandingScope()
@@ -94,7 +85,7 @@ export const usePublishTheme = () => {
   return useMutation({
     mutationFn: async () => {
       if (!api) return db.publishTheme()
-      const state = client.getQueryData<AuthPagesView>([
+      const state = client.getQueryData<ThemeSnapshot>([
         ...authPagesKeys.all,
         scope.key,
         scope.realm,
@@ -107,7 +98,7 @@ export const usePublishTheme = () => {
     onMutate: async () => {
       const key = [...authPagesKeys.all, scope.key, scope.realm]
       await client.cancelQueries({ queryKey: key })
-      client.setQueryData<AuthPagesView>(key, (state) =>
+      client.setQueryData<ThemeSnapshot>(key, (state) =>
         state ? { ...state, live: 'live' } : state
       )
     },
