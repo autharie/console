@@ -332,8 +332,6 @@ export const useSupportWaiting = (organisation: string) => {
   })
 }
 
-export const useIssuer = () => useQuery({ queryKey: sharedKeys.issuer, queryFn: db.getIssuer })
-
 type NewOrganisation = Pick<Organisation, 'name'> & Partial<Organisation>
 
 export const useAddOrganisation = () => {

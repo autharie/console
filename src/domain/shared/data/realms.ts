@@ -11,5 +11,3 @@ export const REALMS: Realm[] = [
   },
   { id: ID.realm.staff, deploymentId: ID.dep.acmeProd, name: 'staff', mau: 270, applications: 2 },
 ]
-
-export const ISSUER = 'https://auth.acme-sante.fr/realms/customers'

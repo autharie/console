@@ -10,12 +10,13 @@ import {
   toast,
 } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
-import { useIssuer } from '@/api/shared.api'
+import { useIssuer } from '@/api/deployment.api'
 
 import { APPLICATION_KIND_OPTIONS } from '../../../data/constants'
 import { isRedirectUri, randomToken } from '../../../lib/text'
 import type { ApplicationKind } from '../../../types'
 import { CodeBlock, OptionCards, Spacer, Subtle, TextField } from '../../ui/form'
+import { useRealmIds } from '../hooks'
 import { ErrorNotice, SkeletonRows } from '../query-state'
 import { checkRules, reportErrors, useFields } from '../form-state'
 import { SheetShell, SubmitFooter } from '../sheet-kit'
@@ -153,7 +154,8 @@ const CODE_TABS = [
 export function ApplicationSheet({ id }: { id: string }) {
   const { application: created, ready } = useCreatedApplication(id)
   const detail = useApplicationDetail(ready && !created ? id : '')
-  const issuer = useIssuer().data ?? ''
+  const { deploymentId, realmId } = useRealmIds()
+  const issuer = useIssuer(deploymentId, realmId)
   const [search, update] = useSearchState(parseApplications)
   const application = created ?? detail.data?.application
   const onApplications = useOnPage('applications')
