@@ -64,10 +64,6 @@ export function DataPlaneContainer() {
           toast(`${plane.name} accepts deployments again`)
         })
       }
-      onMapStandard={async () => {
-        await platformActions.mapStandardStorage()
-        toast('Retrying with storage class "standard"')
-      }}
     />
   )
 }

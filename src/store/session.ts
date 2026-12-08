@@ -7,7 +7,6 @@ export const THEME_STORAGE_KEY = 'autharie-ui-theme'
 export type Behalf = {
   name: string
   organisationId: string
-  temporaryOrg: boolean
 }
 
 export type SessionUser = {

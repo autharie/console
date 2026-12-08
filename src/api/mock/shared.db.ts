@@ -3,20 +3,12 @@ import { FLEET_DEPLOYMENTS } from '@/domain/shared/data/deployments'
 import { EXIT_REASON_COUNTS, EXIT_REASON_LABEL } from '@/domain/shared/data/exit-reasons'
 import { SUPPORT_WAITING } from '@/domain/shared/data/support'
 import { USERS } from '@/domain/shared/data/users'
-import type {
-  Application,
-  DataPlane,
-  Deployment,
-  ExitSurvey,
-  Organisation,
-  User,
-} from '@/domain/shared/types'
+import type { Application, DataPlane, Deployment, ExitSurvey, User } from '@/domain/shared/types'
 
-import { cachedDeployments, cachedOrganisations, cachedRealms } from '../shared.cache'
+import { cachedDeployments, cachedRealms } from '../shared.cache'
 import { respond } from './respond'
 
 const db = {
-  organisations: [] as Organisation[],
   deployments: structuredClone(FLEET_DEPLOYMENTS),
   applications: structuredClone(APPLICATIONS),
   users: structuredClone(USERS),
@@ -27,7 +19,6 @@ const db = {
 }
 
 export type Family =
-  | 'organisations'
   | 'deployments'
   | 'realms'
   | 'applications'
@@ -51,7 +42,6 @@ const emit = (...families: Family[]) =>
 const allDeployments = () => [...cachedDeployments(), ...db.deployments]
 
 export const peek = {
-  organisations: () => [...cachedOrganisations(), ...db.organisations],
   deployments: allDeployments,
   deployment: (id: string) => allDeployments().find((d) => d.id === id),
   deploymentByName: (name: string) => allDeployments().find((d) => d.name === name),
@@ -66,20 +56,6 @@ export const mockDataPlanes = () => db.dataPlanes
 export const listExitSurveys = () => respond({ reasons: db.exitReasons, answers: db.exitAnswers })
 export const getSupportWaiting = (organisation: string) =>
   respond(db.supportWaiting[organisation] ?? 0)
-
-export const mockOrganisations = () => db.organisations
-
-export function addOrganisation(organisation: Organisation) {
-  db.organisations.push(organisation)
-  emit('organisations')
-  return respond(organisation)
-}
-
-export function removeOrganisation(id: string) {
-  db.organisations = db.organisations.filter((o) => o.id !== id)
-  emit('organisations')
-  return respond(id)
-}
 
 export function addApplication(application: Application) {
   db.applications.push(application)
@@ -126,19 +102,6 @@ export const retryDeployment = (id: string) => updateDeployment(id, RETRY_PATCH)
 
 export function firstFailedDeploymentId() {
   return db.deployments.find((d) => d.failure)?.id ?? null
-}
-
-export function mapStandardStorage() {
-  const plane = db.dataPlanes.find((d) => d.name === 'de-fra-1')
-  if (plane) {
-    plane.status = 'ok'
-    plane.label = 'Ready'
-  }
-  db.deployments
-    .filter((d) => d.failure && d.dataPlane === 'de-fra-1')
-    .forEach((d) => retryDeployment(d.id))
-  emit('dataPlanes', 'deployments')
-  return respond(plane ?? null)
 }
 
 export function updateDataPlane(id: string, patch: Partial<DataPlane>) {

@@ -35,7 +35,7 @@ import { toTenant, toTenants } from '@/domain/platform/adapters/tenant'
 import { allAlreadyRequested, toUpgradeRequests } from '@/domain/platform/adapters/upgrade'
 import { toDataPlane } from '@/domain/shared/adapters/dataplane'
 import type { Flag, FlagValue, NewDataPlane, RegisteredCredential } from '@/domain/platform/types'
-import type { DataPlane, Organisation, Tenant } from '@/domain/shared/types'
+import type { DataPlane, Tenant } from '@/domain/shared/types'
 import { getSession } from '@/store/session'
 
 import { createApi, isApiError } from './http'
@@ -694,14 +694,6 @@ export const cachedTenant = (id: string): Tenant | undefined =>
   readCached<Tenant | null>(platformKeys.tenant(id)) ??
   undefined
 
-const initialsOf = (name: string) =>
-  name
-    .split(/\s+/)
-    .map((w) => w[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase()
-
 const refreshPlanes = () =>
   refresh(
     platformKeys.dataPlanes,
@@ -732,23 +724,9 @@ const toCredential = (response: Schemas.RegisteredDataPlaneResponse): Registered
 })
 
 export const platformActions = {
-  actOnBehalf: async (tenant: Tenant) => {
-    const existing = sharedDb.peek.organisations().find((o) => o.id === tenant.id)
-    if (!existing) {
-      const created: Organisation = {
-        id: tenant.id,
-        name: tenant.name,
-        initials: initialsOf(tenant.name),
-        plan: tenant.plan,
-      }
-      await sharedDb.addOrganisation(created)
-    }
-    getSession().setBehalf({
-      name: tenant.name,
-      organisationId: existing?.id ?? tenant.id,
-      temporaryOrg: !existing,
-    })
-    return existing?.id ?? tenant.id
+  actOnBehalf: (tenant: Tenant) => {
+    getSession().setBehalf({ name: tenant.name, organisationId: tenant.id })
+    return tenant.id
   },
   setOffer: async (tenantId: string, index: number, on: boolean) => {
     const views = readCached<Schemas.TenantOfferView[]>(platformKeys.offers(tenantId)) ?? []
@@ -772,9 +750,6 @@ export const platformActions = {
     await createApi().delete('/dataplanes/{dataplane_id}', { path: { dataplane_id: id } })
     queryClient.removeQueries({ queryKey: platformKeys.dataPlane(id) })
     await refreshPlanes()
-  },
-  mapStandardStorage: async () => {
-    await sharedDb.mapStandardStorage()
   },
   registerDataPlane: async (input: NewDataPlane): Promise<RegisteredCredential> => {
     const dedicated = Boolean(input.organisationId)

@@ -1,21 +1,18 @@
 import { Icon } from '@/components/mockup/icons'
 import { toast } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
-import { useRemoveOrganisation } from '@/api/shared.api'
 import { go, platformPath } from '@/lib/nav'
 import { useSession } from '@/store/session'
 
 export function BehalfBar() {
   const { behalf, setBehalf } = useSession()
-  const removeOrganisation = useRemoveOrganisation()
 
   if (!behalf) return null
 
   const stop = () => {
-    const { organisationId, temporaryOrg } = behalf
+    const { organisationId } = behalf
     setBehalf(null)
     go(platformPath(`organisations/${organisationId}`))
-    if (temporaryOrg) removeOrganisation.mutate(organisationId)
     toast('Back to your own account')
   }
 
