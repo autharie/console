@@ -1,18 +1,9 @@
 import { INITIAL_DOMAINS, VERIFIED_UNTIL } from '@/domain/branding/data/domains'
-import { INITIAL_LOGIN } from '@/domain/branding/data/login'
-import type { CustomDomain, LoginSettings } from '@/domain/branding/types'
+import type { CustomDomain } from '@/domain/branding/types'
 
 import { respond } from './respond'
 
-let login: LoginSettings = structuredClone(INITIAL_LOGIN)
 let domains: CustomDomain[] = structuredClone(INITIAL_DOMAINS)
-
-export const getLogin = () => respond(login)
-
-export function saveLogin(next: LoginSettings) {
-  login = structuredClone(next)
-  return respond(login)
-}
 
 export const listDomains = () => respond(domains)
 

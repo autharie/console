@@ -1,4 +1,4 @@
-import type { LoginMethodKey, LoginSettings } from '../types'
+import type { LoginTheme } from '../types'
 
 export const PRIMARY_COLOURS = ['#5B3CE6', '#0E7C66', '#1D4ED8', '#C2410C', '#111827'] as const
 
@@ -13,21 +13,4 @@ export const PREVIEW_CARD = {
 
 export const PREVIEW_HOST = 'auth.acme-sante.fr/realms/customers'
 
-export const LOGIN_METHODS: ReadonlyArray<readonly [LoginMethodKey, string]> = [
-  ['passkey', 'Passkeys'],
-  ['google', 'Google'],
-  ['magic', 'Magic link by email'],
-  ['mfa', 'Require MFA for practitioners'],
-  ['reg', 'Allow self-registration'],
-]
-
-export const INITIAL_LOGIN: LoginSettings = {
-  logo: 'acme-logo.svg · 4 KB',
-  theme: {
-    color: '#5B3CE6',
-    background: '#F4F2F5',
-    layout: 'card',
-    title: 'Sign in to Acme Santé',
-  },
-  methods: { passkey: true, google: true, magic: false, mfa: true, reg: true },
-}
+export const DEFAULT_LOGIN_THEME: LoginTheme = { color: '#5B3CE6', background: '#F4F2F5' }

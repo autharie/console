@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { loginFromTokens } from '@/domain/branding/adapters/login'
-import { INITIAL_LOGIN } from '@/domain/branding/data/login'
+import { DEFAULT_LOGIN_THEME } from '@/domain/branding/data/login'
 import { pickTheme } from '@/domain/auth-pages/adapters/theme'
 import { smtpBodyFromValues } from '@/domain/branding/adapters/smtp'
 import type { EmailValues } from '@/domain/branding/pages/ui/email-page'
-import type { LoginSettings } from '@/domain/branding/types'
+import type { LoginTheme } from '@/domain/branding/types'
 
 import { createApi } from './http'
 import * as authDb from './mock/auth-pages.db'
@@ -30,20 +30,17 @@ const SMTP_PATH =
 const SMTP_POLL_MS = 3000
 const PORT_MAX = 65535
 
-export const useLoginSettings = () => {
+export const useLoginTheme = () => {
   const scope = useBrandingScope()
   const api = apiScopeOf(scope)
   return useQuery({
     queryKey: [...brandingKeys.login, scope.key, scope.realm],
     enabled: !scope.loading,
-    queryFn: async ({ signal }): Promise<LoginSettings> => {
-      const mock = await db.getLogin()
-      if (!api) return mock
+    queryFn: async ({ signal }): Promise<LoginTheme> => {
+      if (!api) return DEFAULT_LOGIN_THEME
       const { data } = await fetchThemes(api, signal)
       const target = pickTheme(data)
-      if (target) return loginFromTokens(target.tokens, mock)
-      const { color, background } = INITIAL_LOGIN.theme
-      return { ...mock, theme: { ...mock.theme, color, background } }
+      return target ? loginFromTokens(target.tokens, DEFAULT_LOGIN_THEME) : DEFAULT_LOGIN_THEME
     },
   })
 }
@@ -56,13 +53,12 @@ export const useSaveLogin = () => {
   const scope = useBrandingScope()
   const api = apiScopeOf(scope)
   return useMutation({
-    mutationFn: async (settings: LoginSettings) => {
+    mutationFn: async (theme: LoginTheme) => {
       if (api) {
-        const fields = { c: settings.theme.color, bg: settings.theme.background }
+        const fields = { c: theme.color, bg: theme.background }
         await publishThemeFields(api, fields)
         authDb.clearDraft(scope.key, ['c', 'bg'])
       }
-      return db.saveLogin(settings)
     },
     onSuccess: () =>
       Promise.all([

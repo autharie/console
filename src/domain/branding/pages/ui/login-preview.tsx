@@ -1,16 +1,9 @@
 import { DARK_BACKGROUND, PREVIEW_CARD, PREVIEW_HOST } from '../../data/login'
-import type { LoginMethods, LoginTheme } from '../../types'
-import { cn } from '@/lib/utils'
+import type { LoginTheme } from '../../types'
 
-type LoginPreviewProps = { theme: LoginTheme; methods: LoginMethods }
+type LoginPreviewProps = { theme: LoginTheme }
 
-const outlined = 'grid h-[38px] place-items-center rounded-md border border-current/30 text-[13px]'
-
-export function LoginPreview({ theme, methods }: LoginPreviewProps) {
-  const split = theme.layout === 'split'
-  const screen = split
-    ? `linear-gradient(90deg,${theme.color} 0 36%,${theme.background} 36%)`
-    : theme.background
+export function LoginPreview({ theme }: LoginPreviewProps) {
   const palette = theme.background === DARK_BACKGROUND ? PREVIEW_CARD.dark : PREVIEW_CARD.light
   const brand = { background: theme.color }
   return (
@@ -26,13 +19,10 @@ export function LoginPreview({ theme, methods }: LoginPreviewProps) {
       </div>
       <div
         className='grid min-h-[440px] place-items-center px-4 py-8'
-        style={{ background: screen }}
+        style={{ background: theme.background }}
       >
         <div
-          className={cn(
-            'grid w-[min(340px,100%)] gap-3 rounded-xl px-6 py-7 shadow-lg',
-            split && 'ml-[28%]'
-          )}
+          className='grid w-[min(340px,100%)] gap-3 rounded-xl px-6 py-7 shadow-lg'
           style={palette}
         >
           <span
@@ -41,35 +31,16 @@ export function LoginPreview({ theme, methods }: LoginPreviewProps) {
           >
             AS
           </span>
-          <h3 className='m-0 text-lg/5 font-medium'>{theme.title}</h3>
+          <h3 className='m-0 text-lg/5 font-medium'>Sign in</h3>
           <div className='flex h-[38px] items-center rounded-md border border-current/30 px-2.5 text-[13px] text-[#8a8794]'>
             Email
           </div>
-          {methods.passkey ? (
-            <>
-              <div
-                className='grid h-[38px] place-items-center rounded-md font-medium text-white'
-                style={brand}
-              >
-                Continue with a passkey
-              </div>
-              <div className={outlined}>Continue with email</div>
-            </>
-          ) : (
-            <div
-              className='grid h-[38px] place-items-center rounded-md font-medium text-white'
-              style={brand}
-            >
-              Continue
-            </div>
-          )}
-          {methods.google ? <div className={outlined}>Continue with Google</div> : null}
-          {methods.magic ? <div className={outlined}>Email me a sign-in link</div> : null}
-          {methods.reg ? (
-            <small className='text-center text-xs/5 text-[#8a8794]'>
-              No account? <span style={{ color: theme.color }}>Create one</span>
-            </small>
-          ) : null}
+          <div
+            className='grid h-[38px] place-items-center rounded-md font-medium text-white'
+            style={brand}
+          >
+            Continue
+          </div>
         </div>
       </div>
     </div>
