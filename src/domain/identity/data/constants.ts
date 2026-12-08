@@ -1,26 +1,6 @@
-import type { ApplicationKind, MetricDef, OverviewRange } from '../types'
+import type { MetricDef, OverviewRange } from '../types'
 
 export const MCP_ENDPOINT = 'https://auth.acme-sante.fr/mcp/customers'
-
-export const APPLICATION_KINDS: Record<ApplicationKind, string> = {
-  spa: 'Single-page app',
-  web: 'Web server',
-  native: 'Native',
-  m2m: 'Machine to machine',
-  mcp: 'MCP agent',
-}
-
-export const APPLICATION_KIND_OPTIONS: ReadonlyArray<{
-  value: ApplicationKind
-  label: string
-  hint: string
-}> = [
-  { value: 'spa', label: 'Single-page app', hint: 'React, Vue, Svelte' },
-  { value: 'web', label: 'Web server', hint: 'Next.js, Rails, Axum' },
-  { value: 'native', label: 'Native', hint: 'iOS, Android, desktop' },
-  { value: 'm2m', label: 'Machine to machine', hint: 'Services and CI jobs' },
-  { value: 'mcp', label: 'MCP agent', hint: 'An AI agent calling tools' },
-]
 
 export const AGENT_TOOLS = [
   'users.read',
@@ -121,21 +101,6 @@ export const SIGN_IN_METHODS = [
 ]
 
 export const LOCKED_SERIES = [3, 5, 4, 6, 2, 3, 4, 5, 9, 6, 4, 5, 3, 7]
-
-export const IMPORT_SAMPLE = [
-  { name: 'Julie Blanc', email: 'julie.blanc@gmail.com' },
-  { name: 'Karim Haddad', email: 'k.haddad@free.fr' },
-  { name: 'Lucie Martin', email: 'lucie.m@orange.fr' },
-]
-
-export const IMPORT_COLUMNS = [
-  { column: 'email', example: 'julie.blanc@gmail.com', field: 'Email' },
-  { column: 'given_name', example: 'Julie', field: 'First name' },
-  { column: 'family_name', example: 'Blanc', field: 'Last name' },
-  { column: 'phone', example: '+33 6 12 34 56 78', field: 'Ignore' },
-]
-
-export const IMPORT_FIELDS = ['Email', 'First name', 'Last name', 'Phone', 'Ignore']
 
 export const BASE_USER_COUNT = 12210
 export const SEED_USER_COUNT = 14

@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react'
 
 import {
-  importUsers,
   useCreateIdentityUser,
   useDeleteIdentityUser,
   useIdentityUser,
+  useImportIdentityUsers,
   useResetUserPassword,
   useRevokeUserSessions,
   useSetUserEnabled,
@@ -22,17 +22,10 @@ import {
 } from '@/components/mockup'
 import { closeLayer, confirmDialog, toast } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 
-import { IMPORT_COLUMNS, IMPORT_FIELDS, IMPORT_SAMPLE } from '../../../data/constants'
-import { isEmail } from '../../../lib/text'
-import { FieldRow, Mono, Muted, Spacer, SwitchBox, SwitchRow, TextField } from '../../ui/form'
+import { parseUsersCsv, type ParsedUsersCsv } from '../../../adapters/user-import'
+import { isEmail, plural } from '../../../lib/text'
+import { FieldRow, Muted, Spacer, TextField } from '../../ui/form'
 import { checkRules, reportErrors, useFields } from '../form-state'
 import { CloseFooter, SheetShell, SubmitFooter } from '../sheet-kit'
 import { parseUsers } from '../search'
@@ -123,38 +116,65 @@ function TemporaryPassword({ intro, password }: { intro: string; password: strin
 
 export function ImportCsvSheet() {
   const resetList = useResetUserList()
+  const importer = useImportIdentityUsers()
   const [file, setFile] = useState('')
-  const [invite, setInvite] = useState(true)
-  const [mapping, setMapping] = useState(IMPORT_COLUMNS.map((c) => c.field))
+  const [parsed, setParsed] = useState<ParsedUsersCsv | null>(null)
   const input = useRef<HTMLInputElement>(null)
 
-  const pick = (files: FileList | null) => {
+  const pick = async (files: FileList | null) => {
     const chosen = files?.[0]
-    if (chosen) setFile(chosen.name)
+    if (!chosen) return
+    try {
+      setParsed(parseUsersCsv(await chosen.text()))
+      setFile(chosen.name)
+    } catch {
+      toast('This file could not be read')
+    }
   }
 
   const submit = async () => {
-    if (!file) {
-      toast('Choose a CSV file first')
+    if (!parsed || parsed.rows.length === 0) {
+      toast('Choose a CSV file with at least one valid user')
       return
     }
-    await importUsers(IMPORT_SAMPLE)
-    resetList()
-    closeLayer()
-    toast('3 users imported')
+    try {
+      const { imported, failed } = await importer.mutateAsync(parsed.rows)
+      resetList()
+      closeLayer()
+      toast(`${imported} imported, ${failed + parsed.invalid} failed`)
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'The users could not be imported')
+    }
   }
 
+  const count = parsed?.rows.length ?? 0
+
   const picker = (
-    <input ref={input} type='file' accept='.csv' hidden onChange={(e) => pick(e.target.files)} />
+    <input
+      ref={input}
+      type='file'
+      accept='.csv,text/csv'
+      hidden
+      onChange={(e) => {
+        void pick(e.target.files)
+        e.target.value = ''
+      }}
+    />
   )
 
   return (
     <SheetShell
       sheetKey='importcsv'
       title='Import users'
-      footer={<SubmitFooter label='Import 3 users' onSubmit={submit} />}
+      footer={
+        <SubmitFooter
+          label={`Import ${count} ${plural(count, 'user', 'users')}`}
+          onSubmit={submit}
+          disabled={importer.isPending || count === 0}
+        />
+      }
     >
-      {file ? (
+      {file && parsed ? (
         <>
           <div className='flex items-center gap-3 rounded-lg border border-dashed border-border-strong px-4 py-3 text-[13px] text-muted-foreground'>
             <span className='grid size-9 place-items-center rounded-lg bg-ok text-[11px] font-medium text-background'>
@@ -163,7 +183,9 @@ export function ImportCsvSheet() {
             <span>
               {file}
               <br />
-              <span className='text-subtle'>3 rows · 4 columns</span>
+              <span className='text-subtle'>
+                {count} {plural(count, 'valid row', 'valid rows')}
+              </span>
             </span>
             <Spacer />
             <Button size='sm' onClick={() => input.current?.click()}>
@@ -171,82 +193,27 @@ export function ImportCsvSheet() {
             </Button>
             {picker}
           </div>
-          <SectionTitle title='Map columns' description='Each CSV column goes to a user field.' />
-          <Box>
-            <DataTable
-              dense
-              rows={IMPORT_COLUMNS}
-              rowKey={(c) => c.column}
-              columns={[
-                { key: 'column', header: 'CSV column', cell: (c) => <Mono>{c.column}</Mono> },
-                {
-                  key: 'example',
-                  header: 'Example',
-                  hideOnMobile: true,
-                  cell: (c) => <Muted>{c.example}</Muted>,
-                },
-                {
-                  key: 'field',
-                  header: 'Field',
-                  cell: (c) => {
-                    const index = IMPORT_COLUMNS.indexOf(c)
-                    return (
-                      <div className='w-[140px]'>
-                        <Select
-                          value={mapping[index]}
-                          onValueChange={(v) =>
-                            setMapping((prev) => prev.map((m, i) => (i === index ? v : m)))
-                          }
-                        >
-                          <SelectTrigger aria-label={`Field for ${c.column}`}>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {IMPORT_FIELDS.map((f) => (
-                              <SelectItem key={f} value={f}>
-                                {f}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    )
-                  },
-                },
-              ]}
-            />
-          </Box>
-          <div className='mt-6'>
-            <SwitchBox>
-              <SwitchRow
-                label='Send invitation emails'
-                sub='Otherwise users reset their password on first sign-in.'
-                checked={invite}
-                onChange={setInvite}
-              />
-            </SwitchBox>
-          </div>
+          {parsed.missingEmailColumn ? (
+            <p className='m-0 mt-3 text-[13px] text-er'>The header row needs an email column.</p>
+          ) : parsed.invalid > 0 ? (
+            <p className='m-0 mt-3 text-[13px] text-subtle'>
+              {parsed.invalid} {plural(parsed.invalid, 'row', 'rows')} without a valid email will be
+              reported as failed.
+            </p>
+          ) : null}
         </>
       ) : (
-        <>
-          <label className='flex cursor-pointer flex-col items-center justify-center gap-2.5 rounded-lg border border-dashed border-border-strong px-4 py-9 text-center text-[13px] text-muted-foreground hover:border-brand hover:bg-brand-soft'>
-            {picker}
-            <Icon name='up' className='size-6 text-subtle' />
-            <span>
-              <b className='font-medium'>Choose a CSV file</b>
-              <br />
-              <span className='text-subtle'>
-                One user per line, with a header row. Up to 50,000 rows.
-              </span>
+        <label className='flex cursor-pointer flex-col items-center justify-center gap-2.5 rounded-lg border border-dashed border-border-strong px-4 py-9 text-center text-[13px] text-muted-foreground hover:border-brand hover:bg-brand-soft'>
+          {picker}
+          <Icon name='up' className='size-6 text-subtle' />
+          <span>
+            <b className='font-medium'>Choose a CSV file</b>
+            <br />
+            <span className='text-subtle'>
+              One user per line, with a header row: email, given_name, family_name.
             </span>
-          </label>
-          <p className='m-0 mt-3 text-[13px] text-subtle'>
-            No file at hand?{' '}
-            <Button size='sm' variant='ghost' onClick={() => setFile('users-sample.csv')}>
-              Use the sample file
-            </Button>
-          </p>
-        </>
+          </span>
+        </label>
       )}
     </SheetShell>
   )

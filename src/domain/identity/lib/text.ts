@@ -6,14 +6,7 @@ export const slug = (value: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
 
-const ALPHABET = 'abcdefghijkmnpqrstuvwxyz23456789'
-
-export const randomToken = (length: number) =>
-  Array.from({ length }, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join('')
-
 export const isEmail = (value: string) => /^\S+@\S+\.\S+$/.test(value)
-
-export const isRedirectUri = (value: string) => /^[a-z][a-z0-9+.-]*:\/\/\S+/i.test(value)
 
 export const isHttpsUrl = (value: string) => /^https:\/\/[^\s/]+\.[^\s]+/.test(value)
 

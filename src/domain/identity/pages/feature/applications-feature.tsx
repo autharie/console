@@ -31,11 +31,8 @@ export function ApplicationsFeature() {
     >
       {data ? (
         <ApplicationsPage
-          rows={[...data.rows, ...(data.hasMore ? [] : data.created)]}
-          total={
-            pagedTotal(page, pageSize, data.rows.length, data.hasMore) +
-            (data.hasMore ? 0 : data.created.length)
-          }
+          rows={data.rows}
+          total={pagedTotal(page, pageSize, data.rows.length, data.hasMore)}
           page={page}
           pageSize={pageSize}
           onPage={(next) => update({ page: next === 1 ? undefined : next })}
@@ -43,7 +40,6 @@ export function ApplicationsFeature() {
             update({ pageSize: size === DEFAULT_PAGE_SIZE ? undefined : size, page: undefined })
           }
           onOpen={(a) => update({ sheet: `app:${a.id}` })}
-          onNew={() => update({ sheet: 'newapp' })}
         />
       ) : null}
     </QueryGate>

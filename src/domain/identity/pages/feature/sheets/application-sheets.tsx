@@ -1,103 +1,17 @@
 import { useState } from 'react'
 
-import { createApplication, useApplicationDetail, useCreatedApplication } from '@/api/identity.api'
-import { Callout, CopyButton, Field, Tag } from '@/components/mockup'
-import {
-  closeLayer,
-  confirmDialog,
-  infoDialog,
-  openSheetByKey,
-  toast,
-} from '@/components/mockup/layer'
+import { useApplicationDetail } from '@/api/identity.api'
+import { CopyButton, Field, Tag } from '@/components/mockup'
+import { closeLayer, toast } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
 import { useIssuer } from '@/api/deployment.api'
 
-import { APPLICATION_KIND_OPTIONS } from '../../../data/constants'
-import { isRedirectUri, randomToken } from '../../../lib/text'
-import type { ApplicationKind } from '../../../types'
-import { CodeBlock, OptionCards, Spacer, Subtle, TextField } from '../../ui/form'
+import { CodeBlock, Spacer, Subtle } from '../../ui/form'
 import { useRealmIds } from '../hooks'
 import { ErrorNotice, SkeletonRows } from '../query-state'
-import { checkRules, reportErrors, useFields } from '../form-state'
-import { SheetShell, SubmitFooter } from '../sheet-kit'
+import { SheetShell } from '../sheet-kit'
 import { useOnPage, useSearchState } from '../url'
 import { parseApplications } from '../search'
-
-export function NewApplicationSheet() {
-  const { values, set, errors, setErrors } = useFields({
-    kind: 'spa' as ApplicationKind,
-    name: '',
-    uri: '',
-  })
-  const [pending, setPending] = useState(false)
-  const machine = values.kind === 'm2m' || values.kind === 'mcp'
-
-  const submit = async () => {
-    const found = checkRules([
-      { key: 'name', value: values.name, message: 'Give the application a name' },
-      ...(machine
-        ? []
-        : [
-            {
-              key: 'uri',
-              value: values.uri,
-              message: 'Enter a URI like https://app.example.com/callback',
-              test: isRedirectUri,
-            },
-          ]),
-    ])
-    if (reportErrors(found, setErrors)) return
-    setPending(true)
-    const application = await createApplication({
-      name: values.name,
-      kind: values.kind,
-      uri: values.uri,
-    })
-    setPending(false)
-    openSheetByKey(`app:${application.id}`)
-    toast(`${application.name} created. Copy the client ID into your app.`)
-  }
-
-  return (
-    <SheetShell
-      sheetKey='newapp'
-      title='New application'
-      footer={<SubmitFooter label='Create application' onSubmit={submit} disabled={pending} />}
-    >
-      <OptionCards
-        label='Type'
-        value={values.kind}
-        options={APPLICATION_KIND_OPTIONS}
-        onChange={(kind) => set('kind', kind)}
-      />
-      <TextField
-        label='Name'
-        placeholder='Patient portal'
-        value={values.name}
-        error={errors.name}
-        onChange={(v) => set('name', v)}
-      />
-      {machine ? (
-        <Callout tone='neutral' icon='info'>
-          No redirect: this application gets tokens with its client ID and secret.
-        </Callout>
-      ) : (
-        <TextField
-          label='Redirect URI'
-          placeholder={
-            values.kind === 'native'
-              ? 'fr.acmesante.app://oauth'
-              : 'https://app.acme-sante.fr/callback'
-          }
-          hint='Where users land after signing in. You can add more later.'
-          value={values.uri}
-          error={errors.uri}
-          onChange={(v) => set('uri', v)}
-        />
-      )}
-    </SheetShell>
-  )
-}
 
 function CloseOnly() {
   return (
@@ -152,12 +66,11 @@ const CODE_TABS = [
 ] as const
 
 export function ApplicationSheet({ id }: { id: string }) {
-  const { application: created, ready } = useCreatedApplication(id)
-  const detail = useApplicationDetail(ready && !created ? id : '')
+  const detail = useApplicationDetail(id)
   const { deploymentId, realmId } = useRealmIds()
   const issuer = useIssuer(deploymentId, realmId)
   const [search, update] = useSearchState(parseApplications)
-  const application = created ?? detail.data?.application
+  const application = detail.data?.application
   const onApplications = useOnPage('applications')
   const [localTab, setLocalTab] = useState(search.code ?? 'js')
   const tab = onApplications ? (search.code ?? 'js') : localTab
@@ -176,20 +89,7 @@ export function ApplicationSheet({ id }: { id: string }) {
     )
   }
   const rotate = () => {
-    if (!created) {
-      toast('Rotating the secret is not available for this application yet.')
-      return
-    }
-    confirmDialog({
-      title: 'Rotate the client secret?',
-      body: `A new secret is created for ${application.name}. The old one keeps working for 24 hours, so you have time to deploy the new one.`,
-      confirmLabel: 'Rotate secret',
-      onConfirm: () =>
-        infoDialog(
-          'New client secret',
-          <SecretNotice name={application.name} secret={`cs_${randomToken(32)}`} />
-        ),
-    })
+    toast('Rotating the secret is not available for this application yet.')
   }
   const code = quickstart(issuer, application.clientId)[tab]
   return (
@@ -279,16 +179,5 @@ export function ApplicationSheet({ id }: { id: string }) {
         </div>
       </Field>
     </SheetShell>
-  )
-}
-
-export function SecretNotice({ name, secret }: { name: string; secret: string }) {
-  return (
-    <>
-      <p className='m-0 mb-4 text-[13.5px] text-muted-foreground'>
-        Shown once. Update {name} before Dec 3, 09:56.
-      </p>
-      <CopyButton value={secret} strong onCopied={() => toast('Copied')} />
-    </>
   )
 }
