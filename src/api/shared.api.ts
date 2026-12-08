@@ -217,22 +217,6 @@ export const useDataPlanes = () => {
   })
 }
 
-export const useSupportWaiting = (organisation: string) => {
-  const client = useQueryClient()
-  useEffect(
-    () =>
-      db.subscribe((changed) => {
-        if (changed === 'supportWaiting')
-          void client.invalidateQueries({ queryKey: ['shared', 'support-waiting'] })
-      }),
-    [client]
-  )
-  return useQuery({
-    queryKey: sharedKeys.supportWaiting(organisation),
-    queryFn: () => db.getSupportWaiting(organisation),
-  })
-}
-
 type NewOrganisation = Pick<Organisation, 'name'> & Partial<Organisation>
 
 export const useAddOrganisation = () => {
@@ -309,14 +293,5 @@ export const useSetMemberRole = () => {
     },
     onSuccess: (_member, v) =>
       client.invalidateQueries({ queryKey: sharedKeys.orgMembers(v.orgId) }),
-  })
-}
-
-export const useSetSupportWaiting = () => {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: (v: { organisation: string; count: number }) =>
-      db.setSupportWaiting(v.organisation, v.count),
-    onSuccess: () => client.invalidateQueries({ queryKey: sharedKeys.all }),
   })
 }

@@ -1,5 +1,6 @@
 import { Icon } from '@/components/mockup/icons'
-import { useDeployments, useOrganisations, useRealms, useSupportWaiting } from '@/api/shared.api'
+import { useDeployments, useOrganisations, useRealms } from '@/api/shared.api'
+import { useSupportWaiting } from '@/api/support.api'
 import { TABS, deploymentPath, realmPath, spacePath, type SpaceRoute } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 

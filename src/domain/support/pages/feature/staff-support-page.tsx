@@ -1,4 +1,4 @@
-import { useTickets } from '@/api/support.api'
+import { useStaffTickets } from '@/api/support.api'
 import { paginate } from '@/components/mockup'
 import { go, platformPath, withSearch } from '@/lib/nav'
 
@@ -9,7 +9,7 @@ import { StaffListView } from '../ui/staff-list-view'
 const DEFAULT_PAGE_SIZE = 10
 
 export function StaffSupportPage({ search }: { search: PageSearch }) {
-  const tickets = useTickets().data
+  const tickets = useStaffTickets().data
   if (!tickets) return null
 
   const pageSize = search.pageSize ?? DEFAULT_PAGE_SIZE

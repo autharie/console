@@ -13,7 +13,6 @@ const AVATAR: Record<MessageAuthor, string> = {
   you: 'bg-brand-container text-brand',
   agent: 'border border-brand-container bg-brand-soft text-brand',
   sup: 'bg-foreground text-background',
-  note: 'bg-secondary text-muted-foreground',
 }
 
 function TriageCard({ triage }: { triage: Triage }) {
@@ -82,17 +81,11 @@ export function MessageItem({ message }: { message: TicketMessage }) {
       >
         {message.who === 'agent' ? <Icon d={ROBOT} /> : initials(name)}
       </span>
-      <div
-        className={cn(
-          'min-w-0 rounded-lg border border-border px-3.5 py-2.5',
-          message.who === 'note' ? 'bg-wa-soft' : 'bg-background'
-        )}
-      >
+      <div className={cn('min-w-0 rounded-lg border border-border px-3.5 py-2.5', 'bg-background')}>
         <div className='mb-1.5 flex flex-wrap items-center gap-2 text-[13px]'>
           <b>{name}</b>
           {message.who === 'agent' ? <Tag tone='br'>Automatic analysis</Tag> : null}
           {message.who === 'sup' ? <Tag>Autharie support</Tag> : null}
-          {message.who === 'note' ? <Tag tone='wa'>Internal note</Tag> : null}
           <span className='ml-auto text-[12.5px] text-subtle'>{dateTime(message.at)}</span>
         </div>
         {message.text ? (

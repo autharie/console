@@ -873,6 +873,47 @@ export namespace Schemas {
   export type ListFleetAuditLogResponse = { data: Array<FleetAuditEntry>; next_cursor?: (string | null) | undefined };
   export type ListInvitationsResponse = { data: Array<Invitation> };
   export type ListMembersResponse = { data: Array<Member> };
+  export type CreateTicketRequest = {
+    application?: (string | null) | undefined;
+    category: string;
+    context?: Record<string, unknown> | undefined;
+    deployment_id?: (string | null) | undefined;
+    description: string;
+    hints?: Array<Record<string, unknown>> | undefined;
+    scope: string;
+    severity: string;
+    subject: string;
+  };
+  export type TicketView = {
+    application?: (string | null) | undefined;
+    category: string;
+    context: Record<string, unknown>;
+    created_at: string;
+    deployment_id?: (string | null) | undefined;
+    hints: Array<Record<string, unknown>>;
+    id: string;
+    reference: string;
+    requester_name: string;
+    scope: string;
+    severity: string;
+    status: string;
+    subject: string;
+    updated_at: string;
+  };
+  export type ListTicketsResponse = { data: Array<TicketView>; next_cursor?: (string | null) | undefined };
+  export type MessageView = {
+    author_kind: string;
+    author_name: string;
+    body: string;
+    created_at: string;
+    id: string;
+    triage?: (Record<string, unknown> | null) | undefined;
+  };
+  export type MessageResponse = { data: MessageView };
+  export type TicketResponse = { data: TicketView };
+  export type TicketThreadView = { messages: Array<MessageView>; ticket: TicketView };
+  export type TicketThreadResponse = { data: TicketThreadView };
+  export type ReplyRequest = { body: string };
   export type OfferAvailability = {
     offer: Offer;
     open: boolean;
@@ -2597,6 +2638,65 @@ export namespace Endpoints {
     };
     response: Schemas.LogSearchResult;
   };
+  export type get_List_tickets_handler = {
+    method: "GET";
+    path: "/organisations/{organisation_id}/support/tickets";
+    requestFormat: "json";
+    parameters: {
+      query: Partial<{ cursor: string; limit: number }>;
+      path: { organisation_id: string };
+    };
+    response: Schemas.ListTicketsResponse;
+  };
+  export type post_Create_ticket_handler = {
+    method: "POST";
+    path: "/organisations/{organisation_id}/support/tickets";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string };
+
+      body: Schemas.CreateTicketRequest;
+    };
+    response: Schemas.TicketThreadResponse;
+  };
+  export type get_Get_ticket_handler = {
+    method: "GET";
+    path: "/organisations/{organisation_id}/support/tickets/{ticket_id}";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string; ticket_id: string };
+    };
+    response: Schemas.TicketThreadResponse;
+  };
+  export type post_Reply_ticket_handler = {
+    method: "POST";
+    path: "/organisations/{organisation_id}/support/tickets/{ticket_id}/messages";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string; ticket_id: string };
+
+      body: Schemas.ReplyRequest;
+    };
+    response: Schemas.MessageResponse;
+  };
+  export type post_Reopen_ticket_handler = {
+    method: "POST";
+    path: "/organisations/{organisation_id}/support/tickets/{ticket_id}/reopen";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string; ticket_id: string };
+    };
+    response: Schemas.TicketResponse;
+  };
+  export type post_Resolve_ticket_handler = {
+    method: "POST";
+    path: "/organisations/{organisation_id}/support/tickets/{ticket_id}/resolve";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string; ticket_id: string };
+    };
+    response: Schemas.TicketResponse;
+  };
   export type get_List_members_handler = {
     method: "GET";
     path: "/organisations/{organisation_id}/members";
@@ -3222,6 +3322,8 @@ export type EndpointByMethod = {
     "/organisations/{organisation_id}/invitations": Endpoints.get_List_invitations_handler;
     "/organisations/{organisation_id}/logs/group": Endpoints.get_Group_logs_handler;
     "/organisations/{organisation_id}/logs/search": Endpoints.get_Search_logs_handler;
+    "/organisations/{organisation_id}/support/tickets": Endpoints.get_List_tickets_handler;
+    "/organisations/{organisation_id}/support/tickets/{ticket_id}": Endpoints.get_Get_ticket_handler;
     "/organisations/{organisation_id}/members": Endpoints.get_List_members_handler;
     "/organisations/{organisation_id}/members/{user_id}": Endpoints.get_Get_member_handler;
     "/organisations/{organisation_id}/offers": Endpoints.get_List_offers_handler;
@@ -3329,6 +3431,10 @@ export type EndpointByMethod = {
     "/organisations/{organisation_id}/deployments/{deployment_id}/webhooks/{webhook_id}/secret/rotate": Endpoints.post_Rotate_webhook_secret_handler;
     "/organisations/{organisation_id}/invitations": Endpoints.post_Invite_handler;
     "/organisations/{organisation_id}/roles": Endpoints.post_Create_role_handler;
+    "/organisations/{organisation_id}/support/tickets": Endpoints.post_Create_ticket_handler;
+    "/organisations/{organisation_id}/support/tickets/{ticket_id}/messages": Endpoints.post_Reply_ticket_handler;
+    "/organisations/{organisation_id}/support/tickets/{ticket_id}/reopen": Endpoints.post_Reopen_ticket_handler;
+    "/organisations/{organisation_id}/support/tickets/{ticket_id}/resolve": Endpoints.post_Resolve_ticket_handler;
     "/platform/announcements": Endpoints.post_Create_announcement_handler;
     "/platform/dataplanes/upgrade": Endpoints.post_Upgrade_dataplanes_handler;
     "/platform/offers": Endpoints.post_Create_offer_handler;

@@ -1,7 +1,7 @@
-import { fD, fH, NOW } from '@/lib/seeded'
+import { fD, fH } from '@/lib/seeded'
 
-export const relative = (at: number): string => {
-  const minutes = Math.round((NOW.getTime() - at) / 60000)
+export const relative = (at: number, now = Date.now()): string => {
+  const minutes = Math.round((now - at) / 60000)
   if (minutes < 1) return 'just now'
   if (minutes < 60) return `${minutes} min ago`
   if (minutes < 1440) return `${Math.round(minutes / 60)} h ago`
