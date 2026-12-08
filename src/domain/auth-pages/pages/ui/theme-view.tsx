@@ -1,5 +1,6 @@
-import { Field, PageHeader } from '@/components/mockup'
-import { Button } from '@/components/ui/button'
+import { Callout, Field, PageHeader } from '@/components/mockup'
+import { NavLink } from '@/components/shell/nav-link'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Segmented } from '@/components/ui/segmented'
 import {
   Select,
@@ -8,6 +9,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import type { Target } from '@/lib/nav'
+import { cn } from '@/lib/utils'
 
 import {
   BACKGROUND_SWATCHES,
@@ -24,6 +27,7 @@ import { Swatches } from './swatches'
 type ThemeViewProps = {
   theme: AuthTheme
   loginTree: BlockNode[]
+  pagesDest: Target
   onPatch: (patch: Partial<AuthTheme>) => void
   onMode: (mode: ThemeMode) => void
   onDiscard: () => void
@@ -35,6 +39,7 @@ const dots = ['a', 'b', 'c']
 export function ThemeView({
   theme,
   loginTree,
+  pagesDest,
   onPatch,
   onMode,
   onDiscard,
@@ -110,6 +115,18 @@ export function ThemeView({
               </SelectContent>
             </Select>
           </Field>
+          <Callout
+            tone='neutral'
+            icon='info'
+            className='mt-2'
+            actions={
+              <NavLink dest={pagesDest} className={cn(buttonVariants({ size: 'sm' }))}>
+                Edit pages
+              </NavLink>
+            }
+          >
+            The layout of each page lives in <b className='font-medium'>Pages</b>.
+          </Callout>
         </div>
         <div
           aria-label='Preview'

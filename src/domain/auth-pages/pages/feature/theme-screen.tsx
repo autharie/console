@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 
 import {
+  useAuthPageDocs,
   useAuthTheme,
   useDiscardTheme,
   usePublishTheme,
@@ -9,13 +10,17 @@ import {
 import { toast } from '@/components/mockup/layer'
 import { Skeleton } from '@/components/ui/skeleton'
 import { QueryError } from '@/domain/branding/pages/feature/query-error'
+import { realmPath } from '@/lib/nav'
 
 import { MODE_SURFACES } from '../../data/theme'
-import { loginPreviewTree } from '../../model/seed'
+import { treeOf } from '../../model/status'
 import { ThemeView } from '../ui/theme-view'
 import { publishTheme } from './publish'
+import { useRealmIds } from './use-realm-ids'
 
 export function ThemeScreen() {
+  const ids = useRealmIds()
+  const docs = useAuthPageDocs()
   const { data, error, refetch } = useAuthTheme()
   const update = useUpdateTheme()
   const publish = usePublishTheme()
@@ -29,7 +34,8 @@ export function ThemeScreen() {
   return (
     <ThemeView
       theme={data.theme}
-      loginTree={loginPreviewTree()}
+      loginTree={treeOf(docs.data ?? [], 'login')}
+      pagesDest={realmPath(ids.orgId, ids.deploymentId, ids.realmId, 'branding/pages')}
       onPatch={(patch) => update.mutate(patch)}
       onMode={(mode) => update.mutate({ mode, ...MODE_SURFACES[mode] })}
       onDiscard={() => {

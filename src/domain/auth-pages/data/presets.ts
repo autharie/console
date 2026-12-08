@@ -134,7 +134,7 @@ export const PRESETS: ReadonlyArray<PresetDef> = [
         [
           createNode('button', {
             content: 'Continue to sign in',
-            p: { href: '#', variant: 'primary', full: 1 },
+            p: { href: '/', variant: 'primary', full: 1 },
           }),
         ]
       ),
