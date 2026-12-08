@@ -46,11 +46,17 @@ describe('IAM results', () => {
       require_pkce: true,
       token_exchange_enabled: false,
       consent_required: false,
-      redirect_uris: ['https://app.example.com/callback'],
+      oauth_device_code_grant_enabled: false,
+      backchannel_logout_session_required: false,
+      redirect_uris: [{ id: 'r1', value: 'https://app.example.com/callback', enabled: true }],
+      post_logout_redirect_uris: [],
+      web_origins: [],
       access_token_lifetime: 300,
       updated_at: '2026-10-24T10:00:00Z',
     })
-    expect(detail.redirectUris).toEqual(['https://app.example.com/callback'])
+    expect(detail.redirectUris).toEqual([
+      { id: 'r1', value: 'https://app.example.com/callback', enabled: true },
+    ])
     expect(detail.accessTokenLifetime).toBe(300)
     expect(detail.refreshTokenLifetime).toBeNull()
   })

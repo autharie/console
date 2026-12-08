@@ -256,6 +256,7 @@ export namespace Schemas {
     | { PayloadTooLarge: { reason: string } }
     | { UnsupportedMediaType: { reason: string } };
   export type ApplicationKindBody = "spa" | "native" | "web" | "m2m";
+  export type RedirectUriEntryBody = { enabled?: (boolean | null) | undefined; value: string };
   export type KeyName = string;
   export type ProviderName = string;
   export type KeyVersion = number;
@@ -835,13 +836,25 @@ export namespace Schemas {
         web_origins?: (Array<string> | null) | undefined;
       }
     | {
+        access_token_lifetime?: (number | null) | undefined;
+        backchannel_logout_session_required?: (boolean | null) | undefined;
+        backchannel_logout_uri?: (string | null) | undefined;
+        consent_required?: (boolean | null) | undefined;
+        direct_access_grants_enabled?: (boolean | null) | undefined;
         enabled?: (boolean | null) | undefined;
         id: string;
+        id_token_lifetime?: (number | null) | undefined;
         name?: (string | null) | undefined;
-        redirect_uris?: (Array<string> | null) | undefined;
+        oauth_device_code_grant_enabled?: (boolean | null) | undefined;
+        post_logout_redirect_uris?: (Array<RedirectUriEntryBody> | null) | undefined;
+        redirect_uris?: (Array<RedirectUriEntryBody> | null) | undefined;
+        refresh_token_lifetime?: (number | null) | undefined;
+        require_pkce?: (boolean | null) | undefined;
+        temporary_token_lifetime?: (number | null) | undefined;
         type: "applications.update";
         web_origins?: (Array<string> | null) | undefined;
       }
+    | { id: string; type: "applications.reveal_secret" }
     | { id: string; type: "applications.delete" };
   export type IamPending = { status: string };
   export type IamRequestData = { request_id: string };

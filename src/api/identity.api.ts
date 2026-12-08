@@ -9,6 +9,10 @@ import {
 } from '@tanstack/react-query'
 
 import { applicationType, toApplication } from '@/domain/identity/adapters/application'
+import {
+  updateOperation,
+  type ApplicationUpdate,
+} from '@/domain/identity/adapters/application-draft'
 import { toUser, toUserView } from '@/domain/identity/adapters/user'
 import { clientRow } from '@/domain/identity/adapters/agent-client'
 import { serverRow } from '@/domain/identity/adapters/agent-server'
@@ -23,6 +27,7 @@ import {
   parseApplicationPage,
   parseApplicationRef,
   parseRealmCreated,
+  parseRevealedSecret,
   parsePasswordReset,
   parseJson,
   parseRevoked,
@@ -233,6 +238,7 @@ export function useApplicationDetail(id: string) {
         application: toApplication(detail, detail),
         kind: applicationType(detail),
         enabled: detail.enabled,
+        detail,
       }
     },
     enabled: Boolean(id && scope.orgId && scope.deploymentId && realm.name),
@@ -279,37 +285,34 @@ export function useCreateApplication() {
   })
 }
 
-export type UpdateApplicationInput = {
-  id: string
-  name?: string
-  enabled?: boolean
-  redirectUris?: readonly string[]
-  webOrigins?: readonly string[]
-}
+export type UpdateApplicationInput = ApplicationUpdate & { id: string }
 
 export function useUpdateApplication() {
   const client = useQueryClient()
   const scope = useScope()
   const realm = useRealmName()
   return useMutation({
-    mutationFn: (input: UpdateApplicationInput) =>
-      runIam(
-        scope,
-        requireRealm(realm.name),
-        {
-          type: 'applications.update',
-          id: input.id,
-          ...(input.name !== undefined ? { name: input.name.trim() } : {}),
-          ...(input.enabled !== undefined ? { enabled: input.enabled } : {}),
-          ...(input.redirectUris !== undefined ? { redirect_uris: [...input.redirectUris] } : {}),
-          ...(input.webOrigins !== undefined ? { web_origins: [...input.webOrigins] } : {}),
-        },
-        parseApplicationRef
-      ),
+    mutationFn: ({ id, ...update }: UpdateApplicationInput) =>
+      runIam(scope, requireRealm(realm.name), updateOperation(id, update), parseApplicationRef),
     onSettled: () =>
       client.invalidateQueries({
         queryKey: identityKeys.applications(scope.deploymentId, realm.name ?? ''),
       }),
+  })
+}
+
+export function useRevealApplicationSecret() {
+  const scope = useScope()
+  const realm = useRealmName()
+  return useMutation({
+    mutationFn: (v: { id: string }) =>
+      runIam(
+        scope,
+        requireRealm(realm.name),
+        { type: 'applications.reveal_secret', id: v.id },
+        parseRevealedSecret
+      ),
+    gcTime: 0,
   })
 }
 

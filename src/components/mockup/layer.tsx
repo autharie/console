@@ -533,7 +533,7 @@ function SpotlightBody() {
       ...(applications ?? []).map((a) => ({
         group: 'Applications',
         label: a.name,
-        pick: `sheet:i/applications|app:${a.id}`,
+        pick: `go:i/applications/${encodeURIComponent(a.id)}`,
       })),
       ...(users ?? []).map((u) => ({
         group: 'Users',

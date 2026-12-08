@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useIssuer } from '@/api/deployment.api'
 import { useCreateApplication } from '@/api/identity.api'
 import { toast } from '@/components/mockup/layer'
-import { applicationsPath, go, realmPath, withSearch } from '@/lib/nav'
+import { applicationPath, applicationsPath, go, realmPath } from '@/lib/nav'
 
 import { kindTitle, needsAccess, type FlowStep } from '../../adapters/application-flow'
 import { nameError, type ApplicationKind } from '../../adapters/application-form'
@@ -84,12 +84,8 @@ export function NewApplicationFeature() {
   }
 
   if (step === 'done' && created) {
-    const openSheet = () =>
-      go(
-        withSearch(realmPath(orgId, deploymentId, realmId, 'applications'), {
-          sheet: `app:${created.id}`,
-        })
-      )
+    const openApplication = () => go(applicationPath(orgId, deploymentId, realmId, created.id))
+    const openAccess = () => go(applicationPath(orgId, deploymentId, realmId, created.id, 'access'))
     const openUsers = () => go(realmPath(orgId, deploymentId, realmId, 'users'))
     return (
       <ApplicationResult
@@ -102,9 +98,9 @@ export function NewApplicationFeature() {
         issuer={issuer}
         noRedirect={needsAccess(created.kind) && created.redirectCount === 0}
         onCopied={() => toast('Copied')}
-        onAddRedirect={openSheet}
+        onAddRedirect={openAccess}
         onAnother={reset}
-        onOpen={openSheet}
+        onOpen={openApplication}
         onAddUsers={openUsers}
       />
     )

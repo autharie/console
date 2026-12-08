@@ -161,6 +161,22 @@ export const realmPath = (
 export const applicationsPath = (orgId: string, deploymentId: string, realmId: string): Target =>
   realmPath(orgId, deploymentId, realmId, 'applications')
 
+export const applicationPath = (
+  orgId: string,
+  deploymentId: string,
+  realmId: string,
+  applicationId: string,
+  tab?: string
+): Target => {
+  const target = realmPath(
+    orgId,
+    deploymentId,
+    realmId,
+    `applications/${encodeURIComponent(applicationId)}`
+  )
+  return tab && tab !== 'overview' ? { ...target, search: { tab } } : target
+}
+
 export const applicationNewPath = (orgId: string, deploymentId: string, realmId: string): Target =>
   realmPath(orgId, deploymentId, realmId, 'applications/new')
 

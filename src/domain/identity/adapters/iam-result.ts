@@ -11,15 +11,25 @@ export type ApplicationSummary = {
   createdAt: string
 }
 
+export type RedirectEntry = { id: string; value: string; enabled: boolean }
+
+export type OriginEntry = { id: string; value: string }
+
 export type ApplicationDetail = ApplicationSummary & {
   directAccessGrantsEnabled: boolean
   requirePkce: boolean
   tokenExchangeEnabled: boolean
   consentRequired: boolean
-  redirectUris: string[]
+  oauthDeviceCodeGrantEnabled: boolean
+  redirectUris: RedirectEntry[]
+  postLogoutRedirectUris: RedirectEntry[]
+  webOrigins: OriginEntry[]
   accessTokenLifetime: number | null
   refreshTokenLifetime: number | null
   idTokenLifetime: number | null
+  temporaryTokenLifetime: number | null
+  backchannelLogoutUri: string | null
+  backchannelLogoutSessionRequired: boolean
   updatedAt: string | null
 }
 
@@ -111,22 +121,42 @@ function nextPageOf(source: Record_): number | null {
   return typeof next === 'number' && Number.isInteger(next) && next >= 1 ? next : null
 }
 
+function entries<T>(source: Record_, key: string, read: (entry: Record_) => T): T[] {
+  const value = source[key]
+  if (!Array.isArray(value)) throw new Error(MALFORMED)
+  return value.map((entry) => read(record(entry)))
+}
+
+const redirectEntry = (entry: Record_): RedirectEntry => ({
+  id: text(entry, 'id'),
+  value: text(entry, 'value'),
+  enabled: flag(entry, 'enabled'),
+})
+
+const originEntry = (entry: Record_): OriginEntry => ({
+  id: text(entry, 'id'),
+  value: text(entry, 'value'),
+})
+
 export function parseApplicationDetail(value: unknown): ApplicationDetail {
   const source = record(value)
-  const uris = source.redirect_uris
-  if (!Array.isArray(uris) || uris.some((uri) => typeof uri !== 'string')) {
-    throw new Error(MALFORMED)
-  }
   return {
     ...summary(source),
     directAccessGrantsEnabled: flag(source, 'direct_access_grants_enabled'),
     requirePkce: flag(source, 'require_pkce'),
     tokenExchangeEnabled: flag(source, 'token_exchange_enabled'),
     consentRequired: flag(source, 'consent_required'),
-    redirectUris: uris as string[],
+    oauthDeviceCodeGrantEnabled: flag(source, 'oauth_device_code_grant_enabled'),
+    redirectUris: entries(source, 'redirect_uris', redirectEntry),
+    postLogoutRedirectUris: entries(source, 'post_logout_redirect_uris', redirectEntry),
+    webOrigins: entries(source, 'web_origins', originEntry),
     accessTokenLifetime: optionalNumber(source, 'access_token_lifetime'),
     refreshTokenLifetime: optionalNumber(source, 'refresh_token_lifetime'),
     idTokenLifetime: optionalNumber(source, 'id_token_lifetime'),
+    temporaryTokenLifetime: optionalNumber(source, 'temporary_token_lifetime'),
+    backchannelLogoutUri:
+      typeof source.backchannel_logout_uri === 'string' ? source.backchannel_logout_uri : null,
+    backchannelLogoutSessionRequired: flag(source, 'backchannel_logout_session_required'),
     updatedAt: typeof source.updated_at === 'string' ? source.updated_at : null,
   }
 }
@@ -225,6 +255,10 @@ export function parseApplicationCreated(value: unknown): ApplicationCreated {
     clientId: text(source, 'client_id'),
     clientSecret: typeof secret === 'string' && secret !== '' ? secret : null,
   }
+}
+
+export function parseRevealedSecret(value: unknown): string {
+  return text(record(value), 'client_secret')
 }
 
 export function parseApplicationRef(value: unknown): { id: string } {

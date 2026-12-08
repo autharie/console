@@ -2,6 +2,7 @@ import { createRoute } from '@tanstack/react-router'
 
 import '@/domain/identity/register'
 import { AgentsFeature } from '@/domain/identity/pages/feature/agents-feature'
+import { ApplicationFeature } from '@/domain/identity/pages/feature/application-feature'
 import { ApplicationsFeature } from '@/domain/identity/pages/feature/applications-feature'
 import { NewApplicationFeature } from '@/domain/identity/pages/feature/new-application-feature'
 import { OverviewFeature } from '@/domain/identity/pages/feature/overview-feature'
@@ -9,6 +10,7 @@ import { PendingFeature } from '@/domain/identity/pages/feature/pending-feature'
 import {
   parseAgents,
   parseApplications,
+  parseApplicationTab,
   parseDeliveries,
   parseOverview,
   parsePage,
@@ -45,6 +47,12 @@ export const identityRoutes = [
     getParentRoute: () => rootRoute,
     path: `${base}/applications/new`,
     component: NewApplicationFeature,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: `${base}/applications/$applicationId`,
+    validateSearch: parseApplicationTab,
+    component: ApplicationFeature,
   }),
   createRoute({
     getParentRoute: () => rootRoute,

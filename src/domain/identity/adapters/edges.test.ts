@@ -79,7 +79,7 @@ describe('application and results', () => {
     )
   })
 
-  it('copies redirect uris without sharing the array', () => {
+  it('maps redirect entries to their values', () => {
     const uris = ['https://a.test/cb']
     const app = toApplication(
       {
@@ -89,10 +89,9 @@ describe('application and results', () => {
         serviceAccountEnabled: false,
         publicClient: true,
       } as Parameters<typeof toApplication>[0],
-      { redirectUris: uris }
+      { redirectUris: uris.map((value) => ({ value })) }
     )
     expect(app.redirectUris).toEqual(uris)
-    expect(app.redirectUris).not.toBe(uris)
     expect(app.usageUnit).toBe('sign-ins')
   })
 
