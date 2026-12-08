@@ -32,16 +32,10 @@ export type BackupsSearch = SheetSearch & PageSearch
 export const parseBackupsSearch = (raw: Record<string, unknown>): BackupsSearch =>
   dropUndefined({ ...parsePage(raw), sheet: asString(raw.sheet) })
 
-export type SecuritySearch = SheetSearch & PageSearch & { gpage?: number }
+export type SecuritySearch = SheetSearch & PageSearch
 
-export const parseSecuritySearch = (raw: Record<string, unknown>): SecuritySearch => {
-  const gpage = asInt(raw.gpage)
-  return dropUndefined({
-    ...parsePage(raw),
-    sheet: asString(raw.sheet),
-    gpage: gpage === 1 ? undefined : gpage,
-  })
-}
+export const parseSecuritySearch = (raw: Record<string, unknown>): SecuritySearch =>
+  dropUndefined({ ...parsePage(raw), sheet: asString(raw.sheet) })
 
 export type OverviewSearch = SheetSearch & { range?: TrafficRange; metric?: MetricKey }
 

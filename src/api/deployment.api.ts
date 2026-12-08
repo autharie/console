@@ -63,7 +63,6 @@ import {
 } from '@/domain/deployment/logic/log-stream'
 import type {
   BackupSchedule,
-  Grant,
   LogLevelFilter,
   LogRange,
   MetricKey,
@@ -77,7 +76,6 @@ import { appConfig } from '@/lib/config'
 import { isSpaceRoute, useRoute } from '@/lib/nav'
 
 import { createApi, isApiError } from './http'
-import * as db from './mock/deployment.db'
 import { useDeployments, useRealms } from './shared.api'
 import { sharedKeys } from './shared.keys'
 
@@ -90,7 +88,6 @@ export const deploymentKeys = {
   snapshotRequests: (id: string) => ['deployment', 'snapshot-requests', id] as const,
   network: (id: string) => ['deployment', 'state', id, 'network'] as const,
   subscription: (id: string) => ['deployment', 'state', id, 'subscription'] as const,
-  mock: (id: string) => ['deployment', 'state', id, 'mock'] as const,
   upgrade: (id: string) => ['deployment', 'state', id, 'upgrade'] as const,
   releases: (id: string) => ['deployment', 'state', id, 'releases'] as const,
   quotas: (id: string) => ['deployment', 'state', id, 'quotas'] as const,
@@ -126,21 +123,6 @@ export const apiMessage = (error: unknown): string =>
 
 const SNAPSHOT_POLL_MS = 5000
 const SNAPSHOT_POLL_MAX_MS = 120_000
-
-function useDbSync() {
-  const client = useQueryClient()
-  useEffect(
-    () =>
-      db.subscribeDeploymentDb(
-        () =>
-          void client.invalidateQueries({
-            queryKey: [...deploymentKeys.all, 'state'],
-            predicate: (q) => q.queryKey[3] === 'mock',
-          })
-      ),
-    [client]
-  )
-}
 
 export function useDeployment(deploymentId: string): Deployment | undefined {
   return useDeployments().data?.find((d) => d.id === deploymentId)
@@ -253,14 +235,6 @@ export function useSubscription(deploymentId: string) {
         { path: { organisation_id: orgId, deployment_id: deploymentId } }
       ),
     enabled: Boolean(orgId && deploymentId),
-  })
-}
-
-export function useMockSlice(deploymentId: string) {
-  useDbSync()
-  return useQuery({
-    queryKey: deploymentKeys.mock(deploymentId),
-    queryFn: () => db.getMockSlice(deploymentId),
   })
 }
 
@@ -747,11 +721,9 @@ export function useAddCidr(deploymentId: string) {
   const orgId = useOrgId()
   const client = useQueryClient()
   return useMutation({
-    mutationFn: async (v: { range: string; label: string }) => {
+    mutationFn: async (range: string) => {
       const current = await latestRanges(orgId, deploymentId)
-      const saved = await putRanges(orgId, deploymentId, addRange(current, v.range))
-      await db.setLabel(deploymentId, v.range, v.label)
-      return saved
+      return putRanges(orgId, deploymentId, addRange(current, range))
     },
     onSuccess: () =>
       Promise.all([
@@ -874,11 +846,10 @@ export function useIssueAdminAccount(deploymentId: string) {
   })
 }
 
-export type IssuedAccess = AdminCredentials & { grant: Grant }
+export type IssuedAccess = AdminCredentials
 
-export function useIssueGrant(deploymentId: string) {
+export function useIssueApiClient(deploymentId: string) {
   const orgId = useOrgId()
-  const client = useQueryClient()
   const controller = useRef<AbortController | null>(null)
   useEffect(() => {
     const own = new AbortController()
@@ -887,27 +858,8 @@ export function useIssueGrant(deploymentId: string) {
   }, [])
   return useMutation({
     gcTime: 0,
-    mutationFn: async (v: { who: string }): Promise<IssuedAccess> => {
-      const credentials = await issueAdminAccess(orgId, deploymentId, controller.current?.signal)
-      const grant: Grant = {
-        id: crypto.randomUUID(),
-        name: v.who,
-        issued: 'Just now',
-        expires: 'until replaced',
-        state: 'active',
-      }
-      await db.addIssuedGrant(deploymentId, grant)
-      return { ...credentials, grant }
-    },
-    onSuccess: () => client.invalidateQueries({ queryKey: deploymentKeys.mock(deploymentId) }),
-  })
-}
-
-export function useRevokeGrant(deploymentId: string) {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: (grantId: string) => db.revokeGrant(deploymentId, grantId),
-    onSuccess: () => client.invalidateQueries({ queryKey: deploymentKeys.mock(deploymentId) }),
+    mutationFn: (): Promise<IssuedAccess> =>
+      issueAdminAccess(orgId, deploymentId, controller.current?.signal),
   })
 }
 
