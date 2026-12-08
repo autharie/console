@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { toAuditEvents, type AuditNames } from '@/domain/organisation/adapters/audit'
@@ -25,7 +25,7 @@ import {
   usageWindow,
   withUsage,
 } from '@/domain/organisation/adapters/usage'
-import type { Billing, CustomRole, DeploymentUsage, TokenExpiry } from '@/domain/organisation/types'
+import type { Billing, CustomRole, DeploymentUsage } from '@/domain/organisation/types'
 import type { Schemas } from '@/api/api.client'
 import type { Deployment, Member } from '@/domain/shared/types'
 import { toRequestMask } from '@/domain/shared/adapters/permissions'
@@ -34,7 +34,6 @@ import { safeExternalUrl } from '@/lib/safe-url'
 
 import { deploymentKeys } from './deployment.api'
 import { api, createApi, isApiError } from './http'
-import * as db from './mock/organisation.db'
 import { queryClient } from './query-client'
 import {
   listOrgDeployments,
@@ -49,7 +48,6 @@ export const orgKeys = {
   all: ['organisation'] as const,
   audit: (orgId: string) => ['organisation', 'audit', orgId] as const,
   invitations: (orgId: string) => ['organisation', 'invitations', orgId] as const,
-  tokens: (orgId: string) => ['organisation', 'tokens', orgId] as const,
   credentials: (orgId: string) => ['organisation', 'credentials', orgId] as const,
   roles: (orgId: string) => ['organisation', 'roles', orgId] as const,
   billing: (orgId: string) => ['organisation', 'billing', orgId] as const,
@@ -158,15 +156,6 @@ export const useInvitations = (orgId: string) =>
     },
     enabled: Boolean(orgId),
   })
-
-export const useTokens = (orgId: string) => {
-  const client = useQueryClient()
-  useEffect(
-    () => db.subscribe(() => void client.invalidateQueries({ queryKey: orgKeys.tokens(orgId) })),
-    [client, orgId]
-  )
-  return useQuery({ queryKey: orgKeys.tokens(orgId), queryFn: () => db.listTokens(orgId) })
-}
 
 export const useCredentials = (orgId: string) =>
   useQuery({
@@ -571,15 +560,6 @@ export const useAcceptInvitation = () => {
   })
 }
 
-export const useAddToken = () => {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: (v: { orgId: string; name: string; role: string; expiry: TokenExpiry }) =>
-      db.addToken(v),
-    onSuccess: (_created, v) => client.invalidateQueries({ queryKey: orgKeys.tokens(v.orgId) }),
-  })
-}
-
 export const useConnectProvider = () => {
   const client = useQueryClient()
   return useMutation({
@@ -685,10 +665,6 @@ export const orgActions = {
     })
     await invalidateKeys(orgKeys.invitations(orgId))
   },
-  revokeToken: async (orgId: string, id: string) => {
-    await db.revokeToken(orgId, id)
-    await invalidateKeys(orgKeys.tokens(orgId))
-  },
   removeCredential: async (orgId: string, id: string) => {
     await api.delete('/organisations/{organisation_id}/cloud-credentials/{credential_id}', {
       path: { organisation_id: orgId, credential_id: id },
@@ -710,7 +686,6 @@ export const orgActions = {
     queryClient
       .getQueryData<ReturnType<typeof toPendingInvitations>>(orgKeys.invitations(orgId))
       ?.find((i) => i.id === id),
-  peekToken: (orgId: string, id: string) => db.peekToken(orgId, id),
   peekCredential: (orgId: string, id: string) =>
     queryClient
       .getQueryData<Array<ReturnType<typeof toCredential>>>(orgKeys.credentials(orgId))

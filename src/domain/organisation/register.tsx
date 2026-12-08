@@ -22,11 +22,9 @@ import {
   NewOrganisationSheet,
 } from './pages/feature/sheets/organisation-forms'
 import { NewRoleSheet } from './pages/feature/sheets/role-sheet'
-import { NewTokenSheet } from './pages/feature/sheets/token-sheet'
 
 registerSheet('invite', () => <InviteSheet />)
 registerSheet('neworole', () => <NewRoleSheet />)
-registerSheet('newtoken', () => <NewTokenSheet />)
 registerSheet('cloud', (key) => (isProviderKey(key) ? <CloudSheet provider={key} /> : null))
 registerSheet('cred', (id) => <CredentialSheet id={id} />)
 registerSheet('plans', () => <PlansSheet />)
@@ -81,21 +79,6 @@ registerConfirm('rmmember', (userId) => {
         .removeMember(orgId, userId)
         .then(() => toast(`${member.name} removed`))
         .catch(toastError)
-    },
-  }
-})
-
-registerConfirm('revoketoken', (id) => {
-  const orgId = currentOrgId()
-  const token = orgActions.peekToken(orgId, id)
-  if (!token) return null
-  return {
-    title: `Revoke ${token.name}?`,
-    body: 'Scripts using it get 401 errors from now on.',
-    confirmLabel: 'Revoke token',
-    danger: true,
-    onConfirm: () => {
-      void orgActions.revokeToken(orgId, id).then(() => toast(`${token.name} revoked`))
     },
   }
 })

@@ -68,8 +68,7 @@ export function RootLayout() {
   } else if (!signedIn || !isSpaceRoute(route)) {
     content = <SignInPage />
   } else {
-    const narrow =
-      route.sk.endsWith('settings') && ['general', 'danger', 'tokens'].includes(route.sub)
+    const narrow = route.sk.endsWith('settings') && ['general', 'danger'].includes(route.sub)
     let body: ReactNode
     if (route.screen === 'supportNew') {
       body = <Outlet />

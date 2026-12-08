@@ -1,28 +1,4 @@
-import type { ApiToken, PermissionRow } from '../types'
-
-export const API_TOKENS: ApiToken[] = [
-  {
-    id: 'd5c3e7f2-3b4a-4c8d-8e92-1f2a3b4c5d01',
-    name: 'ci-deploy',
-    role: 'Developer',
-    lastUsed: 'Dec 1 11:15',
-    expires: 'Mar 1, 2027',
-  },
-  {
-    id: 'd5c3e7f2-3b4a-4c8d-8e92-1f2a3b4c5d02',
-    name: 'terraform',
-    role: 'Admin',
-    lastUsed: 'Nov 28',
-    expires: 'Never',
-  },
-  {
-    id: 'd5c3e7f2-3b4a-4c8d-8e92-1f2a3b4c5d03',
-    name: 'grafana-export',
-    role: 'Viewer',
-    lastUsed: 'Never',
-    expires: 'Dec 9, 2026',
-  },
-]
+import type { PermissionRow } from '../types'
 
 export const ROLE_COLUMNS = ['Owner', 'Admin', 'Developer', 'Billing', 'Viewer'] as const
 
@@ -49,10 +25,3 @@ export const ORG_PERMISSIONS = [
   'Manage members and roles',
   'View and manage billing',
 ]
-
-export const TOKEN_EXPIRY_LABELS = [
-  { value: '30', label: 'In 30 days', date: 'Jan 1, 2027' },
-  { value: '90', label: 'In 90 days', date: 'Mar 2, 2027' },
-  { value: '365', label: 'In 1 year', date: 'Dec 2, 2027' },
-  { value: 'never', label: 'Never', date: 'Never' },
-] as const

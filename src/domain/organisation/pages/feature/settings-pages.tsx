@@ -14,7 +14,6 @@ import {
   useSetOrganisationMcp,
   useDeploymentsBilling,
   useStatements,
-  useTokens,
 } from '@/api/organisation.api'
 import { useCloudProviders, useOrganisation, useSetMemberRole } from '@/api/shared.api'
 import { paginate } from '@/components/mockup'
@@ -41,7 +40,6 @@ import { GeneralView, type GeneralForm } from '../ui/general-view'
 import { MembersView } from '../ui/members-view'
 import { QueryGate } from '../ui/query-state'
 import { RolesView } from '../ui/roles-view'
-import { TokensView } from '../ui/tokens-view'
 import { UsageView } from '../ui/usage-view'
 import { toastError } from './toast-error'
 import { UpdateCardDialog } from './update-card-dialog'
@@ -406,34 +404,6 @@ export function CloudPage() {
         onPageChange={(next) => update({ page: next })}
       />
     </QueryGate>
-  )
-}
-
-const TOKEN_SHEETS = ['newtoken']
-
-export function TokensPage() {
-  const { orgId, search, update } = useOrgPage('settings/tokens')
-  const tokens = useTokens(orgId).data
-  const openSheet = useOpenSheet()
-  useSheetFromUrl(TOKEN_SHEETS)
-
-  if (!tokens) return null
-  const page = paginate(tokens, pageNumber(search), pageSizeOf(search))
-
-  return (
-    <TokensView
-      tokens={page.rows}
-      total={page.total}
-      page={pageNumber(search)}
-      pageSize={pageSizeOf(search)}
-      onCreate={() => openSheet('newtoken')}
-      menuFor={(token): MenuEntry[] => [
-        { label: 'Copy token ID', onSelect: () => toast('Token ID copied') },
-        null,
-        { label: 'Revoke', danger: true, onSelect: () => confirmByKey(`revoketoken:${token.id}`) },
-      ]}
-      onPageChange={(next) => update({ page: next })}
-    />
   )
 }
 

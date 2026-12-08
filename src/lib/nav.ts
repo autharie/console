@@ -62,13 +62,7 @@ export const SUB: Record<string, ReadonlyArray<SubGroup>> = {
         ['usage', 'Usage'],
       ],
     ],
-    [
-      'Integrations',
-      [
-        ['cloud', 'Cloud accounts'],
-        ['tokens', 'API tokens'],
-      ],
-    ],
+    ['Integrations', [['cloud', 'Cloud accounts']]],
     ['', [['danger', 'Danger zone']]],
   ],
   'd-settings': [

@@ -19,16 +19,6 @@ export type Invitation = {
   expires: string
 }
 
-export type ApiToken = {
-  id: string
-  name: string
-  role: string
-  lastUsed: string
-  expires: string
-}
-
-export type TokenExpiry = '30' | '90' | '365' | 'never'
-
 export type CustomRole = {
   id: string
   name: string
