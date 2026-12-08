@@ -1,4 +1,4 @@
-import { asOneOf, asString, dropUndefined, parseListSearch, type ListSearch } from '@/lib/search'
+import { asOneOf, dropUndefined, parseListSearch } from '@/lib/search'
 
 import { DEFAULT_EMAIL_PROVIDER, DEFAULT_PHONE_PROVIDER } from './data/providers'
 import type { EmailProvider, PhoneProvider } from './types'
@@ -14,14 +14,10 @@ export const phoneProviders = [
   'None',
 ] as const satisfies ReadonlyArray<PhoneProvider>
 
-export type DomainsSearch = Pick<ListSearch, 'sheet'> & { dns?: string }
 export type EmailSearch = { provider?: EmailProvider }
 export type PhoneSearch = { provider?: PhoneProvider }
 
 export const parseLoginSearch = parseListSearch
-
-export const parseDomainsSearch = (raw: Record<string, unknown>): DomainsSearch =>
-  dropUndefined({ sheet: asOneOf(raw.sheet, ['newdomain'] as const), dns: asString(raw.dns) })
 
 export const parseEmailSearch = (raw: Record<string, unknown>): EmailSearch =>
   dropUndefined({ provider: asOneOf(raw.provider, emailProviders, DEFAULT_EMAIL_PROVIDER) })

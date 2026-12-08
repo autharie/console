@@ -9,7 +9,6 @@ import type { LoginTheme } from '@/domain/branding/types'
 
 import { createApi } from './http'
 import * as authDb from './mock/auth-pages.db'
-import * as db from './mock/branding.db'
 import {
   apiScopeOf,
   fetchThemes,
@@ -21,7 +20,6 @@ import {
 
 export const brandingKeys = {
   login: themeKeys.login,
-  domains: ['branding', 'domains'] as const,
   smtp: ['branding', 'smtp'] as const,
 }
 
@@ -44,9 +42,6 @@ export const useLoginTheme = () => {
     },
   })
 }
-
-export const useDomains = () =>
-  useQuery({ queryKey: brandingKeys.domains, queryFn: db.listDomains })
 
 export const useSaveLogin = () => {
   const client = useQueryClient()
@@ -106,29 +101,5 @@ export const useRemoveSmtp = () => {
       if (api) await createApi().delete(SMTP_PATH, { path: pathOf(api) })
     },
     onSuccess: () => client.invalidateQueries({ queryKey: brandingKeys.smtp }),
-  })
-}
-
-export const useAddDomain = () => {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: db.addDomain,
-    onSuccess: () => client.invalidateQueries({ queryKey: brandingKeys.domains }),
-  })
-}
-
-export const useVerifyDomain = () => {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: db.verifyDomain,
-    onSuccess: () => client.invalidateQueries({ queryKey: brandingKeys.domains }),
-  })
-}
-
-export const useRemoveDomain = () => {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: db.removeDomain,
-    onSuccess: () => client.invalidateQueries({ queryKey: brandingKeys.domains }),
   })
 }
