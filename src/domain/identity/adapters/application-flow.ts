@@ -3,11 +3,14 @@ import type { TechLogoId } from '../data/tech-logos'
 
 export type FlowStep = 'application' | 'access' | 'done'
 
+export type CardGlyph = 'terminal'
+
 export type KindCard = {
   kind: ApplicationKind
   title: string
   description: string
   logos: readonly TechLogoId[]
+  glyphs: readonly CardGlyph[]
   pills: readonly string[]
 }
 
@@ -17,6 +20,7 @@ export const KIND_CARDS: ReadonlyArray<KindCard> = [
     title: 'Single-page app',
     description: 'Runs in the browser and signs in with PKCE. It holds no secret.',
     logos: ['react', 'vue', 'svelte', 'angular', 'solid', 'flutter'],
+    glyphs: [],
     pills: [],
   },
   {
@@ -24,6 +28,7 @@ export const KIND_CARDS: ReadonlyArray<KindCard> = [
     title: 'Web server',
     description: 'Renders pages on the server and keeps a client secret.',
     logos: ['laravel', 'symfony', 'rails', 'django', 'spring', 'adonis'],
+    glyphs: [],
     pills: ['Axum'],
   },
   {
@@ -31,6 +36,7 @@ export const KIND_CARDS: ReadonlyArray<KindCard> = [
     title: 'Native app',
     description: 'Mobile or desktop. Signs in with PKCE and a custom URL scheme.',
     logos: ['apple', 'android', 'tauri', 'flutter'],
+    glyphs: [],
     pills: ['Windows', 'Linux'],
   },
   {
@@ -38,7 +44,8 @@ export const KIND_CARDS: ReadonlyArray<KindCard> = [
     title: 'Machine to machine',
     description: 'No user involved. A service gets tokens with its client ID and secret.',
     logos: ['actions', 'docker', 'terraform'],
-    pills: ['Cron', 'CLI', 'Worker'],
+    glyphs: ['terminal'],
+    pills: ['Cron', 'Worker'],
   },
 ]
 

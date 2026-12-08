@@ -1,3 +1,4 @@
+import { Terminal } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { Callout, Icon, PageHeader, Tag } from '@/components/mockup'
@@ -86,6 +87,17 @@ export function LogoShelf({ card, on }: { card: KindCard; on: boolean }) {
           </svg>
         )
       })}
+      {card.glyphs.map((glyph) => (
+        <Terminal
+          key={glyph}
+          width={22}
+          height={22}
+          strokeWidth={1.75}
+          role='img'
+          aria-label='CLI'
+          className={on ? 'text-foreground' : 'text-subtle'}
+        />
+      ))}
       {card.pills.map((pill) => (
         <Tag key={pill} tone={on ? 'br' : undefined}>
           {pill}
