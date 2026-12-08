@@ -13,7 +13,8 @@ function toSessionUser(user: User): SessionUser {
   const email = profile.email ?? ''
   const full = [profile.given_name, profile.family_name].filter(Boolean).join(' ')
   const name = profile.name ?? (full || (profile.preferred_username ?? email))
-  return { name, email }
+  const first = profile.given_name ?? (full ? '' : name)
+  return { name, first, last: profile.family_name ?? '', email }
 }
 
 function publish(user: User | null) {

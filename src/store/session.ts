@@ -12,6 +12,8 @@ export type Behalf = {
 
 export type SessionUser = {
   name: string
+  first: string
+  last: string
   email: string
 }
 
