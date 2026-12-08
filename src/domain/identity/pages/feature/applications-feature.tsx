@@ -1,14 +1,18 @@
 import { useIdentityApplications, useSlowWait } from '@/api/identity.api'
 
+import { applicationNewPath, go } from '@/lib/nav'
+
 import { pagedTotal } from '../../adapters/application'
 import { ApplicationsPage } from '../ui/applications-page'
 import { DEFAULT_PAGE_SIZE, parseApplications } from './search'
+import { useRealmIds } from './hooks'
 import { QueryGate } from './query-state'
 import { useSearchState, useSheetFromUrl } from './url'
 
 const SLOW_AFTER_MS = 20_000
 
 export function ApplicationsFeature() {
+  const { orgId, deploymentId, realmId } = useRealmIds()
   const [search, update] = useSearchState(parseApplications)
   useSheetFromUrl(search.sheet)
   const pageSize = search.pageSize ?? DEFAULT_PAGE_SIZE
@@ -40,7 +44,7 @@ export function ApplicationsFeature() {
             update({ pageSize: size === DEFAULT_PAGE_SIZE ? undefined : size, page: undefined })
           }
           onOpen={(a) => update({ sheet: `app:${a.id}` })}
-          onNew={() => update({ sheet: 'newapp' })}
+          onNew={() => go(applicationNewPath(orgId, deploymentId, realmId))}
         />
       ) : null}
     </QueryGate>

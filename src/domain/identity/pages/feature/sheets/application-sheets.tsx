@@ -10,28 +10,21 @@ import { closeLayer, confirmDialog, toast } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
 import { useIssuer } from '@/api/deployment.api'
 
+import { redirectValidator } from '../../../adapters/application-flow'
 import {
   applicationChanges,
   editKind,
   hasChanges,
   isMachine,
-  splitLines,
   validateEditApplication,
 } from '../../../adapters/application-form'
 import { messageOf } from '../../../lib/errors'
 import type { Application } from '@/domain/shared/types'
 
-import {
-  CodeBlock,
-  Spacer,
-  Subtle,
-  SwitchBox,
-  SwitchRow,
-  TextAreaField,
-  TextField,
-} from '../../ui/form'
+import { CodeBlock, Spacer, Subtle, SwitchBox, SwitchRow, TextField } from '../../ui/form'
 import { reportErrors, useFields } from '../form-state'
 import { useRealmIds } from '../hooks'
+import { ListInput } from '../../ui/list-input'
 import { ErrorNotice, SkeletonRows } from '../query-state'
 import { SheetShell } from '../sheet-kit'
 import { useOnPage, useSearchState } from '../url'
@@ -193,7 +186,9 @@ export function ApplicationSheet({ id }: { id: string }) {
           </div>
         ) : (
           <span className='text-[13px] text-subtle'>
-            Not used by machine-to-machine applications.
+            {isMachine(editKind(application.type, application.redirectUris))
+              ? 'Not used by machine-to-machine applications.'
+              : 'No redirect URI yet. Nobody can sign in until you add one.'}
           </span>
         )}
       </Field>
@@ -254,17 +249,23 @@ function EditApplicationSheet({ id, application, enabled, onDone }: EditProps) {
   const { values, set, errors, setErrors } = useFields({
     name: application.name,
     enabled,
-    redirects: application.redirectUris.join('\n'),
   })
+  const [redirects, setRedirects] = useState<string[]>([...application.redirectUris])
 
   const submit = async () => {
-    if (reportErrors(validateEditApplication({ ...values, kind }), setErrors)) return
+    if (
+      reportErrors(
+        validateEditApplication({ ...values, kind, redirects: redirects.join('\n') }),
+        setErrors
+      )
+    )
+      return
     const changes = applicationChanges(
       { name: application.name, enabled, redirectUris: application.redirectUris },
       {
         name: values.name,
         enabled: values.enabled,
-        redirectUris: machine ? application.redirectUris : splitLines(values.redirects),
+        redirectUris: machine ? application.redirectUris : redirects,
       }
     )
     if (!hasChanges(changes)) {
@@ -318,12 +319,16 @@ function EditApplicationSheet({ id, application, enabled, onDone }: EditProps) {
         </SwitchBox>
       </Field>
       {machine ? null : (
-        <TextAreaField
-          label='Redirect URIs'
-          hint='One per line, up to 10. The list replaces the current one.'
-          value={values.redirects}
-          error={errors.redirects}
-          onChange={(v) => set('redirects', v)}
+        <ListInput
+          title='Redirect URIs'
+          addLabel='Add a redirect URI'
+          placeholder={
+            kind === 'native' ? 'com.example.app://oauth' : 'https://app.example.com/callback'
+          }
+          description='Up to 10. Saving replaces the current list. Leave it empty and nobody can sign in.'
+          entries={redirects}
+          onChange={setRedirects}
+          validate={redirectValidator(kind)}
         />
       )}
     </SheetShell>

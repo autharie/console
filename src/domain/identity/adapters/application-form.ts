@@ -90,7 +90,6 @@ export function nameError(name: string): string | null {
 
 function redirectsError(kind: ApplicationKind, uris: readonly string[]): string | null {
   if (isMachine(kind)) return null
-  if (uris.length === 0) return 'Add at least one redirect URI'
   if (uris.length > MAX_ENTRIES) return `At most ${MAX_ENTRIES} redirect URIs`
   const bad = uris.find((uri) => !isRedirectUri(uri, kind))
   if (!bad) return null

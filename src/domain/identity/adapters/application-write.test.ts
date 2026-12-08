@@ -99,8 +99,9 @@ describe('new application validation', () => {
     expect(validateNewApplication({ ...base, name: 'x'.repeat(100) }).name).toBeUndefined()
   })
 
-  it('requires a redirect URI except for machine to machine', () => {
-    expect(validateNewApplication({ ...base, redirects: '' }).redirects).toBeTruthy()
+  it('accepts an application without redirect URIs', () => {
+    expect(validateNewApplication({ ...base, redirects: '' })).toEqual({})
+    expect(validateNewApplication({ ...base, kind: 'web', redirects: '', origins: '' })).toEqual({})
     expect(validateNewApplication({ ...base, kind: 'm2m', redirects: '' })).toEqual({})
   })
 
@@ -125,8 +126,9 @@ describe('edit validation', () => {
     expect(
       validateEditApplication({ name: '', kind: 'web', redirects: 'https://a.com' }).name
     ).toBeTruthy()
+    expect(validateEditApplication({ name: 'x', kind: 'web', redirects: '' })).toEqual({})
     expect(
-      validateEditApplication({ name: 'x', kind: 'web', redirects: '' }).redirects
+      validateEditApplication({ name: 'x', kind: 'web', redirects: 'http://a.com' }).redirects
     ).toBeTruthy()
     expect(validateEditApplication({ name: 'x', kind: 'm2m', redirects: '' })).toEqual({})
   })
@@ -158,6 +160,9 @@ describe('changes', () => {
     })
     expect(applicationChanges(original, { ...original, redirectUris: ['https://a.com'] })).toEqual({
       redirectUris: ['https://a.com'],
+    })
+    expect(applicationChanges(original, { ...original, redirectUris: [] })).toEqual({
+      redirectUris: [],
     })
   })
 })

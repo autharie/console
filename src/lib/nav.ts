@@ -158,6 +158,12 @@ export const realmPath = (
       }
     : identityPendingPath(orgId, deploymentId)
 
+export const applicationsPath = (orgId: string, deploymentId: string, realmId: string): Target =>
+  realmPath(orgId, deploymentId, realmId, 'applications')
+
+export const applicationNewPath = (orgId: string, deploymentId: string, realmId: string): Target =>
+  realmPath(orgId, deploymentId, realmId, 'applications/new')
+
 export const platformPath = (tail = 'overview'): Target => ({
   to: `/platform/${tail}`,
   params: {},
