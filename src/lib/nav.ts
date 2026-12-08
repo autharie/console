@@ -93,13 +93,7 @@ export const SUB: Record<string, ReadonlyArray<SubGroup>> = {
     ],
   ],
   'i-branding': [
-    [
-      'Login',
-      [
-        ['login', 'Universal login'],
-        ['domains', 'Custom domains'],
-      ],
-    ],
+    ['Login', [['login', 'Universal login']]],
     [
       'Authentication',
       [
