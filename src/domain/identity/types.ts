@@ -2,17 +2,6 @@ import type { Endpoint, HeaderPair, Policy } from '@/domain/shared/types'
 
 export type { Endpoint, HeaderPair }
 
-export type SsoState = '' | 'SAML' | 'OIDC' | 'pending'
-
-export type IdentityOrg = {
-  id: string
-  name: string
-  domain: string
-  members: number
-  sso: SsoState
-  created: string
-}
-
 export type IdentityRole = {
   id: string
   name: string

@@ -43,7 +43,7 @@ import {
   toEndpoint,
   toWebhookRequest,
 } from '@/domain/identity/adapters/webhook'
-import type { EndpointDraft, IdentityOrg, ReplaySummary, SsoState } from '@/domain/identity/types'
+import type { EndpointDraft, ReplaySummary } from '@/domain/identity/types'
 import type { Policy, Realm } from '@/domain/shared/types'
 import {
   CREDENTIAL_TIMEOUT_MS,
@@ -75,7 +75,6 @@ function useScope(): Scope {
 
 export const identityKeys = {
   all: ['identity'] as const,
-  orgs: ['identity', 'orgs'] as const,
   roles: ['identity', 'roles'] as const,
   defaultRoles: ['identity', 'default-roles'] as const,
   applications: (deploymentId: string, realm: string) =>
@@ -119,8 +118,6 @@ const deploymentPath = (scope: ScopeIds) => ({
   organisation_id: scope.orgId,
   deployment_id: scope.deploymentId,
 })
-
-export const useIdentityOrgs = () => useQuery({ queryKey: identityKeys.orgs, queryFn: db.listOrgs })
 
 export const useIdentityRoles = () =>
   useQuery({ queryKey: identityKeys.roles, queryFn: db.listRoles })
@@ -1231,29 +1228,6 @@ export function useSlowWait(active: boolean, slowAfterMs: number): boolean {
 
 const invalidate = (...keys: ReadonlyArray<readonly unknown[]>) =>
   Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })))
-
-export const createOrg = async (input: Parameters<typeof db.createOrg>[0]) => {
-  const created = await db.createOrg(input)
-  await invalidate(identityKeys.orgs)
-  return created
-}
-
-export const saveOrg = async (
-  id: string,
-  patch: Partial<Pick<IdentityOrg, 'name' | 'domain' | 'sso'>>
-) => {
-  const saved = await db.updateOrg(id, patch)
-  await invalidate(identityKeys.orgs)
-  return saved
-}
-
-export const requestSso = (id: string) => saveOrg(id, { sso: 'pending' satisfies SsoState })
-
-export const deleteOrg = async (id: string) => {
-  const removed = await db.removeOrg(id)
-  await invalidate(identityKeys.orgs)
-  return removed
-}
 
 export const createRole = async (input: Parameters<typeof db.createRole>[0]) => {
   const created = await db.createRole(input)

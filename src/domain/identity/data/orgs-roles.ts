@@ -1,39 +1,4 @@
-import type { IdentityOrg, IdentityRole } from '../types'
-
-export const IDENTITY_ORGS: IdentityOrg[] = [
-  {
-    id: 'a1c04e70-3b52-4d1a-9f68-2e7b0c5d1a01',
-    name: 'Clinique Sud',
-    domain: 'clinique-sud.fr',
-    members: 148,
-    sso: 'SAML',
-    created: 'Mar 30',
-  },
-  {
-    id: 'a1c04e70-3b52-4d1a-9f68-2e7b0c5d1a02',
-    name: 'Cabinet Dupont',
-    domain: 'cabinet-dupont.fr',
-    members: 6,
-    sso: '',
-    created: 'Jun 2',
-  },
-  {
-    id: 'a1c04e70-3b52-4d1a-9f68-2e7b0c5d1a03',
-    name: 'Hôpital Nord',
-    domain: 'hopital-nord.fr',
-    members: 412,
-    sso: 'OIDC',
-    created: 'Aug 14',
-  },
-  {
-    id: 'a1c04e70-3b52-4d1a-9f68-2e7b0c5d1a04',
-    name: 'Pharmacie Centrale',
-    domain: 'pharmacie-centrale.fr',
-    members: 9,
-    sso: 'pending',
-    created: 'Nov 27',
-  },
-]
+import type { IdentityRole } from '../types'
 
 export const IDENTITY_ROLES: IdentityRole[] = [
   {
