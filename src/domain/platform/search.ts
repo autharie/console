@@ -1,9 +1,7 @@
 import { asInt, asOneOf, asString, dropUndefined } from '@/lib/search'
 
-import { BILLING_METRIC_KEYS, type BillingMetricKey, ACTIVITY_KEYS } from './metrics'
-import { OFFER_KEYS } from './data/billing'
+import { ACTIVITY_KEYS } from './metrics'
 import { parseDay, RANGE_VALUES, type RangeValue } from './range'
-import type { OfferKey } from './types'
 
 type Paged = { page?: number; pageSize?: number }
 
@@ -33,15 +31,6 @@ export const parseOverviewSearch = (raw: Record<string, unknown>): OverviewSearc
   dropUndefined({
     ...ranged(raw),
     metric: asOneOf(raw.metric, ACTIVITY_KEYS, 'sig'),
-  })
-
-export type BillingSearch = RangeSearch & { offer?: OfferKey; bm?: BillingMetricKey }
-
-export const parseBillingSearch = (raw: Record<string, unknown>): BillingSearch =>
-  dropUndefined({
-    ...ranged(raw),
-    offer: asOneOf(raw.offer, OFFER_KEYS),
-    bm: asOneOf(raw.bm, BILLING_METRIC_KEYS, 'mrr'),
   })
 
 export type DeploymentsSearch = Paged & {

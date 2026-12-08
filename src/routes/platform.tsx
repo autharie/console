@@ -20,7 +20,6 @@ import { TenantContainer } from '@/domain/platform/pages/feature/tenant-containe
 import { TrailContainer } from '@/domain/platform/pages/feature/trail-container'
 import { UpgradesContainer } from '@/domain/platform/pages/feature/upgrades-container'
 import {
-  parseBillingSearch,
   parseDeploymentsSearch,
   parseFeaturesSearch,
   parseOrganisationsSearch,
@@ -52,7 +51,7 @@ const noSearch = (): Record<string, never> => ({})
 
 export const platformRoutes = [
   screen(`${base}/overview`, parseOverviewSearch, OverviewContainer),
-  screen(`${base}/billing`, parseBillingSearch, BillingContainer),
+  screen(`${base}/billing`, noSearch, BillingContainer),
   screen(`${base}/deployments`, parseDeploymentsSearch, DeploymentsContainer),
   screen(`${base}/organisations`, parseOrganisationsSearch, OrganisationsContainer),
   screen(`${base}/organisations/$organisationId`, parseTenantSearch, TenantContainer),
