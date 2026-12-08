@@ -1,7 +1,6 @@
 import { closeLayer, registerAction, registerSheet } from '@/components/mockup/layer'
 import { currentRoute, go, isSpaceRoute, realmPath, withSearch } from '@/lib/nav'
 
-import { ApplicationSheet } from './pages/feature/sheets/application-sheets'
 import {
   CedarSheet,
   ConnectAgentSheet,
@@ -19,7 +18,6 @@ import {
 } from './pages/feature/sheets/webhook-sheets'
 
 registerSheet('newrealm', () => <NewRealmSheet />)
-registerSheet('app', (id) => <ApplicationSheet id={id} />)
 registerSheet('newuser', () => <NewUserSheet />)
 registerSheet('importcsv', () => <ImportCsvSheet />)
 registerSheet('user', (id) => <UserSheet id={id} />)

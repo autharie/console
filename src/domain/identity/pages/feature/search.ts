@@ -35,6 +35,18 @@ export const parseApplications = (raw: Raw): ApplicationsSearch =>
     code: asOneOf(raw.code, ['js', 'rust', 'curl'] as const, 'js'),
   })
 
+export const APPLICATION_TABS = ['overview', 'access', 'settings', 'secret'] as const
+
+export type ApplicationTab = (typeof APPLICATION_TABS)[number]
+
+export type ApplicationDetailSearch = { tab?: ApplicationTab; code?: 'js' | 'rust' | 'curl' }
+
+export const parseApplicationTab = (raw: Raw): ApplicationDetailSearch =>
+  dropUndefined({
+    tab: asOneOf(raw.tab, APPLICATION_TABS, 'overview'),
+    code: asOneOf(raw.code, ['js', 'rust', 'curl'] as const, 'js'),
+  })
+
 export type UsersSearch = PageSearch & { q?: string }
 
 export const parseUsers = (raw: Raw): UsersSearch =>

@@ -1,7 +1,7 @@
-import type { ApplicationKind } from './application-form'
+import type { ApplicationType } from './application-type'
 
 export type SnippetInput = {
-  kind: ApplicationKind
+  kind: ApplicationType
   issuer: string
   clientId: string
   redirectUri?: string
@@ -68,6 +68,20 @@ export function applicationSnippet({ kind, issuer, clientId, redirectUri }: Snip
           '  -d grant_type=client_credentials \\',
           `  -d client_id=${clientId} \\`,
           `  -d 'client_secret=${SECRET_PLACEHOLDER}'`,
+        ].join('\n'),
+      }
+    case 'device':
+      return {
+        caption: 'curl',
+        code: [
+          `curl -X POST ${base}/protocol/openid-connect/auth/device \\`,
+          `  -d client_id=${clientId} \\`,
+          "  -d 'scope=openid profile'",
+          '',
+          `curl -X POST ${base}/protocol/openid-connect/token \\`,
+          '  -d grant_type=urn:ietf:params:oauth:grant-type:device_code \\',
+          `  -d client_id=${clientId} \\`,
+          "  -d 'device_code=<device_code from the first response>'",
         ].join('\n'),
       }
   }

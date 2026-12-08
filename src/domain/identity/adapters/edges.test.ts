@@ -71,15 +71,19 @@ describe('delivery', () => {
 
 describe('application and results', () => {
   it('prefers machine to machine over public', () => {
-    expect(applicationType({ serviceAccountEnabled: true, publicClient: true })).toBe(
-      'Machine to machine'
-    )
-    expect(applicationType({ serviceAccountEnabled: false, publicClient: false })).toBe(
-      'Web server'
-    )
+    expect(
+      applicationType({ serviceAccountEnabled: true, publicClient: true, clientType: 'public' })
+    ).toBe('Machine to machine')
+    expect(
+      applicationType({
+        serviceAccountEnabled: false,
+        publicClient: false,
+        clientType: 'confidential',
+      })
+    ).toBe('Server-rendered web app')
   })
 
-  it('copies redirect uris without sharing the array', () => {
+  it('maps redirect entries to their values', () => {
     const uris = ['https://a.test/cb']
     const app = toApplication(
       {
@@ -89,10 +93,9 @@ describe('application and results', () => {
         serviceAccountEnabled: false,
         publicClient: true,
       } as Parameters<typeof toApplication>[0],
-      { redirectUris: uris }
+      { redirectUris: uris.map((value) => ({ value })) }
     )
     expect(app.redirectUris).toEqual(uris)
-    expect(app.redirectUris).not.toBe(uris)
     expect(app.usageUnit).toBe('sign-ins')
   })
 

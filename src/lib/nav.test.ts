@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { identityPendingPath, parsePath, realmPath, spacePath, targetHref } from './nav'
+import {
+  applicationPath,
+  identityPendingPath,
+  parsePath,
+  realmPath,
+  spacePath,
+  targetHref,
+} from './nav'
 
 describe('the identity space of a deployment without a realm', () => {
   it('has a path of its own instead of one with an empty realm', () => {
@@ -40,5 +47,27 @@ describe('the identity space of a deployment without a realm', () => {
     expect(targetHref(spacePath('i', ids, 'users'))).toBe(
       '/o/org-1/deployments/dep-1/realms/realm-1/users'
     )
+  })
+})
+
+describe('the application page', () => {
+  it('has a path per application, and a tab only when it is not the overview', () => {
+    expect(targetHref(applicationPath('o', 'd', 'r', 'a1'))).toBe(
+      '/o/o/deployments/d/realms/r/applications/a1'
+    )
+    expect(targetHref(applicationPath('o', 'd', 'r', 'a1', 'overview'))).toBe(
+      '/o/o/deployments/d/realms/r/applications/a1'
+    )
+    expect(targetHref(applicationPath('o', 'd', 'r', 'a1', 'access'))).toBe(
+      '/o/o/deployments/d/realms/r/applications/a1?tab=access'
+    )
+  })
+
+  it('keeps the Applications tab selected', () => {
+    expect(parsePath('/o/o/deployments/d/realms/r/applications/a1')).toMatchObject({
+      lv: 'i',
+      p: 'applications',
+      rest: ['a1'],
+    })
   })
 })

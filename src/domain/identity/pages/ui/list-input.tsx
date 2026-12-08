@@ -3,6 +3,8 @@ import { useId, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Icon, Tag } from '@/components/mockup'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Switch } from '@/components/ui/switch'
+import { cn } from '@/lib/utils'
 
 import {
   addEntry,
@@ -11,6 +13,11 @@ import {
   type EntryValidator,
 } from '../../adapters/application-flow'
 import { MAX_ENTRIES } from '../../adapters/application-form'
+
+type EntryToggle = {
+  isOn: (entry: string) => boolean
+  onToggle: (entry: string, on: boolean) => void
+}
 
 type ListInputProps = {
   title: string
@@ -22,6 +29,7 @@ type ListInputProps = {
   onChange: (entries: string[]) => void
   validate: EntryValidator
   max?: number
+  toggle?: EntryToggle
 }
 
 export function ListInput({
@@ -34,6 +42,7 @@ export function ListInput({
   onChange,
   validate,
   max = MAX_ENTRIES,
+  toggle,
 }: ListInputProps) {
   const id = useId()
   const errorId = `${id}-error`
@@ -113,10 +122,23 @@ export function ListInput({
               key={entry}
               className='flex min-h-11 items-center gap-2.5 rounded-lg border border-border bg-surface py-1 pr-1.5 pl-3.5'
             >
-              <span className='min-w-0 flex-1 truncate font-mono text-[13px]' title={entry}>
+              <span
+                className={cn(
+                  'min-w-0 flex-1 truncate font-mono text-[13px]',
+                  toggle && !toggle.isOn(entry) && 'text-subtle line-through'
+                )}
+                title={entry}
+              >
                 {entry}
               </span>
               {isLocalEntry(entry) ? <Tag tone='wa'>Local</Tag> : null}
+              {toggle ? (
+                <Switch
+                  aria-label={`Enable ${entry}`}
+                  checked={toggle.isOn(entry)}
+                  onCheckedChange={(on) => toggle.onToggle(entry, on)}
+                />
+              ) : null}
               <Button
                 type='button'
                 variant='ghost'

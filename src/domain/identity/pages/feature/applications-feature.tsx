@@ -1,6 +1,6 @@
 import { useIdentityApplications, useSlowWait } from '@/api/identity.api'
 
-import { applicationNewPath, go } from '@/lib/nav'
+import { applicationNewPath, applicationPath, go } from '@/lib/nav'
 
 import { pagedTotal } from '../../adapters/application'
 import { ApplicationsPage } from '../ui/applications-page'
@@ -43,7 +43,7 @@ export function ApplicationsFeature() {
           onPageSize={(size) =>
             update({ pageSize: size === DEFAULT_PAGE_SIZE ? undefined : size, page: undefined })
           }
-          onOpen={(a) => update({ sheet: `app:${a.id}` })}
+          onOpen={(a) => go(applicationPath(orgId, deploymentId, realmId, a.id))}
           onNew={() => go(applicationNewPath(orgId, deploymentId, realmId))}
         />
       ) : null}

@@ -119,3 +119,37 @@ export const isLocalEntry = (value: string): boolean => /^http:\/\//i.test(value
 export function maskSecret(secret: string, shown: boolean): string {
   return shown ? secret : '•'.repeat(secret.length)
 }
+
+export const MAX_CLIENT_ID = 63
+
+export function slugifyClientId(name: string): string {
+  return name
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '-')
+    .replace(/^-+/, '')
+    .slice(0, MAX_CLIENT_ID)
+    .replace(/-+$/, '')
+}
+
+export function clientIdError(value: string): string | null {
+  if (!value) return 'Give the application a client ID'
+  if (!/^[a-z0-9][a-z0-9_-]{0,62}$/.test(value)) {
+    return `Use 1 to ${MAX_CLIENT_ID} lowercase letters, digits, hyphens or underscores, starting with a letter or digit.`
+  }
+  return null
+}
+
+export type ClientIdState = { value: string; manual: boolean }
+
+export const followName = (state: ClientIdState, name: string): ClientIdState =>
+  state.manual ? state : { value: slugifyClientId(name), manual: false }
+
+export const editClientId = (value: string): ClientIdState => ({
+  value,
+  manual: true,
+})
+
+export const isClientIdRejection = (message: string): boolean =>
+  /client[ _-]?id/i.test(message) && /already|in use|exists|taken|duplicate|invalid/i.test(message)
