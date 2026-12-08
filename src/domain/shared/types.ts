@@ -92,8 +92,6 @@ export type Webhook = {
   successRate: string
 }
 
-export type RetryPolicy = { att?: number; base?: number; max?: number; tot?: number }
-
 export type HeaderPair = { name: string; value: string }
 
 export type Endpoint = {
@@ -102,10 +100,8 @@ export type Endpoint = {
   url: string
   desc: string
   events: string[]
-  enabled: boolean
   broken: boolean
   headers: HeaderPair[]
-  retry: RetryPolicy | null
 }
 
 export type DataPlane = {

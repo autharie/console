@@ -1,23 +1,12 @@
-import { USERS } from '@/domain/shared/data/users'
-import type { Application, Endpoint, User } from '@/domain/shared/types'
+import type { Application, User } from '@/domain/shared/types'
 import { APPLICATION_KINDS } from '@/domain/identity/data/constants'
 import {
   DEFAULT_ROLE_NAMES,
   IDENTITY_ORGS,
   IDENTITY_ROLES,
 } from '@/domain/identity/data/orgs-roles'
-import { buildDeliveries } from '@/domain/identity/data/webhooks'
 import { slug } from '@/domain/identity/lib/text'
-import type {
-  ApplicationKind,
-  Delivery,
-  EndpointOverlay,
-  IdentityOrg,
-  IdentityRole,
-  ReplaySummary,
-  SsoState,
-} from '@/domain/identity/types'
-import { NOW } from '@/lib/seeded'
+import type { ApplicationKind, IdentityOrg, IdentityRole, SsoState } from '@/domain/identity/types'
 
 import { respond } from './respond'
 import * as shared from './shared.db'
@@ -26,10 +15,7 @@ const db = {
   orgs: structuredClone(IDENTITY_ORGS),
   roles: structuredClone(IDENTITY_ROLES),
   defaultRoles: [...DEFAULT_ROLE_NAMES],
-  deliveries: buildDeliveries(USERS.length),
   createdApplications: [] as Application[],
-  overlays: {} as Record<string, EndpointOverlay>,
-  tick: 0,
 }
 
 export const peek = {
@@ -41,14 +27,7 @@ export const peek = {
 export const listOrgs = () => respond(db.orgs)
 export const listRoles = () => respond(db.roles)
 export const listDefaultRoles = () => respond(db.defaultRoles)
-export const listMockDeliveries = () => respond(db.deliveries)
 export const listCreatedApplications = () => respond(db.createdApplications)
-export const listEndpointOverlays = () => respond(db.overlays)
-
-export const setEndpointOverlay = (id: string, patch: EndpointOverlay) => {
-  db.overlays[id] = { ...db.overlays[id], ...patch }
-  return respond(db.overlays[id])
-}
 
 export type NewApplication = { name: string; kind: ApplicationKind; uri: string }
 
@@ -154,72 +133,3 @@ export function removeDefaultRole(name: string) {
   db.defaultRoles = db.defaultRoles.filter((n) => n !== name)
   return respond(name)
 }
-
-export function dropEndpointRecords(id: string) {
-  db.deliveries = db.deliveries.filter((d) => d.endpointId !== id)
-  delete db.overlays[id]
-  return respond(id)
-}
-
-function appendDelivery(endpoint: Endpoint, event: string, from?: Delivery): Delivery {
-  db.tick += 1
-  const bad = endpoint.broken
-  const delivery: Delivery = {
-    id: crypto.randomUUID(),
-    endpointId: endpoint.id,
-    event,
-    at: NOW.getTime() + db.tick * 60000,
-    status: bad ? 'er' : 'ok',
-    code: bad ? 410 : event === 'user.created' ? 201 : 200,
-    ms: bad ? 110 : 60 + Math.round(Math.random() * 90),
-    attempts: 1,
-    userIndex: from ? from.userIndex : 0,
-    replays: 0,
-  }
-  db.deliveries.unshift(delivery)
-  return delivery
-}
-
-export function sendTestEvent(endpoint: Endpoint) {
-  if (!endpoint.enabled) return respond(null)
-  return respond(appendDelivery(endpoint, endpoint.events[0]))
-}
-
-export const isMockDelivery = (id: string) => db.deliveries.some((d) => d.id === id)
-
-function replayOne(delivery: Delivery, endpoint: Endpoint): Delivery {
-  const created = appendDelivery(endpoint, delivery.event, delivery)
-  created.replayOf = delivery.id
-  delivery.replays += 1
-  delivery.replayResult = created.status === 'ok' ? 'ok' : 'er'
-  return created
-}
-
-export function replayMockDelivery(
-  id: string,
-  endpoint: Endpoint
-): Promise<Delivery | 'disabled' | null> {
-  const delivery = db.deliveries.find((d) => d.id === id)
-  if (!delivery) return respond(null)
-  if (!endpoint.enabled) return respond('disabled')
-  return respond(replayOne(delivery, endpoint))
-}
-
-export function replayMockDeliveries(
-  items: ReadonlyArray<{ id: string; endpoint: Endpoint }>
-): Promise<ReplaySummary> {
-  const summary: ReplaySummary = { ok: 0, er: 0, skip: 0 }
-  items.forEach(({ id, endpoint }) => {
-    const delivery = db.deliveries.find((d) => d.id === id)
-    if (!delivery) return
-    if (!endpoint.enabled) {
-      summary.skip += 1
-      return
-    }
-    const created = replayOne(delivery, endpoint)
-    if (created.status === 'ok') summary.ok += 1
-    else summary.er += 1
-  })
-  return respond(summary)
-}
-

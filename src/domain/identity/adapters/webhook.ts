@@ -1,11 +1,11 @@
 import type { Schemas } from '@/api/api.client'
 
 import { hostOf } from '../lib/text'
-import type { ApiEndpoint, EndpointDraft, EndpointOverlay } from '../types'
+import type { ApiEndpoint, EndpointDraft } from '../types'
 
 const MAX_NAME = 100
 
-export function toEndpoint(view: Schemas.WebhookView, overlay?: EndpointOverlay): ApiEndpoint {
+export function toEndpoint(view: Schemas.WebhookView): ApiEndpoint {
   const state = view.state
   return {
     id: view.id,
@@ -13,10 +13,8 @@ export function toEndpoint(view: Schemas.WebhookView, overlay?: EndpointOverlay)
     url: view.endpoint,
     desc: view.description ?? '',
     events: [...view.events],
-    enabled: overlay?.enabled ?? true,
     broken: state.phase === 'Failed',
     headers: view.headers.map((name) => ({ name, value: '' })),
-    retry: overlay?.retry ?? null,
     phase: state.phase,
     ...(state.phase === 'Failed' ? { reason: state.reason } : {}),
     secretVersion: view.secret_version ?? null,

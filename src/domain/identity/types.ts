@@ -1,6 +1,6 @@
-import type { Endpoint, HeaderPair, Policy, RetryPolicy } from '@/domain/shared/types'
+import type { Endpoint, HeaderPair, Policy } from '@/domain/shared/types'
 
-export type { Endpoint, HeaderPair, RetryPolicy }
+export type { Endpoint, HeaderPair }
 
 export type SsoState = '' | 'SAML' | 'OIDC' | 'pending'
 
@@ -34,8 +34,6 @@ export type ApiEndpoint = Endpoint & {
 
 export type EndpointDraft = Omit<Endpoint, 'id' | 'broken'>
 
-export type EndpointOverlay = { enabled?: boolean; retry?: RetryPolicy | null }
-
 export type DeliveryStatus = 'ok' | 'er' | 'wa'
 
 export type Delivery = {
@@ -45,13 +43,8 @@ export type Delivery = {
   at: number
   status: DeliveryStatus
   code: number
-  ms: number
   attempts: number
-  userIndex: number
-  replayOf?: string
-  replays: number
-  replayResult?: 'ok' | 'er'
-  api?: { lastError: string | null; updatedAt: number }
+  api: { lastError: string | null; updatedAt: number }
 }
 
 export type ApplicationKind = 'spa' | 'web' | 'native' | 'm2m' | 'mcp'

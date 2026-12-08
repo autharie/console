@@ -136,12 +136,7 @@ export function WebhooksFeature() {
               anchor={anchor}
               items={[
                 { label: 'Edit', pick: `sh:hook:${endpoint.id}` },
-                { label: 'Send test event', onSelect: () => void actions.testEvent(endpoint) },
                 { label: 'View deliveries', pick: `act:hookdel:${endpoint.id}` },
-                {
-                  label: endpoint.enabled ? 'Disable' : 'Enable',
-                  onSelect: () => void actions.toggle(endpoint),
-                },
                 null,
                 { label: 'Delete…', onSelect: () => actions.confirmDelete(endpoint), danger: true },
               ]}
@@ -212,7 +207,7 @@ export function DeliveriesFeature() {
     confirmReplay(
       [...targets].reverse(),
       `Replay ${targets.length} failed deliveries?`,
-      `They are sent again, oldest first, to ${names.join(', ')}. The original attempts stay in the history. Deliveries to a disabled endpoint are skipped.`,
+      `They are sent again, oldest first, to ${names.join(', ')}. The original attempts stay in the history.`,
       `Replay ${targets.length}`
     )
   }
@@ -221,7 +216,7 @@ export function DeliveriesFeature() {
     confirmReplay(
       live.filter((d) => selected.includes(d.id)).reverse(),
       `Replay ${selected.length} selected ${selected.length > 1 ? 'deliveries' : 'delivery'}?`,
-      'They are sent again, oldest first, to their endpoints. The original attempts stay in the history. Deliveries to a disabled endpoint are skipped.',
+      'They are sent again, oldest first, to their endpoints. The original attempts stay in the history.',
       `Replay ${selected.length}`
     )
 

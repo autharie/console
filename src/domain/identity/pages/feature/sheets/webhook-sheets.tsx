@@ -2,7 +2,6 @@ import {
   useCreateEndpoint,
   useDeliveries,
   useEndpoints,
-  useIdentityUsers,
   useRealmName,
   useSaveEndpoint,
   useWebhookEvents,
@@ -28,18 +27,9 @@ import { isRealmAllowed } from '../../../adapters/webhook-catalog'
 import { messageOf } from '../../../lib/errors'
 import { hostOf } from '../../../lib/text'
 import {
-  cumulativeDelay,
   deliveryDate,
   deliveryMinute,
-  deliveryLabel,
-  deliveryPayload,
-  deliveryResponse,
-  deliveryTime,
-  effectiveRetry,
   endpointHealth,
-  formatDuration,
-  formatSeconds,
-  deliveryRef,
   clockOf,
   relativeTime,
   replayTargets,
@@ -182,9 +172,6 @@ function EndpointEditor({ endpoint }: { endpoint: ApiEndpoint }) {
               <Button variant='outlineDanger' onClick={() => actions.confirmDelete(endpoint)}>
                 Delete
               </Button>
-              <Button variant='ghost' onClick={() => void actions.testEvent(endpoint)}>
-                Send test event
-              </Button>
             </>
           }
         />
@@ -252,7 +239,7 @@ function EndpointEditor({ endpoint }: { endpoint: ApiEndpoint }) {
       ) : (
         <Box>
           <div className='px-5 py-8 text-center text-[13.5px] text-muted-foreground'>
-            No delivery yet. Send a test event to check the endpoint answers 2xx.
+            No delivery yet.
           </div>
         </Box>
       )}
@@ -272,7 +259,6 @@ function CloseOnly() {
 export function DeliverySheet({ id }: { id: string }) {
   const deliveries = useDeliveries().data
   const endpoints = useEndpoints().data
-  const users = useIdentityUsers().data
   const replays = useReplayActions()
   const delivery = deliveries?.find((d) => d.id === id)
   const endpoint = endpoints?.find((e) => e.id === delivery?.endpointId)
@@ -283,19 +269,8 @@ export function DeliverySheet({ id }: { id: string }) {
       </SheetShell>
     )
   }
-  const api = Boolean(delivery?.api)
-  if (!delivery || !endpoint || (!api && !users?.length)) return null
-  const policy = effectiveRetry(endpoint.retry)
-  const user = users?.length ? users[delivery.userIndex % users.length] : undefined
-  const tries = Array.from({ length: delivery.attempts }, (_, k) => ({
-    number: k + 1,
-    at: delivery.at + cumulativeDelay(policy, k) * 1000,
-    last: k === delivery.attempts - 1,
-  }))
-  const response = deliveryResponse(delivery)
-  const replayLabel =
-    delivery.status === 'wa' ? 'Retry now' : delivery.replays ? 'Replay again' : 'Replay'
-  const original = delivery.replayOf
+  if (!delivery || !endpoint) return null
+  const replayLabel = delivery.status === 'wa' ? 'Retry now' : 'Replay'
   return (
     <SheetShell
       sheetKey={`del:${id}`}
@@ -348,113 +323,24 @@ export function DeliverySheet({ id }: { id: string }) {
                 </>
               ),
             },
-            ...(api ? [] : [{ label: 'Duration', value: formatDuration(delivery.ms) }]),
-            {
-              label: 'Attempts',
-              value: api ? `${delivery.attempts}` : `${delivery.attempts} of ${policy.att}`,
-            },
+            { label: 'Attempts', value: `${delivery.attempts}` },
             {
               label: 'Delivery ID',
-              value: (
-                <CopyButton
-                  value={api ? delivery.id : deliveryRef(delivery.id)}
-                  strong
-                  onCopied={() => toast('Copied')}
-                />
-              ),
+              value: <CopyButton value={delivery.id} strong onCopied={() => toast('Copied')} />,
             },
-            ...(original
-              ? [
-                  {
-                    label: 'Replay of',
-                    value: (
-                      <CopyButton
-                        value={deliveryRef(original)}
-                        strong
-                        onCopied={() => toast('Copied')}
-                      />
-                    ),
-                  },
-                ]
-              : []),
-            ...(delivery.replays
-              ? [
-                  {
-                    label: 'Replayed',
-                    value: (
-                      <>
-                        {delivery.replays} time{delivery.replays > 1 ? 's' : ''} · last result{' '}
-                        {delivery.replayResult === 'ok' ? (
-                          <span className='text-ok'>succeeded</span>
-                        ) : (
-                          <span className='text-er'>failed</span>
-                        )}
-                      </>
-                    ),
-                  },
-                ]
-              : []),
           ]}
         />
       </Box>
-      {!api && (delivery.attempts > 1 || delivery.status === 'er') ? (
-        <>
-          <SectionTitle
-            title='Attempts'
-            description={`Up to ${policy.att} attempts, backing off from ${formatSeconds(policy.base)} to ${formatSeconds(policy.max)}.`}
-          />
-          <Box>
-            <DataTable
-              dense
-              rows={tries}
-              rowKey={(t) => t.number}
-              columns={[
-                { key: 'n', header: 'Attempt', cell: (t) => `#${t.number}` },
-                { key: 'time', header: 'Time', cell: (t) => <Mono>{deliveryTime(t.at)}</Mono> },
-                {
-                  key: 'result',
-                  header: 'Result',
-                  cell: (t) =>
-                    t.last ? (
-                      <DeliveryStatusDot delivery={delivery} />
-                    ) : (
-                      <StatusDot tone='er'>
-                        {deliveryLabel({ status: 'er', code: delivery.code })}
-                      </StatusDot>
-                    ),
-                },
-              ]}
-            />
-          </Box>
-        </>
-      ) : null}
-      {api ? (
-        <>
-          <SectionTitle title='Last answer' />
-          <div className='mb-2'>
-            <DeliveryStatusDot delivery={delivery} />
-          </div>
-          <CodeBlock>
-            {delivery.api?.lastError ?? <Muted>No error reported for this delivery.</Muted>}
-          </CodeBlock>
-          <Callout tone='neutral' icon='info' className='mt-4'>
-            The request and the response body are not kept by the API.
-          </Callout>
-        </>
-      ) : null}
-      {api || !user ? null : (
-        <>
-          <SectionTitle title='Request' />
-          <CodeBlock>
-            {`POST ${endpoint.url}\nContent-Type: application/json\nAutharie-Signature: t=${Math.round(delivery.at / 1000)},v1=9f2c…e41a\nAutharie-Event: ${delivery.event}\n\n${deliveryPayload(delivery, user)}`}
-          </CodeBlock>
-          <SectionTitle title='Response' />
-          <div className='mb-2'>
-            <DeliveryStatusDot delivery={delivery} />
-          </div>
-          <CodeBlock>{response || <Muted>No response: the connection timed out.</Muted>}</CodeBlock>
-        </>
-      )}
+      <SectionTitle title='Last answer' />
+      <div className='mb-2'>
+        <DeliveryStatusDot delivery={delivery} />
+      </div>
+      <CodeBlock>
+        {delivery.api.lastError ?? <Muted>No error reported for this delivery.</Muted>}
+      </CodeBlock>
+      <Callout tone='neutral' icon='info' className='mt-4'>
+        The request and the response body are not kept by the API.
+      </Callout>
     </SheetShell>
   )
 }

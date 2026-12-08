@@ -1,12 +1,5 @@
 import { isHttpsUrl } from '../../../lib/text'
-import {
-  headerError,
-  retryErrors,
-  retryFromDraft,
-  retryToDraft,
-  type HeaderDraft,
-  type RetryDraft,
-} from '../../../lib/webhooks'
+import { headerError, type HeaderDraft } from '../../../lib/webhooks'
 import type { Endpoint, EndpointDraft } from '../../../types'
 import { checkRules, useFields, type Errors } from '../form-state'
 
@@ -15,18 +8,15 @@ export type EndpointFormValues = {
   url: string
   desc: string
   events: string[]
-  enabled: boolean
   headers: HeaderDraft[]
-} & RetryDraft
+}
 
 export const endpointInitial = (endpoint: Endpoint | null): EndpointFormValues => ({
   name: endpoint?.name ?? '',
   url: endpoint?.url ?? '',
   desc: endpoint?.desc ?? '',
   events: endpoint ? [...endpoint.events] : ['user.created'],
-  enabled: endpoint ? endpoint.enabled : true,
   headers: (endpoint?.headers ?? []).map((h) => ({ name: h.name, value: '', kept: true })),
-  ...retryToDraft(endpoint?.retry ?? null),
 })
 
 export type EndpointForm = ReturnType<typeof useEndpointForm>
@@ -56,9 +46,6 @@ export function validateEndpoint(
   if (values.name.trim().length > 80) errors.name = '80 characters at most'
   const headers = headerError(values.headers, previous?.headers ?? [])
   if (headers.error) errors.hdr = headers.error
-  Object.entries(retryErrors(values)).forEach(([k, v]) => {
-    if (v) errors[k] = v
-  })
   if (Object.keys(errors).length) return { ok: false, errors, toast: true }
   return {
     ok: true,
@@ -67,9 +54,7 @@ export function validateEndpoint(
       url,
       desc: values.desc.trim(),
       events: values.events,
-      enabled: values.enabled,
       headers: headers.headers,
-      retry: retryFromDraft(values),
     },
   }
 }
