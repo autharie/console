@@ -9,8 +9,9 @@ import {
   useQuotas,
   useReleaseAvailability,
   useTrafficMetrics,
+  useIssuer,
 } from '@/api/deployment.api'
-import { useIssuer, useMembers } from '@/api/shared.api'
+import { useMembers } from '@/api/shared.api'
 import { Box, EmptyState } from '@/components/mockup'
 import { toast } from '@/components/mockup/layer'
 import { NavLink } from '@/components/shell/nav-link'
@@ -73,7 +74,7 @@ export function OverviewFeature({ orgId, deploymentId, search, onSearch }: Props
     (userId) => members?.find((m) => m.userId === userId)?.name
   )
   const actions = useActions(deploymentId)
-  const issuer = useIssuer().data ?? ''
+  const issuer = useIssuer(deploymentId)
   useSheetFromUrl(search.sheet)
 
   const [, , labelAxis, labelFull] = RANGE[range]
@@ -176,7 +177,7 @@ export function OverviewFeature({ orgId, deploymentId, search, onSearch }: Props
           />
           {view ? (
             <InstanceBox
-              host={view.hostname ?? (issuer ? new URL(issuer).host : '')}
+              host={view.hostname ?? ''}
               issuer={issuer}
               version={view.version}
               latest={next?.version ?? null}

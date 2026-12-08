@@ -1,3 +1,4 @@
+import { useDeploymentDetail } from '@/api/deployment.api'
 import { useCreateRealm } from '@/api/identity.api'
 import { useRealms } from '@/api/shared.api'
 import { closeLayer, toast } from '@/components/mockup/layer'
@@ -8,7 +9,6 @@ import { useClearSheetOnClose } from '@/lib/sheet-param'
 
 import { messageOf } from '../../../lib/errors'
 import { isRealmName, slug } from '../../../lib/text'
-import { ISSUER_HOST } from '../../../data/constants'
 import { Mono, TextField } from '../../ui/form'
 import { checkRules, reportErrors, useFields } from '../form-state'
 import { SheetShell, SubmitFooter } from '../sheet-kit'
@@ -20,6 +20,7 @@ export function NewRealmSheet() {
   const create = useCreateRealm()
   const { values, set, errors, setErrors } = useFields({ name: '', disp: '' })
   const space = isSpaceRoute(route) ? route : null
+  const hostname = useDeploymentDetail(space?.deploymentId ?? '').data?.view.hostname
 
   const submit = async () => {
     const found = checkRules([
@@ -73,7 +74,7 @@ export function NewRealmSheet() {
           <>
             Issuer:{' '}
             <Mono>
-              {ISSUER_HOST}/realms/{slug(values.name) || 'name'}
+              {hostname ?? 'your-deployment'}/realms/{slug(values.name) || 'name'}
             </Mono>
           </>
         }

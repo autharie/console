@@ -8,7 +8,6 @@ export const sharedKeys = {
   orgDeployments: (orgId: string) => ['shared', 'deployments', orgId] as const,
   realms: ['shared', 'realms'] as const,
   deploymentRealms: (deploymentId: string) => ['shared', 'realms', deploymentId] as const,
-  issuer: ['shared', 'issuer'] as const,
   applications: ['shared', 'applications'] as const,
   users: ['shared', 'users'] as const,
   members: ['shared', 'members'] as const,

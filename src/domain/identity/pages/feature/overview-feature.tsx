@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 
 import { useActiveUsers, useRealm } from '@/api/identity.api'
-import { useIssuer } from '@/api/shared.api'
+import { useIssuer } from '@/api/deployment.api'
 import { EmptyState } from '@/components/mockup'
 import { openSheetByKey, toast } from '@/components/mockup/layer'
 import { deploymentPath, realmPath } from '@/lib/nav'
@@ -30,7 +30,7 @@ export function OverviewFeature() {
   useSheetFromUrl(search.sheet)
   const realm = useRealm(realmId)
   const activeUsers = useActiveUsers()
-  const issuer = useIssuer().data ?? ''
+  const issuer = useIssuer(deploymentId, realmId)
   const range: OverviewRange = search.range ?? '30d'
   const metric = metricOf(search.metric)
   const win = useMemo(

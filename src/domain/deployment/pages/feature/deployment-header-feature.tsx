@@ -3,8 +3,8 @@ import {
   useReleaseAvailability,
   useUpgradeInFlight,
   useDeployment,
+  useIssuer,
 } from '@/api/deployment.api'
-import { useIssuer } from '@/api/shared.api'
 import { Icon } from '@/components/mockup'
 import { Menu, toast } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
@@ -23,13 +23,13 @@ export function DeploymentHeaderFeature({ orgId, deploymentId, onUpgrade }: Prop
   const detail = useDeploymentDetail(deploymentId).data?.view
   const releases = useReleaseAvailability(deploymentId).data
   useUpgradeInFlight(deploymentId)
-  const issuer = useIssuer().data ?? ''
-  const host = detail?.hostname ?? (issuer ? new URL(issuer).host : '')
+  const issuer = useIssuer(deploymentId)
+  const host = detail?.hostname ?? ''
   const next = detail && releases ? nextRelease(releases, detail.version) : null
   const stopped = isStopped(detail?.status)
 
   const copyIssuer = () => {
-    void navigator.clipboard?.writeText(host ? `https://${host}` : issuer)
+    void navigator.clipboard?.writeText(issuer)
     toast('Copied')
   }
 

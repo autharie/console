@@ -72,6 +72,7 @@ import type {
   TrafficRange,
 } from '@/domain/deployment/types'
 import { parseJson, parseUserPage } from '@/domain/identity/adapters/iam-result'
+import { realmIssuer } from '@/domain/shared/logic/issuer'
 import type { Deployment } from '@/domain/shared/types'
 import { getAccessToken } from '@/lib/auth'
 import { appConfig } from '@/lib/config'
@@ -79,7 +80,7 @@ import { isSpaceRoute, useRoute } from '@/lib/nav'
 
 import { createApi, isApiError } from './http'
 import * as db from './mock/deployment.db'
-import { useDeployments } from './shared.api'
+import { useDeployments, useRealms } from './shared.api'
 import { sharedKeys } from './shared.keys'
 
 export const deploymentKeys = {
@@ -172,6 +173,13 @@ export function useDeploymentDetail(deploymentId: string) {
     enabled: Boolean(orgId && deploymentId),
     refetchInterval: (query) => detailPollMs(query.state.data?.view.status),
   })
+}
+
+export function useIssuer(deploymentId: string, realmId?: string): string {
+  const hostname = useDeploymentDetail(deploymentId).data?.view.hostname
+  const realms = useRealms().data?.filter((r) => r.deploymentId === deploymentId)
+  const realm = realmId ? realms?.find((r) => r.id === realmId) : realms?.[0]
+  return realmIssuer(hostname ?? undefined, realm?.name)
 }
 
 export function useBackupSchedule(deploymentId: string) {

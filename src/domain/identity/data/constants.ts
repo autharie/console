@@ -1,7 +1,5 @@
 import type { ApplicationKind, MetricDef, OverviewRange } from '../types'
 
-export const ISSUER_HOST = 'auth.acme-sante.fr'
-
 export const MCP_ENDPOINT = 'https://auth.acme-sante.fr/mcp/customers'
 
 export const APPLICATION_KINDS: Record<ApplicationKind, string> = {

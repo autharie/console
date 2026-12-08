@@ -3,7 +3,6 @@ import { FLEET_DEPLOYMENTS } from '@/domain/shared/data/deployments'
 import { ENDPOINTS } from '@/domain/shared/data/endpoints'
 import { EXIT_REASON_COUNTS, EXIT_REASON_LABEL } from '@/domain/shared/data/exit-reasons'
 import { POLICIES } from '@/domain/shared/data/policies'
-import { ISSUER } from '@/domain/shared/data/realms'
 import { RELEASES } from '@/domain/shared/data/releases'
 import { SUPPORT_WAITING } from '@/domain/shared/data/support'
 import { TENANTS } from '@/domain/shared/data/tenants'
@@ -92,7 +91,6 @@ export const peek = {
 }
 
 export const listFleetDeployments = () => respond(db.deployments)
-export const getIssuer = () => respond(ISSUER)
 export const listApplications = () => respond(db.applications)
 export const listUsers = () => respond(db.users)
 export const listPolicies = () => respond(db.policies)
