@@ -19,7 +19,6 @@ import { brandingRoutes } from '@/routes/branding'
 import { identityRoutes } from '@/routes/identity'
 import { infraRoutes } from '@/routes/infra'
 import { themeRoutes } from '@/routes/theme'
-import { mailBuilderRoutes } from '@/routes/mail-builder'
 import { orgRoutes } from '@/routes/org'
 import { platformRoutes } from '@/routes/platform'
 import { supportRoutes } from '@/routes/support'
@@ -121,7 +120,6 @@ const routeTree = rootRoute.addChildren([
   ...infraRoutes,
   ...identityRoutes,
   ...brandingRoutes,
-  ...mailBuilderRoutes,
   ...themeRoutes,
   ...supportRoutes,
   ...platformRoutes,
