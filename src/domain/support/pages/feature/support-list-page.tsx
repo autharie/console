@@ -15,7 +15,7 @@ const DEFAULT_PAGE_SIZE = 10
 type Props = { orgId: string; search: SupportListSearch }
 
 export function SupportListPage({ orgId, search }: Props) {
-  const tickets = useTickets().data
+  const tickets = useTickets(orgId).data
   const organisations = useOrganisations().data
   const [query, setQuery] = useState(search.q ?? '')
   const [syncedQ, setSyncedQ] = useState(search.q)
@@ -29,7 +29,7 @@ export function SupportListPage({ orgId, search }: Props) {
   const status: StatusFilter = search.status ?? 'all'
   const type: TypeFilter = search.type ?? 'all'
   const q = search.q ?? ''
-  const mine = tickets.filter((t) => t.orgId === orgId)
+  const mine = tickets
   const matching = filterTickets(mine, { status, type, q })
   const pageSize = search.pageSize ?? DEFAULT_PAGE_SIZE
   const { rows } = paginate(matching, search.page ?? 1, pageSize)

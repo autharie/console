@@ -5,7 +5,6 @@ import {
   Callout,
   CopyButton,
   EmptyState,
-  Icon,
   PageHeader,
   RowList,
   StatusBadge,
@@ -15,7 +14,6 @@ import {
 import { toast } from '@/components/mockup/layer'
 import { NavLink } from '@/components/shell/nav-link'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Textarea } from '@/components/ui/textarea'
 import type { Target } from '@/lib/nav'
 
@@ -23,24 +21,14 @@ import { categoryLabel, severityOf, STATUS_LABEL } from '../../data/catalog'
 import { dateTime, relative } from '../../format'
 import type { Ticket, TicketStatus } from '../../types'
 import { MessageItem } from './message-item'
-import { SelectField } from './select-field'
-import { CopyJsonButton, SnapshotView } from './snapshot-view'
+import { ContextView, CopyJsonButton } from './context-view'
 
 const BADGE_TONE: Record<TicketStatus, StatusTone> = { open: 'in', wait: 'neutral', done: 'ok' }
 
-const STAFF_STATUS = [
-  ['open', 'Open'],
-  ['wait', 'Awaiting customer'],
-  ['done', 'Resolved'],
-] as const
-
 type DetailHandlers = {
-  onReply: (text: string, note: boolean) => void
+  onReply: (text: string) => void
   onResolve: () => void
   onReopen: () => void
-  onStatus: (status: TicketStatus) => void
-  onDiagnostics: () => void
-  onAssign: () => void
 }
 
 type TicketDetailViewProps = DetailHandlers & {
@@ -99,13 +87,9 @@ function Meta({ ticket, staff }: { ticket: Ticket; staff: boolean }) {
 
 function ReplyBox({ staff, onReply }: { staff: boolean; onReply: DetailHandlers['onReply'] }) {
   const [text, setText] = useState('')
-  const [note, setNote] = useState(false)
   const send = () => {
-    onReply(text, staff && note)
-    if (text.trim()) {
-      setText('')
-      setNote(false)
-    }
+    onReply(text)
+    if (text.trim()) setText('')
   }
   return (
     <Box>
@@ -121,11 +105,6 @@ function ReplyBox({ staff, onReply }: { staff: boolean; onReply: DetailHandlers[
           placeholder={staff ? 'Write to the customer' : 'Add details or answer the question'}
         />
         <div className='mt-2.5 flex flex-wrap items-center gap-2'>
-          {staff ? (
-            <label className='inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-border bg-background pr-2.5 pl-1.5 font-mono text-[12.5px] text-muted-foreground'>
-              <Checkbox checked={note} onCheckedChange={setNote} /> Internal note
-            </label>
-          ) : null}
           <span className='flex-1' />
           <Button variant='pri' className='h-9' onClick={send}>
             Send
@@ -136,9 +115,9 @@ function ReplyBox({ staff, onReply }: { staff: boolean; onReply: DetailHandlers[
   )
 }
 
-function Thread({ ticket, staff }: { ticket: Ticket; staff: boolean }) {
+function Thread({ ticket }: { ticket: Ticket }) {
   const list = useRef<HTMLDivElement>(null)
-  const messages = ticket.messages.filter((m) => staff || m.who !== 'note')
+  const messages = ticket.messages
   const previous = useRef(messages.length)
   useEffect(() => {
     if (messages.length !== previous.current) {
@@ -194,51 +173,38 @@ function CustomerDetails({ ticket }: { ticket: Ticket }) {
 function StaffPanels({
   ticket,
   dataPlaneTarget,
-  onStatus,
-  onDiagnostics,
-  onAssign,
-}: Pick<TicketDetailViewProps, 'ticket' | 'dataPlaneTarget'> &
-  Pick<DetailHandlers, 'onStatus' | 'onDiagnostics' | 'onAssign'>) {
+}: Pick<TicketDetailViewProps, 'ticket' | 'dataPlaneTarget'>) {
   const { context } = ticket
-  const taken = context.taken_at.replace('T', ' ').replace('Z', ' UTC')
+  const taken = typeof context.taken_at === 'string' ? context.taken_at : null
+  const empty = Object.keys(context).length === 0
   return (
     <>
       <Box title='Context sent with the request'>
         <div className='px-4 pt-1 pb-3'>
-          <div className='my-2 flex flex-wrap items-center justify-between gap-2'>
-            <span className='text-[12.5px] text-muted-foreground'>Taken {taken}</span>
-            <CopyJsonButton context={context} />
-          </div>
-          <SnapshotView context={context} />
+          {empty ? (
+            <p className='m-0 py-2 text-[12.5px] text-subtle'>No context was attached.</p>
+          ) : (
+            <>
+              <div className='my-2 flex flex-wrap items-center justify-between gap-2'>
+                <span className='text-[12.5px] text-muted-foreground'>
+                  {taken ? `Taken ${taken}` : ''}
+                </span>
+                <CopyJsonButton context={context} />
+              </div>
+              <ContextView context={context} />
+            </>
+          )}
         </div>
       </Box>
-      <Box title='Staff'>
-        <div className='grid gap-2.5 p-4'>
-          <div className='grid gap-1.5'>
-            <span className='text-[13px] font-medium'>Status</span>
-            <SelectField
-              label='Status'
-              value={ticket.status}
-              options={STAFF_STATUS}
-              onChange={(v) => onStatus(v as TicketStatus)}
-            />
-          </div>
-          <div className='flex flex-wrap gap-2'>
-            <Button size='sm' onClick={onDiagnostics}>
-              <Icon name='sliders' />
-              Run diagnostics
-            </Button>
-            <Button variant='ghost' size='sm' onClick={onAssign}>
-              Assign to me
-            </Button>
-          </div>
-          {ticket.type === 'dep' && dataPlaneTarget ? (
+      {ticket.type === 'dep' && dataPlaneTarget ? (
+        <Box title='Staff'>
+          <div className='grid gap-2.5 p-4'>
             <Button size='sm' asChild>
               <NavLink dest={dataPlaneTarget}>Open the data plane</NavLink>
             </Button>
-          ) : null}
-        </div>
-      </Box>
+          </div>
+        </Box>
+      ) : null}
     </>
   )
 }
@@ -263,7 +229,7 @@ export function TicketDetailView(props: TicketDetailViewProps) {
       </div>
       <div className='grid grid-cols-[minmax(0,1fr)_360px] gap-6 max-lg:grid-cols-1'>
         <div className='grid content-start gap-6'>
-          <Thread ticket={ticket} staff={staff} />
+          <Thread ticket={ticket} />
           {ticket.status === 'done' ? (
             <Callout tone='ok' icon='okc'>
               This request is resolved. Reply to reopen it.
@@ -273,13 +239,7 @@ export function TicketDetailView(props: TicketDetailViewProps) {
         </div>
         <div className='grid content-start gap-6'>
           {staff ? (
-            <StaffPanels
-              ticket={ticket}
-              dataPlaneTarget={props.dataPlaneTarget}
-              onStatus={props.onStatus}
-              onDiagnostics={props.onDiagnostics}
-              onAssign={props.onAssign}
-            />
+            <StaffPanels ticket={ticket} dataPlaneTarget={props.dataPlaneTarget} />
           ) : (
             <CustomerDetails ticket={ticket} />
           )}

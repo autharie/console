@@ -1,5 +1,4 @@
 import { FLEET_DEPLOYMENTS } from '@/domain/shared/data/deployments'
-import { SUPPORT_WAITING } from '@/domain/shared/data/support'
 import type { DataPlane, Deployment } from '@/domain/shared/types'
 
 import { cachedDeployments, cachedRealms } from '../shared.cache'
@@ -8,10 +7,9 @@ import { respond } from './respond'
 const db = {
   deployments: structuredClone(FLEET_DEPLOYMENTS),
   dataPlanes: [] as DataPlane[],
-  supportWaiting: { ...SUPPORT_WAITING },
 }
 
-export type Family = 'deployments' | 'realms' | 'dataPlanes' | 'supportWaiting'
+export type Family = 'deployments' | 'realms' | 'dataPlanes'
 
 const listeners = new Set<(family: Family) => void>()
 
@@ -36,14 +34,6 @@ export const peek = {
 
 export const listFleetDeployments = () => respond(db.deployments)
 export const mockDataPlanes = () => db.dataPlanes
-export const getSupportWaiting = (organisation: string) =>
-  respond(db.supportWaiting[organisation] ?? 0)
-
-export function setSupportWaiting(organisation: string, count: number) {
-  db.supportWaiting[organisation] = count
-  emit('supportWaiting')
-  return respond(count)
-}
 
 export function updateDeployment(id: string, patch: Partial<Deployment>) {
   const deployment = db.deployments.find((d) => d.id === id)

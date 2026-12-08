@@ -1,16 +1,15 @@
-import { NOW } from '@/lib/seeded'
-
 import { severityOf } from './data/catalog'
 import type { StatusFilter, Ticket, TicketStatus, TypeFilter } from './types'
 
 export const dueAt = (t: Ticket): number => t.createdAt + severityOf(t.severity).hours * 36e5
 
-export const hasStaffReply = (t: Ticket): boolean => t.messages.some((m) => m.who === 'sup')
+export const isAnswered = (t: Ticket): boolean => t.status !== 'open'
 
-export const isOverdue = (t: Ticket): boolean =>
-  t.status === 'open' && !hasStaffReply(t) && dueAt(t) < NOW.getTime()
+export const isOverdue = (t: Ticket, now = Date.now()): boolean =>
+  t.status === 'open' && dueAt(t) < now
 
-export const minutesToDue = (t: Ticket): number => Math.round((dueAt(t) - NOW.getTime()) / 60000)
+export const minutesToDue = (t: Ticket, now = Date.now()): number =>
+  Math.round((dueAt(t) - now) / 60000)
 
 const STAFF_ORDER: Record<TicketStatus, number> = { open: 0, wait: 2, done: 3 }
 
@@ -36,6 +35,6 @@ export function filterTickets(tickets: readonly Ticket[], { status, type, q }: F
 export const staffStats = (tickets: readonly Ticket[]) => ({
   open: countStatus(tickets, 'open'),
   blocked: tickets.filter((t) => t.severity === 'blocked' && t.status !== 'done').length,
-  overdue: tickets.filter(isOverdue).length,
+  overdue: tickets.filter((t) => isOverdue(t)).length,
   waiting: countStatus(tickets, 'wait'),
 })

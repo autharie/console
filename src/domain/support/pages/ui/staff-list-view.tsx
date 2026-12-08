@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils'
 
 import { STATUS_LABEL } from '../../data/catalog'
 import { duration } from '../../format'
-import { hasStaffReply, isOverdue, minutesToDue } from '../../tickets'
+import { isAnswered, isOverdue, minutesToDue } from '../../tickets'
 import type { Ticket } from '../../types'
 import { RequestCell, SeverityCell, TypeCell } from './ticket-cells'
 
@@ -27,7 +27,7 @@ type StaffListViewProps = {
 }
 
 function DueCell({ ticket }: { ticket: Ticket }) {
-  if (ticket.status === 'done' || hasStaffReply(ticket)) {
+  if (isAnswered(ticket)) {
     return <span className='text-subtle'>Answered</span>
   }
   const minutes = minutesToDue(ticket)
