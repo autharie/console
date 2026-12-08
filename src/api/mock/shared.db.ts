@@ -1,23 +1,14 @@
 import { APPLICATIONS } from '@/domain/shared/data/applications'
 import { FLEET_DEPLOYMENTS } from '@/domain/shared/data/deployments'
-import { ENDPOINTS } from '@/domain/shared/data/endpoints'
 import { EXIT_REASON_COUNTS, EXIT_REASON_LABEL } from '@/domain/shared/data/exit-reasons'
-import { POLICIES } from '@/domain/shared/data/policies'
-import { RELEASES } from '@/domain/shared/data/releases'
 import { SUPPORT_WAITING } from '@/domain/shared/data/support'
-import { TENANTS } from '@/domain/shared/data/tenants'
-import { TIERS } from '@/domain/shared/data/tiers'
 import { USERS } from '@/domain/shared/data/users'
 import type {
   Application,
   DataPlane,
   Deployment,
-  Endpoint,
   ExitSurvey,
   Organisation,
-  Policy,
-  Release,
-  Tenant,
   User,
 } from '@/domain/shared/types'
 
@@ -29,12 +20,7 @@ const db = {
   deployments: structuredClone(FLEET_DEPLOYMENTS),
   applications: structuredClone(APPLICATIONS),
   users: structuredClone(USERS),
-  policies: structuredClone(POLICIES),
-  webhooks: structuredClone(ENDPOINTS),
   dataPlanes: [] as DataPlane[],
-  tenants: structuredClone(TENANTS),
-  releases: structuredClone(RELEASES),
-  tiers: structuredClone(TIERS),
   supportWaiting: { ...SUPPORT_WAITING },
   exitReasons: structuredClone(EXIT_REASON_COUNTS),
   exitAnswers: [] as ExitSurvey[],
@@ -46,11 +32,7 @@ export type Family =
   | 'realms'
   | 'applications'
   | 'users'
-  | 'policies'
-  | 'webhooks'
   | 'dataPlanes'
-  | 'tenants'
-  | 'releases'
   | 'exitSurveys'
   | 'supportWaiting'
 
@@ -74,32 +56,13 @@ export const peek = {
   deployment: (id: string) => allDeployments().find((d) => d.id === id),
   deploymentByName: (name: string) => allDeployments().find((d) => d.name === name),
   realms: () => cachedRealms(),
-  applications: () => db.applications,
-  application: (id: string) => db.applications.find((a) => a.id === id),
-  users: () => db.users,
   user: (id: string) => db.users.find((u) => u.id === id),
-  policies: () => db.policies,
-  policy: (id: string) => db.policies.find((p) => p.id === id),
-  webhooks: () => db.webhooks,
-  webhook: (id: string) => db.webhooks.find((w) => w.id === id),
-  dataPlanes: () => db.dataPlanes,
-  dataPlane: (id: string) => db.dataPlanes.find((d) => d.id === id),
-  tenants: () => db.tenants,
-  tenant: (id: string) => db.tenants.find((t) => t.id === id),
-  releases: () => db.releases,
-  release: (version: string) => db.releases.find((r) => r.version === version),
 }
 
 export const listFleetDeployments = () => respond(db.deployments)
 export const listApplications = () => respond(db.applications)
 export const listUsers = () => respond(db.users)
-export const listPolicies = () => respond(db.policies)
-export const listWebhooks = () => respond(db.webhooks)
-export const listMockDataPlanes = () => respond(db.dataPlanes)
 export const mockDataPlanes = () => db.dataPlanes
-export const listTenants = () => respond(db.tenants)
-export const listReleases = () => respond(db.releases)
-export const listTiers = () => respond(db.tiers)
 export const listExitSurveys = () => respond({ reasons: db.exitReasons, answers: db.exitAnswers })
 export const getSupportWaiting = (organisation: string) =>
   respond(db.supportWaiting[organisation] ?? 0)
@@ -149,12 +112,6 @@ export function updateDeployment(id: string, patch: Partial<Deployment>) {
   return respond(deployment ?? null)
 }
 
-export function removeDeployment(id: string) {
-  db.deployments = db.deployments.filter((d) => d.id !== id)
-  emit('deployments', 'realms')
-  return respond(id)
-}
-
 const RETRY_PATCH: Partial<Deployment> = {
   status: 'in',
   label: 'Provisioning',
@@ -184,25 +141,6 @@ export function mapStandardStorage() {
   return respond(plane ?? null)
 }
 
-export function updateTenant(id: string, patch: Partial<Tenant>) {
-  const tenant = db.tenants.find((t) => t.id === id)
-  if (tenant) Object.assign(tenant, patch)
-  emit('tenants')
-  return respond(tenant ?? null)
-}
-
-export const setTenantActive = (id: string, active: boolean) =>
-  updateTenant(id, {
-    status: active ? 'ok' : 'er',
-    statusLabel: active ? 'Active' : 'Suspended',
-  })
-
-export function addDataPlane(plane: DataPlane) {
-  db.dataPlanes.push(plane)
-  emit('dataPlanes')
-  return respond(plane)
-}
-
 export function updateDataPlane(id: string, patch: Partial<DataPlane>) {
   const plane = db.dataPlanes.find((d) => d.id === id)
   if (plane) Object.assign(plane, patch)
@@ -215,59 +153,6 @@ export const setDataPlaneDraining = (id: string, draining: boolean) =>
     status: draining ? 'wa' : 'ok',
     label: draining ? 'Draining' : 'Ready',
   })
-
-export function addRelease(release: Release) {
-  db.releases.unshift(release)
-  emit('releases')
-  return respond(release)
-}
-
-export function updateRelease(version: string, patch: Partial<Release>) {
-  const release = db.releases.find((r) => r.version === version)
-  if (release) Object.assign(release, patch)
-  emit('releases')
-  return respond(release ?? null)
-}
-
-export const withdrawRelease = (version: string) => updateRelease(version, { risk: 'withdrawn' })
-
-export function updateUser(id: string, patch: Partial<User>) {
-  const user = db.users.find((u) => u.id === id)
-  if (user) Object.assign(user, patch)
-  emit('users')
-  return respond(user ?? null)
-}
-
-export function addPolicy(policy: Policy) {
-  db.policies.push(policy)
-  emit('policies')
-  return respond(policy)
-}
-
-export function removePolicy(id: string) {
-  db.policies = db.policies.filter((p) => p.id !== id)
-  emit('policies')
-  return respond(id)
-}
-
-export function addWebhook(webhook: Endpoint) {
-  db.webhooks.push(webhook)
-  emit('webhooks')
-  return respond(webhook)
-}
-
-export function updateWebhook(id: string, patch: Partial<Endpoint>) {
-  const webhook = db.webhooks.find((w) => w.id === id)
-  if (webhook) Object.assign(webhook, patch)
-  emit('webhooks')
-  return respond(webhook ?? null)
-}
-
-export function removeWebhook(id: string) {
-  db.webhooks = db.webhooks.filter((w) => w.id !== id)
-  emit('webhooks')
-  return respond(id)
-}
 
 export type NewExitSurvey = Omit<ExitSurvey, 'id'>
 
