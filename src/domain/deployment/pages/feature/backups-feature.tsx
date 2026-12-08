@@ -7,9 +7,7 @@ import {
   useCutover,
   useDeployment,
   useDeploymentDetail,
-  useMockSlice,
   useRecoveries,
-  useSetToggle,
   useSnapshotRequests,
   useTakeSnapshot,
 } from '@/api/deployment.api'
@@ -44,8 +42,6 @@ export function BackupsFeature({ orgId, deploymentId, search, onSearch }: Props)
   const backups = useBackups(deploymentId)
   const requests = useSnapshotRequests(deploymentId).data ?? []
   const recoveryList = useRecoveries(orgId)
-  const slice = useMockSlice(deploymentId)
-  const setToggle = useSetToggle(deploymentId)
   const takeSnapshot = useTakeSnapshot(deploymentId)
   const cutover = useCutover(deploymentId)
   const [recovery, setRecovery] = useState<string | null>(null)
@@ -58,8 +54,8 @@ export function BackupsFeature({ orgId, deploymentId, search, onSearch }: Props)
       onUpgrade={() => onSearch({ sheet: 'upgrade' })}
     />
   )
-  const problem = firstProblem(detail, schedule, backups, recoveryList, slice)
-  if (problem || !detail.data || !schedule.data || !backups.data || !slice.data) {
+  const problem = firstProblem(detail, schedule, backups, recoveryList)
+  if (problem || !detail.data || !schedule.data || !backups.data) {
     return (
       <>
         {header}
@@ -102,7 +98,6 @@ export function BackupsFeature({ orgId, deploymentId, search, onSearch }: Props)
       header={header}
       deploymentName={deployment?.name ?? view.name}
       schedule={scheduleOf(schedule.data)}
-      extcopy={slice.data.extcopy}
       lastSnapshot={lastSnapshotText(backups.data)}
       lastRestoreTest={restoreTestText(
         view.last_verified_restore_at,
@@ -117,8 +112,6 @@ export function BackupsFeature({ orgId, deploymentId, search, onSearch }: Props)
       onRecovery={setRecovery}
       onEditSchedule={() => onSearch({ sheet: 'schedule' })}
       onSnapshot={snapshot}
-      onToggleCopy={(on) => setToggle.mutate({ key: 'extcopy', on })}
-      onTestCopy={() => toast('Copy to your own bucket is not available yet')}
       onRestore={(s) => onSearch({ sheet: `restore:${s.id}` })}
       onCutover={startCutover}
       onPage={(page) => onSearch({ page: page === 1 ? undefined : page })}

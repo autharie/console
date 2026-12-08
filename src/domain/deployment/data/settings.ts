@@ -1,10 +1,4 @@
-import type { GeneralSettings, Grant } from '../types'
-
-export const DEFAULT_GENERAL: GeneralSettings = {
-  name: 'acme-prod',
-  description: 'Production identity for patients and practitioners',
-  window: 'sun-03',
-}
+import type { Grant } from '../types'
 
 export const SCHEDULE_TIMES = ['01:00', '02:00', '03:00', '04:00']
 export const RETENTIONS = ['7 days', '30 days', '90 days']

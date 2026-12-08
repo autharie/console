@@ -4,7 +4,6 @@ import {
   Box,
   Pad,
   DataTable,
-  Field,
   Pagination,
   RowList,
   SectionTitle,
@@ -12,19 +11,15 @@ import {
   type Column,
 } from '@/components/mockup'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Switch } from '@/components/ui/switch'
 
 import type { BackupSchedule, Snapshot } from '../../types'
 import { dayName } from '../../adapters/upgrade'
-import { SettingRow } from './setting-row'
 import { SimpleSelect } from './simple-select'
 
 type BackupsViewProps = {
   header: ReactNode
   deploymentName: string
   schedule: BackupSchedule
-  extcopy: boolean
   snapshots: Snapshot[]
   total: number
   page: number
@@ -37,8 +32,6 @@ type BackupsViewProps = {
   onRecovery: (id: string) => void
   onEditSchedule: () => void
   onSnapshot: () => void
-  onToggleCopy: (on: boolean) => void
-  onTestCopy: () => void
   onRestore: (snapshot: Snapshot) => void
   onCutover: () => void
   onPage: (page: number) => void
@@ -84,54 +77,22 @@ export function BackupsView(p: BackupsViewProps) {
   return (
     <>
       {p.header}
-      <div className='grid grid-cols-2 gap-6 max-[860px]:grid-cols-1'>
-        <Box title='Schedule'>
-          <RowList
-            rows={[
-              { label: 'Frequency', value: frequency },
-              { label: 'Retention', value: p.schedule.retention },
-              { label: 'Last snapshot', value: p.lastSnapshot },
-              { label: 'Last restore test', value: p.lastRestoreTest },
-            ]}
-          />
-          <Pad className='flex flex-wrap gap-2 pt-0'>
-            <Button onClick={p.onEditSchedule}>Edit schedule</Button>
-            <Button variant='ghost' onClick={p.onSnapshot}>
-              Take snapshot now
-            </Button>
-          </Pad>
-        </Box>
-        <Box title='Copy to your own bucket'>
-          <SettingRow
-            title='Send a copy of every snapshot to an S3-compatible bucket you own.'
-            detail='Keeps a backup outside Autharie.'
-          >
-            <Switch
-              checked={p.extcopy}
-              onCheckedChange={p.onToggleCopy}
-              aria-label='Copy to your own bucket'
-            />
-          </SettingRow>
-          {p.extcopy ? (
-            <div className='p-4'>
-              <Field label='Bucket URL'>
-                <Input defaultValue='s3://acme-backups/autharie' aria-label='Bucket URL' />
-              </Field>
-              <div className='grid grid-cols-2 gap-3 max-sm:grid-cols-1'>
-                <Field label='Access key'>
-                  <Input defaultValue='SCW8Q2…' aria-label='Access key' />
-                </Field>
-                <Field label='Region'>
-                  <Input defaultValue='fr-par' aria-label='Region' />
-                </Field>
-              </div>
-              <Button variant='pri' onClick={p.onTestCopy}>
-                Test and save
-              </Button>
-            </div>
-          ) : null}
-        </Box>
-      </div>
+      <Box title='Schedule'>
+        <RowList
+          rows={[
+            { label: 'Frequency', value: frequency },
+            { label: 'Retention', value: p.schedule.retention },
+            { label: 'Last snapshot', value: p.lastSnapshot },
+            { label: 'Last restore test', value: p.lastRestoreTest },
+          ]}
+        />
+        <Pad className='flex flex-wrap gap-2 pt-0'>
+          <Button onClick={p.onEditSchedule}>Edit schedule</Button>
+          <Button variant='ghost' onClick={p.onSnapshot}>
+            Take snapshot now
+          </Button>
+        </Pad>
+      </Box>
       <SectionTitle
         title='Archives'
         description={`Restoring creates a new deployment from a snapshot. ${p.deploymentName} keeps running until you cut over.`}

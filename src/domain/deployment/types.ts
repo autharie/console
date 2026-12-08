@@ -81,8 +81,4 @@ export type Grant = {
   state: 'active' | 'expired' | 'revoked'
 }
 
-export type GeneralSettings = { name: string; description: string; window: string }
-
-export type DeploymentToggles = { auto: boolean; minor: boolean; extcopy: boolean }
-
 export type VersionHistoryEntry = { id: string; date: string; change: string; by: string }
