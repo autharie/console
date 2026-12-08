@@ -877,7 +877,28 @@ export namespace Schemas {
         require_mfa?: (boolean | null) | undefined;
         type: "roles.update";
       }
-    | { id: string; type: "roles.delete" };
+    | { id: string; type: "roles.delete" }
+    | {
+        email_type?: (EmailTemplateType | null) | undefined;
+        limit?: (number | null) | undefined;
+        page?: (number | null) | undefined;
+        search?: (string | null) | undefined;
+        type: "email_templates.list";
+      }
+    | { id: string; type: "email_templates.get" }
+    | { email_type: EmailTemplateType; type: "email_templates.variables" }
+    | { format: EmailTemplateFormat; id: string; type: "email_templates.export" }
+    | {
+        email_type: EmailTemplateType;
+        mjml?: (string | null) | undefined;
+        name: string;
+        structure?: (unknown | null) | undefined;
+        type: "email_templates.create";
+      }
+    | { id: string; name: string; type: "email_templates.rename" }
+    | { id: string; type: "email_templates.delete" };
+  export type EmailTemplateType = "reset_password" | "magic_link" | "email_verification";
+  export type EmailTemplateFormat = "json" | "mjml";
   export type IamPending = { status: string };
   export type IamRequestData = { request_id: string };
   export type IamRequestAccepted = { data: IamRequestData };

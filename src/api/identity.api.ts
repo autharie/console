@@ -80,7 +80,7 @@ import { sharedKeys, useRealms } from './shared.api'
 
 type Scope = { orgId: string; deploymentId: string; realmId: string }
 
-function useScope(): Scope {
+export function useScope(): Scope {
   const params = useParams({ strict: false }) as Record<string, string | undefined>
   return {
     orgId: params.orgId ?? '',
@@ -155,7 +155,7 @@ export function useRealmName() {
   }
 }
 
-async function runIam<T>(
+export async function runIam<T>(
   scope: ScopeIds,
   realm: string,
   operation: Schemas.IamOperationBody,
@@ -1121,7 +1121,7 @@ export function useDeliveries() {
   }
 }
 
-function requireRealm(name: string | undefined): string {
+export function requireRealm(name: string | undefined): string {
   if (!name) throw new Error('This realm is not known by the API. Reload and try again.')
   return name
 }

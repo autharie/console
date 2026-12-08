@@ -94,6 +94,7 @@ export const SUB: Record<string, ReadonlyArray<SubGroup>> = {
       'Messages',
       [
         ['email', 'Email provider'],
+        ['templates', 'Email templates'],
         ['phone', 'Phone provider'],
       ],
     ],

@@ -79,18 +79,18 @@ export type RoleDetail = RoleSummary & { updatedAt: string | null }
 
 export type RolePage = { items: RoleSummary[]; nextPage: number | null }
 
-type Record_ = Record<string, unknown>
+export type Record_ = Record<string, unknown>
 
-const MALFORMED = 'The data plane answered with data this console does not understand.'
+export const MALFORMED = 'The data plane answered with data this console does not understand.'
 
-function record(value: unknown): Record_ {
+export function record(value: unknown): Record_ {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     throw new Error(MALFORMED)
   }
   return value as Record_
 }
 
-function text(source: Record_, key: string): string {
+export function text(source: Record_, key: string): string {
   const value = source[key]
   if (typeof value !== 'string') throw new Error(MALFORMED)
   return value
@@ -129,7 +129,7 @@ export function parseApplicationPage(value: unknown): ApplicationPage {
   return { items: items.map((item) => summary(record(item))), nextPage: nextPageOf(source) }
 }
 
-function nextPageOf(source: Record_): number | null {
+export function nextPageOf(source: Record_): number | null {
   const next = source.next_page
   return typeof next === 'number' && Number.isInteger(next) && next >= 1 ? next : null
 }
@@ -194,7 +194,7 @@ export function parseUserPage(value: unknown): UserPage {
   return { items: items.map((item) => userSummary(record(item))), nextPage: nextPageOf(source) }
 }
 
-function stringList(source: Record_, key: string): string[] {
+export function stringList(source: Record_, key: string): string[] {
   const value = source[key]
   if (!Array.isArray(value) || value.some((entry) => typeof entry !== 'string')) {
     throw new Error(MALFORMED)
