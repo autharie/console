@@ -25,6 +25,7 @@ export const TABS: Record<Level, ReadonlyArray<TabDef>> = {
     ['overview', 'Overview'],
     ['applications', 'Applications'],
     ['users', 'Users'],
+    ['roles', 'Roles'],
     ['branding', 'Branding'],
     ['agents', 'Agents'],
     ['webhooks', 'Webhooks'],

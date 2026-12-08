@@ -855,7 +855,29 @@ export namespace Schemas {
         web_origins?: (Array<string> | null) | undefined;
       }
     | { id: string; type: "applications.reveal_secret" }
-    | { id: string; type: "applications.delete" };
+    | { id: string; type: "applications.delete" }
+    | {
+        limit?: (number | null) | undefined;
+        page?: (number | null) | undefined;
+        search?: (string | null) | undefined;
+        type: "roles.list";
+      }
+    | { id: string; type: "roles.get" }
+    | {
+        description?: (string | null) | undefined;
+        name: string;
+        permissions?: (Array<string> | null) | undefined;
+        type: "roles.create";
+      }
+    | {
+        description?: (string | null) | undefined;
+        id: string;
+        name?: (string | null) | undefined;
+        permissions?: (Array<string> | null) | undefined;
+        require_mfa?: (boolean | null) | undefined;
+        type: "roles.update";
+      }
+    | { id: string; type: "roles.delete" };
   export type IamPending = { status: string };
   export type IamRequestData = { request_id: string };
   export type IamRequestAccepted = { data: IamRequestData };

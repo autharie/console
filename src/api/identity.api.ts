@@ -22,12 +22,22 @@ import { toDecisionRow } from '@/domain/identity/adapters/decision'
 import { sortDeliveries, toDelivery } from '@/domain/identity/adapters/delivery'
 import type { ApplicationKind } from '@/domain/identity/adapters/application-form'
 import {
+  createOperation,
+  updateOperation as roleUpdateOperation,
+  type RoleDraft,
+  type RoleUpdate,
+} from '@/domain/identity/adapters/role-draft'
+import type { RoleSummary } from '@/domain/identity/adapters/iam-result'
+import {
   parseApplicationCreated,
   parseApplicationDetail,
   parseApplicationPage,
   parseApplicationRef,
   parseRealmCreated,
   parseRevealedSecret,
+  parseRoleDetail,
+  parseRolePage,
+  parseRoleRef,
   parsePasswordReset,
   parseJson,
   parseRevoked,
@@ -87,6 +97,12 @@ export const identityKeys = {
     ['identity', 'applications', deploymentId, realm, 'page', page, limit] as const,
   application: (deploymentId: string, realm: string, id: string) =>
     ['identity', 'applications', deploymentId, realm, 'detail', id] as const,
+  roles: (deploymentId: string, realm: string) =>
+    ['identity', 'roles', deploymentId, realm] as const,
+  rolePage: (deploymentId: string, realm: string, page: number, limit: number) =>
+    ['identity', 'roles', deploymentId, realm, 'page', page, limit] as const,
+  role: (deploymentId: string, realm: string, id: string) =>
+    ['identity', 'roles', deploymentId, realm, 'detail', id] as const,
   userPages: (deploymentId: string, realm: string) =>
     ['identity', 'users', deploymentId, realm] as const,
   user: (deploymentId: string, realm: string, id: string) =>
@@ -361,6 +377,166 @@ export function useDeleteApplication() {
     onSettled: () =>
       client.invalidateQueries({
         queryKey: identityKeys.applications(scope.deploymentId, realm.name ?? ''),
+        predicate: (query) => query.queryKey[4] !== 'detail',
+      }),
+  })
+}
+
+export function useIdentityRoles(page: number, limit: number) {
+  const scope = useScope()
+  const realm = useRealmName()
+  const listed = useQuery({
+    queryKey: identityKeys.rolePage(scope.deploymentId, realm.name ?? '', page, limit),
+    queryFn: async ({ signal }) => {
+      const result = await runIam(
+        scope,
+        realm.name ?? '',
+        { type: 'roles.list', page, limit },
+        parseRolePage,
+        signal
+      )
+      return { rows: result.items, hasMore: result.nextPage !== null }
+    },
+    enabled: Boolean(scope.orgId && scope.deploymentId && realm.name),
+    staleTime: IAM_STALE_MS,
+    placeholderData: keepPreviousData,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retry: false,
+  })
+  return {
+    data: listed.data,
+    isLoading: realm.isLoading || listed.isLoading,
+    error: realm.error ?? listed.error,
+    refetch: () => listed.refetch(),
+  }
+}
+
+export function useRoleDetail(id: string) {
+  const scope = useScope()
+  const realm = useRealmName()
+  return useQuery({
+    queryKey: identityKeys.role(scope.deploymentId, realm.name ?? '', id),
+    queryFn: ({ signal }) =>
+      runIam(scope, realm.name ?? '', { type: 'roles.get', id }, parseRoleDetail, signal),
+    enabled: Boolean(id && scope.orgId && scope.deploymentId && realm.name),
+    staleTime: IAM_STALE_MS,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retry: false,
+  })
+}
+
+type RoleRows = { rows: RoleSummary[]; hasMore: boolean }
+
+export type CreatedRole = { id: string; mfaError: string | null }
+
+export function useCreateRole() {
+  const client = useQueryClient()
+  const scope = useScope()
+  const realm = useRealmName()
+  return useMutation({
+    mutationFn: async (draft: RoleDraft): Promise<CreatedRole> => {
+      const name = requireRealm(realm.name)
+      const created = await runIam(scope, name, createOperation(draft), parseRoleRef)
+      if (!draft.requireMfa) return { id: created.id, mfaError: null }
+      try {
+        await runIam(
+          scope,
+          name,
+          roleUpdateOperation(created.id, { requireMfa: true }),
+          parseRoleRef
+        )
+        return { id: created.id, mfaError: null }
+      } catch (error) {
+        return {
+          id: created.id,
+          mfaError: error instanceof Error ? error.message : 'The data plane refused the request',
+        }
+      }
+    },
+    onSuccess: (created, draft) => {
+      const row: RoleSummary = {
+        id: created.id,
+        name: draft.name.trim(),
+        description: draft.description.trim(),
+        permissions: [...draft.permissions],
+        requireMfa: draft.requireMfa && created.mfaError === null,
+        createdAt: '',
+      }
+      client.setQueriesData<RoleRows>(
+        { queryKey: [...identityKeys.roles(scope.deploymentId, realm.name ?? ''), 'page', 1] },
+        (old) => (old ? { ...old, rows: [row, ...old.rows.filter((r) => r.id !== row.id)] } : old)
+      )
+    },
+    onSettled: () =>
+      client.invalidateQueries({
+        queryKey: identityKeys.roles(scope.deploymentId, realm.name ?? ''),
+      }),
+  })
+}
+
+export function useUpdateRole() {
+  const client = useQueryClient()
+  const scope = useScope()
+  const realm = useRealmName()
+  return useMutation({
+    mutationFn: ({ id, update }: { id: string; update: RoleUpdate }) =>
+      runIam(scope, requireRealm(realm.name), roleUpdateOperation(id, update), parseRoleRef),
+    onSuccess: (_, { id, update }) => {
+      client.setQueriesData<RoleRows>(
+        { queryKey: [...identityKeys.roles(scope.deploymentId, realm.name ?? ''), 'page'] },
+        (old) =>
+          old
+            ? {
+                ...old,
+                rows: old.rows.map((row) =>
+                  row.id === id
+                    ? {
+                        ...row,
+                        ...(update.name !== undefined ? { name: update.name } : {}),
+                        ...(update.description !== undefined
+                          ? { description: update.description ?? '' }
+                          : {}),
+                        ...(update.requireMfa !== undefined
+                          ? { requireMfa: update.requireMfa }
+                          : {}),
+                        ...(update.permissions !== undefined
+                          ? { permissions: [...update.permissions] }
+                          : {}),
+                      }
+                    : row
+                ),
+              }
+            : old
+      )
+    },
+    onSettled: () =>
+      client.invalidateQueries({
+        queryKey: identityKeys.roles(scope.deploymentId, realm.name ?? ''),
+      }),
+  })
+}
+
+export function useDeleteRole() {
+  const client = useQueryClient()
+  const scope = useScope()
+  const realm = useRealmName()
+  return useMutation({
+    mutationFn: (v: { id: string }) =>
+      runIam(scope, requireRealm(realm.name), { type: 'roles.delete', id: v.id }, parseRoleRef),
+    onSuccess: (_, v) => {
+      client.setQueriesData<RoleRows>(
+        { queryKey: [...identityKeys.roles(scope.deploymentId, realm.name ?? ''), 'page'] },
+        (old) => (old ? { ...old, rows: old.rows.filter((r) => r.id !== v.id) } : old)
+      )
+      client.removeQueries({
+        queryKey: identityKeys.role(scope.deploymentId, realm.name ?? '', v.id),
+      })
+    },
+    onSettled: () =>
+      client.invalidateQueries({
+        queryKey: identityKeys.roles(scope.deploymentId, realm.name ?? ''),
         predicate: (query) => query.queryKey[4] !== 'detail',
       }),
   })
