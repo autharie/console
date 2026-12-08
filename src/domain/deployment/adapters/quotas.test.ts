@@ -12,7 +12,7 @@ const quota = (kind: Schemas.QuotaKind, q: Schemas.Quota): Schemas.DeploymentQuo
 })
 
 describe('quotas', () => {
-  it('puts users first, keeps the local rows, then the API rows', () => {
+  it('puts users first, then the API rows', () => {
     const items = quotaItems(
       [
         quota('webhooks', { type: 'limited', max: 5 }),
@@ -21,17 +21,10 @@ describe('quotas', () => {
       ],
       250
     )
-    expect(items.map((i) => i.label)).toEqual([
-      'Monthly active users',
-      'Realms',
-      'Applications',
-      'Agents',
-      'Webhooks',
-      'Policies',
-    ])
+    expect(items.map((i) => i.label)).toEqual(['Monthly active users', 'Webhooks', 'Policies'])
     expect(items[0]).toMatchObject({ value: 250, max: 1000, text: '250 of 1,000' })
-    expect(items[4]).toMatchObject({ max: 5, text: 'Up to 5' })
-    expect(items[5]).toMatchObject({ max: 0, text: 'Unlimited' })
+    expect(items[1]).toMatchObject({ max: 5, text: 'Up to 5' })
+    expect(items[2]).toMatchObject({ max: 0, text: 'Unlimited' })
   })
 
   it('handles unlimited users and a missing figure', () => {

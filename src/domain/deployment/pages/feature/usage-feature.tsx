@@ -8,11 +8,10 @@ import { Button } from '@/components/ui/button'
 import { fD } from '@/lib/seeded'
 
 import { dailySeries, minuteFloor } from '../../adapters/usage'
-import { TOTAL_MAU } from '../../data/usage'
 import { downloadText } from '../../logic/format'
 import { omitDefault, USAGE_RANGES, type UsageSearch } from '../../search'
 import { ErrorState, Loading } from './query-state'
-import { ActiveUsersBox, RealmUsageTable, ResourcesBox } from '../ui/usage-parts'
+import { ActiveUsersBox, RealmUsageTable } from '../ui/usage-parts'
 
 type Props = {
   deploymentId: string
@@ -29,10 +28,9 @@ export function UsageFeature({ deploymentId, search, onSearch }: Props) {
   )
   const range = USAGE_RANGES.find((r) => r === search.range) ?? '30d'
   const days = parseInt(range)
-  const resRange = search.res ?? '1h'
-  const total = realms.reduce((a, r) => a + r.mau, 0) || TOTAL_MAU
+  const total = realms.reduce((a, r) => a + r.mau, 0)
   const selected = realms.find((r) => r.id === search.realm) ?? null
-  const share = selected ? selected.mau / total : 1
+  const share = selected && total > 0 ? selected.mau / total : 1
 
   const until = minuteFloor(Date.now())
   const series = useUsageSeries(deploymentId, 'active_users', until - days * 864e5, until)
@@ -65,7 +63,7 @@ export function UsageFeature({ deploymentId, search, onSearch }: Props) {
         description={`How much of the plan ${name} uses.`}
         actions={<Button onClick={exportCsv}>Export CSV</Button>}
       />
-      <div className='grid grid-cols-[minmax(0,1fr)_360px] gap-6 max-[1100px]:grid-cols-1'>
+      <div className='grid grid-cols-1 gap-6'>
         {series.error ? (
           <ErrorState error={series.error} onRetry={() => void series.refetch()} />
         ) : series.isLoading ? (
@@ -82,7 +80,6 @@ export function UsageFeature({ deploymentId, search, onSearch }: Props) {
             onClearRealm={() => onSearch({ realm: undefined })}
           />
         )}
-        <ResourcesBox range={resRange} onRange={(r) => onSearch({ res: omitDefault(r, '1h') })} />
       </div>
       <SectionTitle
         title='By realm'

@@ -5,7 +5,6 @@ import type {
   LogLevel,
   LogRange,
   MetricKey,
-  ResourceRange,
   TraceFilter,
   TraceSort,
   TrafficRange,
@@ -109,7 +108,6 @@ export const parseTracesSearch = (raw: Record<string, unknown>): TracesSearch =>
 export type UsageSearch = {
   range?: UsageRange
   realm?: string
-  res?: ResourceRange
 }
 
 export const USAGE_RANGES = ['7d', '30d', '90d'] as const
@@ -118,7 +116,6 @@ export const parseUsageSearch = (raw: Record<string, unknown>): UsageSearch =>
   dropUndefined({
     range: asOneOf(raw.range, USAGE_RANGES, '30d'),
     realm: asString(raw.realm),
-    res: asOneOf(raw.res, ['1h', '24h', '7d'] as const, '1h'),
   })
 
 export const omitDefault = <T>(value: T, fallback: T): T | undefined =>

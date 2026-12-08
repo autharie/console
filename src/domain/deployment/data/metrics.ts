@@ -44,10 +44,3 @@ export const METRICS: Metric[] = [
 ]
 
 export const METRIC_KEYS = METRICS.map((m) => m.key)
-
-export const QUOTAS = [
-  { label: 'Monthly active users', value: 12480, max: 25000 },
-  { label: 'Realms', value: 2, max: 5 },
-  { label: 'Applications', value: 6, max: 20 },
-  { label: 'Agents', value: 2, max: 3 },
-]
