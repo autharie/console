@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import {
   orgActions,
+  useApiTokens,
   useBilling,
   useCan,
   useCredentials,
@@ -10,6 +11,7 @@ import {
   useOrgDeployments,
   useOrgMembers,
   useOrgUsageSeries,
+  useRevokeApiToken,
   usePutBillingAccount,
   useSetOrganisationMcp,
   useDeploymentsBilling,
@@ -27,6 +29,7 @@ import {
 import { go, orgPath } from '@/lib/nav'
 import { safeExternalUrl } from '@/lib/safe-url'
 
+import { toTokenRow } from '../../adapters/api-token'
 import { connectableProviders } from '../../adapters/credential'
 import { MCP_OFF_BODY, MCP_OFF_TITLE, mcpDisabled, mcpToggleStep } from '../../adapters/mcp'
 import { PERM, missingPermissionMessage } from '../../adapters/permissions'
@@ -40,6 +43,7 @@ import { GeneralView, type GeneralForm } from '../ui/general-view'
 import { MembersView } from '../ui/members-view'
 import { QueryGate } from '../ui/query-state'
 import { RolesView } from '../ui/roles-view'
+import { TokensView } from '../ui/tokens-view'
 import { UsageView } from '../ui/usage-view'
 import { toastError } from './toast-error'
 import { UpdateCardDialog } from './update-card-dialog'
@@ -401,6 +405,58 @@ export function CloudPage() {
         ]}
         onManage={(credential) => openSheet(`cred:${credential.id}`)}
         onConnect={(provider) => openSheet(`cloud:${provider}`)}
+        onPageChange={(next) => update({ page: next })}
+      />
+    </QueryGate>
+  )
+}
+
+const TOKEN_SHEETS = ['newtoken']
+
+export function TokensPage() {
+  const { orgId, search, update } = useOrgPage('settings/tokens')
+  const tokens = useApiTokens(orgId)
+  const revoke = useRevokeApiToken()
+  const canManage = useCan(orgId, PERM.manageMembers)
+  const openSheet = useOpenSheet()
+  useSheetFromUrl(TOKEN_SHEETS)
+
+  const now = Date.now()
+  const rows = (tokens.data ?? []).map((t) => toTokenRow(t, now))
+  const page = paginate(rows, pageNumber(search), pageSizeOf(search))
+
+  return (
+    <QueryGate error={tokens.error} ready={Boolean(tokens.data)} onRetry={tokens.refetch}>
+      <TokensView
+        tokens={page.rows}
+        total={page.total}
+        page={pageNumber(search)}
+        pageSize={pageSizeOf(search)}
+        canManage={canManage}
+        onCreate={guarded(canManage, 'manage API tokens', () => openSheet('newtoken'))}
+        menuFor={(token): MenuEntry[] => [
+          {
+            label: 'Revoke',
+            danger: true,
+            disabled: !canManage,
+            onSelect: guarded(canManage, 'manage API tokens', () =>
+              confirmDialog({
+                title: `Revoke ${token.name}?`,
+                body: 'Scripts using it get 401 errors from now on.',
+                confirmLabel: 'Revoke token',
+                danger: true,
+                onConfirm: () =>
+                  revoke.mutate(
+                    { orgId, tokenId: token.id },
+                    {
+                      onSuccess: () => toast(`${token.name} revoked`),
+                      onError: toastError,
+                    }
+                  ),
+              })
+            ),
+          },
+        ]}
         onPageChange={(next) => update({ page: next })}
       />
     </QueryGate>

@@ -12,6 +12,7 @@ import {
   GeneralPage,
   MembersPage,
   RolesPage,
+  TokensPage,
   UsagePage,
 } from '@/domain/organisation/pages/feature/settings-pages'
 import { parseOrgSearch } from '@/domain/organisation/search'
@@ -38,5 +39,6 @@ export const orgRoutes = [
   page('settings/billing', BillingPage),
   page('settings/usage', UsagePage),
   page('settings/cloud', CloudPage),
+  page('settings/tokens', TokensPage),
   page('settings/danger', DangerPage),
 ]
