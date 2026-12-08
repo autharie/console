@@ -1,20 +1,6 @@
-export type LoginLayout = 'card' | 'split'
-
 export type LoginTheme = {
   color: string
   background: string
-  layout: LoginLayout
-  title: string
-}
-
-export type LoginMethodKey = 'passkey' | 'google' | 'magic' | 'mfa' | 'reg'
-
-export type LoginMethods = Record<LoginMethodKey, boolean>
-
-export type LoginSettings = {
-  logo: string
-  theme: LoginTheme
-  methods: LoginMethods
 }
 
 export type DomainStatus = 'ok' | 'wa'

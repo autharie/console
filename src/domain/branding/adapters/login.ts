@@ -1,15 +1,11 @@
 import type { Schemas } from '@/api/api.client'
 import { normaliseHex } from '@/domain/auth-pages/adapters/theme'
 
-import type { LoginSettings } from '../types'
+import type { LoginTheme } from '../types'
 
-export function loginFromTokens(tokens: Schemas.ThemeTokens, mock: LoginSettings): LoginSettings {
+export function loginFromTokens(tokens: Schemas.ThemeTokens, fallback: LoginTheme): LoginTheme {
   return {
-    ...mock,
-    theme: {
-      ...mock.theme,
-      color: normaliseHex(tokens.colors?.primaryButton) ?? mock.theme.color,
-      background: normaliseHex(tokens.colors?.pageBackground) ?? mock.theme.background,
-    },
+    color: normaliseHex(tokens.colors?.primaryButton) ?? fallback.color,
+    background: normaliseHex(tokens.colors?.pageBackground) ?? fallback.background,
   }
 }
