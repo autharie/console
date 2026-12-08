@@ -30,7 +30,6 @@ import {
 } from '@/domain/deployment/adapters/usage'
 import { detailPollMs, UPGRADE_POLL_MS } from '@/domain/deployment/adapters/status'
 import { hasSnapshotSince, scheduleRequest } from '@/domain/deployment/adapters/backups'
-import { generalChange } from '@/domain/deployment/adapters/deployment-state'
 import {
   policyAfterToggle,
   windowFromView,
@@ -64,7 +63,6 @@ import {
 } from '@/domain/deployment/logic/log-stream'
 import type {
   BackupSchedule,
-  GeneralSettings,
   Grant,
   LogLevelFilter,
   LogRange,
@@ -597,16 +595,11 @@ export function useSaveGeneral(deploymentId: string) {
   const orgId = useOrgId()
   const client = useQueryClient()
   return useMutation({
-    mutationFn: async (v: { saved: GeneralSettings; draft: GeneralSettings }) => {
-      const change = generalChange(v.saved, v.draft)
-      if (change.name !== null) {
-        await createApi().patch('/organisations/{organisation_id}/deployments/{deployment_id}', {
-          path: { organisation_id: orgId, deployment_id: deploymentId },
-          body: { name: change.name },
-        })
-      }
-      if (change.window !== null) await db.saveWindow(deploymentId, change.window)
-      if (change.description !== null) await db.saveDescription(deploymentId, change.description)
+    mutationFn: async (v: { name: string }) => {
+      await createApi().patch('/organisations/{organisation_id}/deployments/{deployment_id}', {
+        path: { organisation_id: orgId, deployment_id: deploymentId },
+        body: { name: v.name },
+      })
     },
     onSettled: () =>
       Promise.all([
@@ -620,8 +613,7 @@ export function useSetToggle(deploymentId: string) {
   const orgId = useOrgId()
   const client = useQueryClient()
   return useMutation({
-    mutationFn: async (v: { key: ToggleKey | 'extcopy'; on: boolean }) => {
-      if (v.key === 'extcopy') return db.setExtcopy(deploymentId, v.on)
+    mutationFn: async (v: { key: ToggleKey; on: boolean }) => {
       const fresh = await client.fetchQuery({
         queryKey: deploymentKeys.detail(deploymentId),
         queryFn: ({ signal }) => readDeployment(orgId, deploymentId, signal),

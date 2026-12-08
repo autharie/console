@@ -4,7 +4,6 @@ import type { Schemas } from '@/api/api.client'
 
 import {
   compareVersions,
-  endOf,
   nextWindowLabel,
   windowFromView,
   nextRelease,
@@ -12,9 +11,6 @@ import {
   policyAfterToggle,
   policyFor,
   togglesOf,
-  windowOptions,
-  windowRequest,
-  windowSelect,
 } from './upgrade'
 
 const release = (
@@ -29,8 +25,6 @@ const release = (
     risk,
     notes,
   }) as Schemas.ReleaseAvailability
-
-const window = { day: 'sun', start: '03:00', duration: 120, timezone: 'Europe/Paris' }
 
 describe('upgrade policy', () => {
   it('splits and joins the policy', () => {
@@ -48,42 +42,6 @@ describe('upgrade policy', () => {
     expect(policyAfterToggle('patch', 'minor', true)).toBe('patch_and_minor')
     expect(policyAfterToggle('patch_and_minor', 'minor', false)).toBe('patch')
     expect(policyAfterToggle('manual', 'minor', true)).toBe('manual')
-  })
-})
-
-describe('maintenance window', () => {
-  it('maps the select values to a request', () => {
-    expect(windowRequest('sun-03', null)).toEqual({
-      day: 'sun',
-      start: '03:00',
-      minutes: 120,
-      timezone: 'Europe/Paris',
-    })
-    expect(windowRequest('sat-02', null)).toEqual({
-      day: 'sat',
-      start: '02:00',
-      minutes: 120,
-      timezone: 'Europe/Paris',
-    })
-    expect(windowRequest('daily-04', null)).toBeNull()
-  })
-
-  it('keeps an existing custom window as it is', () => {
-    const custom = { day: 'mon', start: '04:30', duration: 60, timezone: 'UTC' }
-    expect(windowSelect(custom)).toBe('mon-04')
-    expect(windowRequest('mon-04', custom)).toEqual({
-      day: 'mon',
-      start: '04:30',
-      minutes: 60,
-      timezone: 'UTC',
-    })
-    expect(windowOptions(custom).map((o) => o.value)).toEqual(['sun-03', 'sat-02', 'mon-04'])
-    expect(windowOptions(window).map((o) => o.value)).toEqual(['sun-03', 'sat-02'])
-  })
-
-  it('computes the end of a window across midnight', () => {
-    expect(endOf('03:00', 120)).toBe('05:00')
-    expect(endOf('23:30', 120)).toBe('01:30')
   })
 })
 
@@ -121,17 +79,12 @@ describe('real API shapes', () => {
   const chrono = { day: 'Sun', start: '03:00:00', duration: 120, timezone: 'Europe/Paris' }
 
   it('normalises the weekday and the time on read', () => {
-    expect(windowSelect(chrono)).toBe('sun-03')
     expect(windowFromView(chrono)).toEqual({
       day: 'sun',
       start: '03:00',
       minutes: 120,
       timezone: 'Europe/Paris',
     })
-    expect(windowRequest('sun-03', chrono)).toMatchObject({ day: 'sun', start: '03:00' })
-    expect(windowOptions(chrono).map((o) => o.value)).toEqual(['sun-03', 'sat-02'])
-    const other = { ...chrono, day: 'Wed', start: '04:30:00' }
-    expect(windowOptions(other).at(-1)).toEqual({ value: 'wed-04', label: 'Wednesday 04:30–06:30' })
   })
 
   it('orders pre-releases before their release', () => {

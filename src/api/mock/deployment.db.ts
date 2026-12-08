@@ -1,12 +1,9 @@
-import { DEFAULT_GENERAL, INITIAL_GRANTS } from '@/domain/deployment/data/settings'
+import { INITIAL_GRANTS } from '@/domain/deployment/data/settings'
 import type { Grant } from '@/domain/deployment/types'
 
 import { respond } from './respond'
 
 export type MockSlice = {
-  description: string
-  extcopy: boolean
-  window: string | null
   grants: Grant[]
   labels: Record<string, string>
 }
@@ -27,9 +24,6 @@ function sliceOf(deploymentId: string): MockSlice {
   const hit = slices.get(deploymentId)
   if (hit) return hit
   const created: MockSlice = {
-    description: DEFAULT_GENERAL.description,
-    extcopy: false,
-    window: null,
     grants: structuredClone(INITIAL_GRANTS),
     labels: {},
   }
@@ -38,24 +32,6 @@ function sliceOf(deploymentId: string): MockSlice {
 }
 
 export const getMockSlice = (deploymentId: string) => respond(sliceOf(deploymentId))
-
-export function saveDescription(deploymentId: string, description: string) {
-  sliceOf(deploymentId).description = description
-  touch()
-  return respond(description)
-}
-
-export function saveWindow(deploymentId: string, window: string) {
-  sliceOf(deploymentId).window = window
-  touch()
-  return respond(window)
-}
-
-export function setExtcopy(deploymentId: string, on: boolean) {
-  sliceOf(deploymentId).extcopy = on
-  touch()
-  return respond(on)
-}
 
 export function setLabel(deploymentId: string, range: string, label: string) {
   const slice = sliceOf(deploymentId)

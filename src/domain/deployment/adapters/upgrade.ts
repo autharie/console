@@ -23,11 +23,6 @@ export function policyAfterToggle(
   return policyFor({ auto: now.auto, minor: on })
 }
 
-export const DEFAULT_ZONE = 'Europe/Paris'
-export const WINDOW_MINUTES = 120
-
-type WindowChoice = { value: string; day: string; start: string; label: string }
-
 const DAY_NAMES: Record<string, string> = {
   mon: 'Monday',
   tue: 'Tuesday',
@@ -48,52 +43,6 @@ export const normalizeTime = (time: string): string => {
 }
 
 export const dayName = (day: string) => DAY_NAMES[normalizeDay(day)] ?? day
-
-const pad = (n: number) => String(n).padStart(2, '0')
-
-export function endOf(start: string, minutes: number): string {
-  const [h = 0, m = 0] = start.split(':').map(Number)
-  const total = (h * 60 + m + minutes) % (24 * 60)
-  return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`
-}
-
-const choice = (rawDay: string, rawStart: string, minutes: number): WindowChoice => {
-  const day = normalizeDay(rawDay)
-  const start = normalizeTime(rawStart)
-  return {
-    value: `${day}-${start.slice(0, 2)}`,
-    day,
-    start,
-    label: `${dayName(day)} ${start}–${endOf(start, minutes)}`,
-  }
-}
-
-const STANDARD = [choice('sun', '03:00', WINDOW_MINUTES), choice('sat', '02:00', WINDOW_MINUTES)]
-
-export function windowOptions(window: Schemas.MaintenanceWindow | null | undefined) {
-  const options = STANDARD.map(({ value, label }) => ({ value, label }))
-  if (!window) return options
-  const current = windowSelect(window)
-  if (options.some((o) => o.value === current)) return options
-  const extra = choice(window.day, window.start, window.duration)
-  return [...options, { value: extra.value, label: extra.label }]
-}
-
-export const windowSelect = (window: Schemas.MaintenanceWindow | null | undefined): string =>
-  window ? `${normalizeDay(window.day)}-${normalizeTime(window.start).slice(0, 2)}` : ''
-
-export function windowRequest(
-  value: string,
-  window: Schemas.MaintenanceWindow | null | undefined
-): Schemas.MaintenanceWindowRequest | null {
-  if (window && windowSelect(window) === value) {
-    return windowFromView(window)
-  }
-  const hit = STANDARD.find((c) => c.value === value)
-  return hit
-    ? { day: hit.day, start: hit.start, minutes: WINDOW_MINUTES, timezone: DEFAULT_ZONE }
-    : null
-}
 
 export function windowFromView(
   window: Schemas.MaintenanceWindow | null | undefined

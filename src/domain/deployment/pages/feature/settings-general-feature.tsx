@@ -1,30 +1,24 @@
 import { useState } from 'react'
 
-import { apiMessage, useDeploymentDetail, useMockSlice, useSaveGeneral } from '@/api/deployment.api'
+import { apiMessage, useDeploymentDetail, useSaveGeneral } from '@/api/deployment.api'
 import { toast } from '@/components/mockup/layer'
 import { refOf } from '@/domain/shared/ref'
 
-import { generalOf } from '../../adapters/deployment-state'
-import { windowOptions } from '../../adapters/upgrade'
-import type { GeneralSettings } from '../../types'
 import { SettingsGeneralView } from '../ui/settings-general-view'
 import { firstProblem } from './first-problem'
 
-const KEYS: Array<keyof GeneralSettings> = ['name', 'description', 'window']
-
 export function SettingsGeneralFeature({ deploymentId }: { deploymentId: string }) {
   const detail = useDeploymentDetail(deploymentId)
-  const slice = useMockSlice(deploymentId)
   const save = useSaveGeneral(deploymentId)
-  const [edited, setEdited] = useState<GeneralSettings | null>(null)
+  const [edited, setEdited] = useState<string | null>(null)
 
-  const problem = firstProblem(detail, slice)
-  if (problem || !detail.data || !slice.data) return problem
+  const problem = firstProblem(detail)
+  if (problem || !detail.data) return problem
 
   const view = detail.data.view
-  const saved = generalOf(view, slice.data.description, slice.data.window)
-  const draft = edited ?? saved
-  const changes = KEYS.filter((k) => draft[k] !== saved[k]).length
+  const saved = view.name
+  const name = edited ?? saved
+  const changes = name !== saved ? 1 : 0
 
   return (
     <SettingsGeneralView
@@ -37,14 +31,13 @@ export function SettingsGeneralFeature({ deploymentId }: { deploymentId: string 
           year: 'numeric',
         }),
       }}
-      draft={draft}
+      name={name}
       changes={changes}
-      windows={windowOptions(view.maintenance_window)}
-      onChange={(patch) => setEdited({ ...draft, ...patch })}
+      onChange={setEdited}
       onReset={() => setEdited(null)}
       onSave={() =>
         save.mutate(
-          { saved, draft },
+          { name },
           {
             onSuccess: () => {
               setEdited(null)

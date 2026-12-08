@@ -2,15 +2,11 @@ import { CopyButton, Field, PageHeader, RowList, SectionTitle } from '@/componen
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 
-import type { GeneralSettings } from '../../types'
-import { SimpleSelect, type SelectOption } from './simple-select'
-
 type Props = {
   identifiers: { id: string; namespace: string; created: string }
-  windows: SelectOption[]
-  draft: GeneralSettings
+  name: string
   changes: number
-  onChange: (patch: Partial<GeneralSettings>) => void
+  onChange: (name: string) => void
   onReset: () => void
   onSave: () => void
   onCopied: () => void
@@ -18,8 +14,7 @@ type Props = {
 
 export function SettingsGeneralView({
   identifiers,
-  windows,
-  draft,
+  name,
   changes,
   onChange,
   onReset,
@@ -28,36 +23,10 @@ export function SettingsGeneralView({
 }: Props) {
   return (
     <>
-      <PageHeader
-        title='General'
-        description='How this deployment is named and when it may be changed.'
-      />
+      <PageHeader title='General' description='How this deployment is named.' />
       <Field label='Name' hint='Used in URLs and the API. Lowercase, digits and dashes.'>
-        <Input
-          value={draft.name}
-          aria-label='Name'
-          onChange={(e) => onChange({ name: e.target.value })}
-        />
+        <Input value={name} aria-label='Name' onChange={(e) => onChange(e.target.value)} />
       </Field>
-      <Field label='Description'>
-        <Input
-          value={draft.description}
-          aria-label='Description'
-          onChange={(e) => onChange({ description: e.target.value })}
-        />
-      </Field>
-      <SectionTitle
-        title='Maintenance window'
-        description='Upgrades and restarts happen only in this window, Paris time.'
-      />
-      <div className='max-w-[280px]'>
-        <SimpleSelect
-          label='Maintenance window'
-          value={draft.window}
-          onChange={(window) => onChange({ window })}
-          options={windows}
-        />
-      </div>
       <SectionTitle title='Identifiers' description='For support requests and the API.' />
       <div className='-mx-4 max-w-[560px]'>
         <RowList
