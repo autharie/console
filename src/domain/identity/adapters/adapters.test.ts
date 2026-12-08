@@ -5,7 +5,7 @@ import type { Schemas } from '@/api/api.client'
 import fixture from '@/lib/sealing/fixtures/iam-envelope.json'
 import { applicationType, pagedTotal, toApplication } from './application'
 import { toDecisionRow } from './decision'
-import { deliveryStatus, mergeDeliveries, toDelivery } from './delivery'
+import { deliveryStatus, sortDeliveries, toDelivery } from './delivery'
 import {
   parseAdminAccess,
   parseApplicationDetail,
@@ -21,7 +21,7 @@ import {
   toEndpoint,
   toWebhookRequest,
 } from './webhook'
-import { endpointHealth, formatDuration } from '../lib/webhooks'
+import { endpointHealth } from '../lib/webhooks'
 
 describe('IAM results', () => {
   it('parses the page the Rust operator seals', () => {
@@ -163,16 +163,14 @@ const view = (patch: Partial<Schemas.WebhookView> = {}): Schemas.WebhookView => 
 })
 
 describe('webhooks', () => {
-  it('maps a view to an endpoint with an overlay', () => {
-    const endpoint = toEndpoint(view({ secret_version: 2 }), { enabled: false, retry: { att: 4 } })
+  it('maps a view to an endpoint', () => {
+    const endpoint = toEndpoint(view({ secret_version: 2 }))
     expect(endpoint).toMatchObject({
       url: 'https://example.com/hook',
-      enabled: false,
       broken: false,
       phase: 'Active',
       secretVersion: 2,
       headers: [{ name: 'X-Api-Key', value: '' }],
-      retry: { att: 4 },
     })
   })
 
@@ -266,19 +264,15 @@ describe('deliveries and decisions', () => {
       status: 'er',
       code: 500,
       attempts: 2,
-      ms: 0,
-      replays: 0,
       at: Date.parse('2026-12-03T10:00:00Z'),
     })
     expect(toDelivery(delivery({ last_status_code: null })).code).toBe(0)
-    expect(formatDuration(0)).toBe('—')
   })
 
-  it('lists API deliveries newest first, then the mock ones', () => {
+  it('lists deliveries newest first', () => {
     const older = toDelivery(delivery({ delivery_id: 'a', created_at: '2026-12-01T00:00:00Z' }))
     const newer = toDelivery(delivery({ delivery_id: 'b', created_at: '2026-12-02T00:00:00Z' }))
-    const mock = { ...older, id: 'mock-1', api: undefined }
-    expect(mergeDeliveries([older, newer], [mock]).map((d) => d.id)).toEqual(['b', 'a', 'mock-1'])
+    expect(sortDeliveries([older, newer]).map((d) => d.id)).toEqual(['b', 'a'])
   })
 
   const decision = (patch: Partial<Schemas.AgentDecision>): Schemas.AgentDecision => ({

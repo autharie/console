@@ -1,10 +1,10 @@
-import { Callout, Field, Icon, SectionTitle } from '@/components/mockup'
+import { Field, Icon } from '@/components/mockup'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 
 import type { EventGroup } from '../../../adapters/webhook-catalog'
-import { draftPolicy, formatSeconds, type HeaderDraft } from '../../../lib/webhooks'
-import { ChipPicker, FieldRow, SwitchBox, SwitchRow, TextField } from '../../ui/form'
+import type { HeaderDraft } from '../../../lib/webhooks'
+import { ChipPicker, TextField } from '../../ui/form'
 import type { EndpointForm } from './endpoint-draft'
 
 type FormProps = { form: EndpointForm }
@@ -74,64 +74,6 @@ function HeadersEditor({ form }: FormProps) {
   )
 }
 
-function RetryEditor({ form }: FormProps) {
-  const { values, set, errors } = form
-  const policy = draftPolicy(values)
-  return (
-    <>
-      <SectionTitle
-        title='Retry policy'
-        description='A failed call is retried with a growing delay. Leave a field empty to use the default.'
-      />
-      <FieldRow>
-        <TextField
-          label='Max attempts'
-          inputMode='numeric'
-          placeholder='Default 3'
-          value={values.ra}
-          error={errors.ra}
-          onChange={(v) => set('ra', v)}
-        />
-        <TextField
-          label='Base delay'
-          inputMode='numeric'
-          placeholder='Default 30'
-          suffix='s'
-          value={values.rb}
-          error={errors.rb}
-          onChange={(v) => set('rb', v)}
-        />
-      </FieldRow>
-      <FieldRow>
-        <TextField
-          label='Max delay'
-          inputMode='numeric'
-          placeholder='Default 300'
-          suffix='s'
-          value={values.rm}
-          error={errors.rm}
-          onChange={(v) => set('rm', v)}
-        />
-        <TextField
-          label='Time limit'
-          inputMode='numeric'
-          placeholder='Default 60'
-          suffix='min'
-          value={values.rt}
-          error={errors.rt}
-          onChange={(v) => set('rt', v)}
-        />
-      </FieldRow>
-      <Callout tone='neutral' icon='info'>
-        Effective: up to <b className='font-medium'>{policy.att}</b> attempts, starting at{' '}
-        <b className='font-medium'>{formatSeconds(policy.base)}</b> and doubling up to{' '}
-        <b className='font-medium'>{formatSeconds(policy.max)}</b>, giving up after{' '}
-        <b className='font-medium'>{formatSeconds(policy.tot * 60)}</b>.
-      </Callout>
-    </>
-  )
-}
-
 export function EndpointFields({ form, events }: FieldsProps) {
   const { values, set, errors } = form
   return (
@@ -168,17 +110,8 @@ export function EndpointFields({ form, events }: FieldsProps) {
           onChange={(v) => set('events', v)}
         />
       ))}
-      <SwitchBox>
-        <SwitchRow
-          label='Enabled'
-          sub='Disabled endpoints receive nothing. Their history is kept.'
-          checked={values.enabled}
-          onChange={(v) => set('enabled', v)}
-        />
-      </SwitchBox>
       <div className='mt-6' />
       <HeadersEditor form={form} />
-      <RetryEditor form={form} />
     </>
   )
 }

@@ -1,4 +1,4 @@
-import { Box, Callout, DataTable, EmptyState, Icon, Tag } from '@/components/mockup'
+import { Box, Callout, DataTable, EmptyState, Icon } from '@/components/mockup'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Segmented } from '@/components/ui/segmented'
@@ -12,13 +12,7 @@ import {
 import { fmt } from '@/lib/seeded'
 
 import type { Delivery, DeliveryRange, DeliveryStatus, Endpoint } from '../../types'
-import {
-  clockOf,
-  deliveryDate,
-  endpointName,
-  formatDuration,
-  relativeTime,
-} from '../../lib/webhooks'
+import { clockOf, deliveryDate, endpointName, relativeTime } from '../../lib/webhooks'
 import { Mono, Muted, CodeKey, Sub } from './form'
 import { REDO_PATH } from './paths'
 import { RangeSegments } from './range-segments'
@@ -178,10 +172,7 @@ export function DeliveriesPage(props: DeliveriesPageProps) {
                 cell: ({ delivery: d }) => (
                   <>
                     <Mono>{deliveryDate(d.at)}</Mono>
-                    <Sub>
-                      {relativeTime(d.at, clockOf(d))}
-                      {d.replays ? ` · replayed ×${d.replays}` : ''}
-                    </Sub>
+                    <Sub>{relativeTime(d.at, clockOf(d))}</Sub>
                   </>
                 ),
               },
@@ -198,17 +189,6 @@ export function DeliveriesPage(props: DeliveriesPageProps) {
                 cell: (r) => <DeliveryStatusDot delivery={r.delivery} />,
               },
               {
-                key: 'duration',
-                header: 'Duration',
-                align: 'right',
-                hideOnMobile: true,
-                cell: ({ delivery: d }) => (
-                  <span className={d.ms >= 5000 ? 'text-er' : 'text-muted-foreground'}>
-                    {formatDuration(d.ms)}
-                  </span>
-                ),
-              },
-              {
                 key: 'attempt',
                 header: 'Attempt',
                 align: 'right',
@@ -219,13 +199,6 @@ export function DeliveriesPage(props: DeliveriesPageProps) {
                     {d.attempts > 1 ? ' · retried' : ''}
                   </span>
                 ),
-              },
-              {
-                key: 'recovered',
-                header: '',
-                shrink: true,
-                cell: (r) =>
-                  r.delivery.replayResult === 'ok' ? <Tag tone='ok'>Recovered</Tag> : null,
               },
             ]}
           />

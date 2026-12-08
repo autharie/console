@@ -15,7 +15,7 @@ import { serverRow } from '@/domain/identity/adapters/agent-server'
 import { groupEvents } from '@/domain/identity/adapters/webhook-catalog'
 import { updateBody, type PolicyForm } from '@/domain/identity/adapters/policy-edit'
 import { toDecisionRow } from '@/domain/identity/adapters/decision'
-import { mergeDeliveries, toDelivery } from '@/domain/identity/adapters/delivery'
+import { sortDeliveries, toDelivery } from '@/domain/identity/adapters/delivery'
 import {
   parseApplicationDetail,
   parseApplicationPage,
@@ -78,9 +78,7 @@ export const identityKeys = {
   orgs: ['identity', 'orgs'] as const,
   roles: ['identity', 'roles'] as const,
   defaultRoles: ['identity', 'default-roles'] as const,
-  mockDeliveries: ['identity', 'mock-deliveries'] as const,
   mockApplications: ['identity', 'mock-applications'] as const,
-  endpointOverlays: ['identity', 'endpoint-overlays'] as const,
   applications: (deploymentId: string, realm: string) =>
     ['identity', 'applications', deploymentId, realm] as const,
   applicationPage: (deploymentId: string, realm: string, page: number, limit: number) =>
@@ -760,10 +758,6 @@ export function useAgentDecisions(policies: ReadonlyArray<{ id: string }>) {
 export function useEndpoints() {
   const { orgId, deploymentId } = useScope()
   const realm = useRealmName()
-  const overlays = useQuery({
-    queryKey: identityKeys.endpointOverlays,
-    queryFn: db.listEndpointOverlays,
-  })
   const listed = useQuery({
     queryKey: identityKeys.webhooks(deploymentId),
     queryFn: async ({ signal }) =>
@@ -778,15 +772,13 @@ export function useEndpoints() {
       hasPendingWebhook(query.state.data ?? []) ? WEBHOOK_POLL_MS : false,
   })
   const data =
-    listed.data && overlays.data && realm.name
-      ? endpointsOfRealm(listed.data, realm.name).map((view) =>
-          toEndpoint(view, overlays.data[view.id])
-        )
+    listed.data && realm.name
+      ? endpointsOfRealm(listed.data, realm.name).map(toEndpoint)
       : undefined
   return {
     data,
-    isLoading: realm.isLoading || listed.isLoading || overlays.isLoading,
-    error: realm.error ?? listed.error ?? overlays.error,
+    isLoading: realm.isLoading || listed.isLoading,
+    error: realm.error ?? listed.error,
     refetch: () => listed.refetch(),
   }
 }
@@ -794,7 +786,6 @@ export function useEndpoints() {
 export function useDeliveries() {
   const { orgId, deploymentId } = useScope()
   const endpoints = useEndpoints()
-  const mock = useQuery({ queryKey: identityKeys.mockDeliveries, queryFn: db.listMockDeliveries })
   const lists = useQueries({
     queries: (endpoints.data ?? []).map((endpoint) => ({
       queryKey: identityKeys.webhookDeliveries(deploymentId, endpoint.id),
@@ -817,10 +808,9 @@ export function useDeliveries() {
       retry: () => results.forEach((r) => void r.refetch()),
     }),
   })
-  const ready = endpoints.data && mock.data
   return {
-    data: ready ? mergeDeliveries(lists.rows, mock.data ?? []) : undefined,
-    isLoading: endpoints.isLoading || mock.isLoading || lists.loading,
+    data: endpoints.data ? sortDeliveries(lists.rows) : undefined,
+    isLoading: endpoints.isLoading || lists.loading,
     error: endpoints.error ?? lists.error,
     refetch: lists.retry,
   }
@@ -899,14 +889,9 @@ export function useCreateEndpoint() {
         '/organisations/{organisation_id}/deployments/{deployment_id}/webhooks',
         { path: deploymentPath({ orgId, deploymentId }), body }
       )
-      await db.setEndpointOverlay(response.data.id, { enabled: draft.enabled, retry: draft.retry })
-      return toEndpoint(response.data, { enabled: draft.enabled, retry: draft.retry })
+      return toEndpoint(response.data)
     },
-    onSuccess: () =>
-      Promise.all([
-        client.invalidateQueries({ queryKey: identityKeys.webhooks(deploymentId) }),
-        client.invalidateQueries({ queryKey: identityKeys.endpointOverlays }),
-      ]),
+    onSuccess: () => client.invalidateQueries({ queryKey: identityKeys.webhooks(deploymentId) }),
   })
 }
 
@@ -921,14 +906,9 @@ export function useSaveEndpoint() {
         '/organisations/{organisation_id}/deployments/{deployment_id}/webhooks/{webhook_id}',
         { path: { ...deploymentPath({ orgId, deploymentId }), webhook_id: v.id }, body }
       )
-      await db.setEndpointOverlay(v.id, { enabled: v.draft.enabled, retry: v.draft.retry })
-      return toEndpoint(response.data, { enabled: v.draft.enabled, retry: v.draft.retry })
+      return toEndpoint(response.data)
     },
-    onSuccess: () =>
-      Promise.all([
-        client.invalidateQueries({ queryKey: identityKeys.webhooks(deploymentId) }),
-        client.invalidateQueries({ queryKey: identityKeys.endpointOverlays }),
-      ]),
+    onSuccess: () => client.invalidateQueries({ queryKey: identityKeys.webhooks(deploymentId) }),
   })
 }
 
@@ -936,37 +916,16 @@ export function useDeleteEndpoint() {
   const client = useQueryClient()
   const { orgId, deploymentId } = useScope()
   return useMutation({
-    mutationFn: async (v: { id: string }) => {
-      await createApi().delete(
+    mutationFn: (v: { id: string }) =>
+      createApi().delete(
         '/organisations/{organisation_id}/deployments/{deployment_id}/webhooks/{webhook_id}',
         { path: { ...deploymentPath({ orgId, deploymentId }), webhook_id: v.id } }
-      )
-      await db.dropEndpointRecords(v.id)
-    },
+      ),
     onSuccess: () =>
       Promise.all([
         client.invalidateQueries({ queryKey: identityKeys.webhooks(deploymentId) }),
         client.invalidateQueries({ queryKey: identityKeys.deliveries(deploymentId) }),
-        client.invalidateQueries({ queryKey: identityKeys.mockDeliveries }),
-        client.invalidateQueries({ queryKey: identityKeys.endpointOverlays }),
       ]),
-  })
-}
-
-export function useToggleEndpoint() {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: (v: { id: string; enabled: boolean }) =>
-      db.setEndpointOverlay(v.id, { enabled: v.enabled }),
-    onSuccess: () => client.invalidateQueries({ queryKey: identityKeys.endpointOverlays }),
-  })
-}
-
-export function useSendTestEvent() {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: (endpoint: Parameters<typeof db.sendTestEvent>[0]) => db.sendTestEvent(endpoint),
-    onSuccess: () => client.invalidateQueries({ queryKey: identityKeys.mockDeliveries }),
   })
 }
 
@@ -1321,22 +1280,3 @@ export const removeDefaultRole = async (name: string) => {
   await invalidate(identityKeys.defaultRoles)
   return removed
 }
-
-export const replayMockDelivery = async (
-  id: string,
-  endpoint: Parameters<typeof db.replayMockDelivery>[1]
-) => {
-  const result = await db.replayMockDelivery(id, endpoint)
-  await invalidate(identityKeys.mockDeliveries)
-  return result
-}
-
-export const replayMockDeliveries = async (
-  items: Parameters<typeof db.replayMockDeliveries>[0]
-) => {
-  const result = await db.replayMockDeliveries(items)
-  await invalidate(identityKeys.mockDeliveries)
-  return result
-}
-
-export const isMockDelivery = db.isMockDelivery

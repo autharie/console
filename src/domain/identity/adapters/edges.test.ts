@@ -4,7 +4,7 @@ import type { Schemas } from '@/api/api.client'
 
 import { applicationType, pagedTotal, toApplication } from './application'
 import { decisionTime, toDecisionRow } from './decision'
-import { deliveryStatus, mergeDeliveries, toDelivery } from './delivery'
+import { deliveryStatus, toDelivery } from './delivery'
 import { parseAdminAccess, parseApplicationPage, parseJson } from './iam-result'
 import { hasPendingPolicy, policyNote, sortPolicies, toPolicy } from './policy'
 import { requestOutcome } from './webhook'
@@ -65,22 +65,7 @@ describe('delivery', () => {
       status: 'failed',
       attempt_count: 2,
     } as Schemas.WebhookDelivery
-    expect(toDelivery(source).api?.lastError).toBeNull()
-  })
-
-  it('lets the API row win over a mock row with the same id', () => {
-    const api = toDelivery({
-      delivery_id: 'same',
-      webhook_id: 'w',
-      event: 'e',
-      created_at: '2026-03-10T11:00:00Z',
-      updated_at: '2026-03-10T11:00:00Z',
-      status: 'succeeded',
-      attempt_count: 1,
-    } as Schemas.WebhookDelivery)
-    const merged = mergeDeliveries([api], [{ ...api, status: 'er' }])
-    expect(merged).toHaveLength(1)
-    expect(merged[0].status).toBe('ok')
+    expect(toDelivery(source).api.lastError).toBeNull()
   })
 })
 
