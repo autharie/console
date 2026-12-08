@@ -115,13 +115,6 @@ export type AvailabilitySummary = {
   caption: string
 }
 
-export type OrgProfile = {
-  organisation: string
-  role: string
-  industry: string
-  why: string
-}
-
 export type Invoice = {
   period: string
   number: string

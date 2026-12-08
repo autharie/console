@@ -1,5 +1,5 @@
 import { API_TOKENS, TOKEN_EXPIRY_LABELS } from '@/domain/organisation/data/org-fixtures'
-import type { ApiToken, OrgProfile, TokenExpiry } from '@/domain/organisation/types'
+import type { ApiToken, TokenExpiry } from '@/domain/organisation/types'
 
 import { respond } from './respond'
 
@@ -8,7 +8,6 @@ type OrgState = {
 }
 
 const states = new Map<string, OrgState>()
-const profiles: OrgProfile[] = []
 
 const stateOf = (orgId: string): OrgState => {
   const existing = states.get(orgId)
@@ -61,9 +60,4 @@ export function revokeToken(orgId: string, id: string) {
   state.tokens = state.tokens.filter((t) => t.id !== id)
   emit()
   return respond(id)
-}
-
-export function addProfile(profile: OrgProfile) {
-  profiles.push(profile)
-  return respond(profile)
 }
