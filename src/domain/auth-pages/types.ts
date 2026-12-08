@@ -1,31 +1,3 @@
-export const PAGE_TYPE_IDS = [
-  'login',
-  'register',
-  'totp',
-  'forgot_password',
-  'reset_password',
-  'magic_link_request',
-  'magic_link_verify',
-  'verify_email',
-  'email_verified',
-  'totp_setup',
-  'device_verify',
-  'device_verified',
-  'consent',
-  'account_chooser',
-] as const
-
-export type PageTypeId = (typeof PAGE_TYPE_IDS)[number]
-
-export type PageGroup = 'Sign-in' | 'Passwordless' | 'Email' | 'Setup and devices' | 'Authorisation'
-
-export type PageTypeDef = {
-  id: PageTypeId
-  label: string
-  group: PageGroup
-  description: string
-}
-
 export const BLOCK_TYPES = [
   'container',
   'card',
@@ -114,8 +86,6 @@ export type BlockNode = {
 
 export type VerticalAlign = 'center' | 'top'
 
-export type PageDoc = { tree: BlockNode[]; va: VerticalAlign }
-
 export type ThemeMode = 'light' | 'dark'
 
 export type FontKey = 'roboto' | 'arial' | 'georgia' | 'mono'
@@ -132,23 +102,16 @@ export type AuthTheme = {
 
 export type PublishState = 'draft' | 'changed' | 'live'
 
-export type AuthPagesState = {
+export type ThemeState = {
   theme: AuthTheme
-  docs: Partial<Record<PageTypeId, PageDoc>>
   live: PublishState
 }
 
-export type AuthPagesView = AuthPagesState & { syncing: boolean; failure: string | null }
+export type ThemeSnapshot = ThemeState & { syncing: boolean; failure: string | null }
 
 export type PresetDef = {
   id: string
   label: string
   description: string
   build: () => BlockNode[]
-}
-
-export type DropTarget = {
-  parentId: string
-  index: number
-  indicator: { x: number; y: number; w: number; h: number }
 }
