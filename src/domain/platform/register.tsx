@@ -9,7 +9,6 @@ import {
 import { CopyButton } from '@/components/mockup'
 import {
   infoDialog,
-  openDialog,
   registerAction,
   registerConfirm,
   registerSheet,
@@ -19,7 +18,6 @@ import {
 } from '@/components/mockup/layer'
 import { Input } from '@/components/ui/input'
 import { go, orgPath, platformPath } from '@/lib/nav'
-import { DeleteSurveyDialog } from './pages/feature/delete-survey-dialog'
 import { RegisterSheet } from './pages/feature/register-sheet'
 import { OfferSheet } from './pages/feature/offer-sheet'
 import { PublishReleaseSheet, ReleaseDetailSheet } from './pages/feature/release-sheets'
@@ -222,6 +220,3 @@ registerAction('undrain', async (id) => {
     toast(`${plane.name} accepts deployments again`)
   })
 })
-registerAction('delsurvey', (deployment) =>
-  openDialog(<DeleteSurveyDialog deployment={deployment} />)
-)

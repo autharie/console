@@ -42,7 +42,7 @@ import { createApi, isApiError } from './http'
 import * as sharedDb from './mock/shared.db'
 import * as db from './mock/platform.db'
 import { queryClient } from './query-client'
-import { useExitSurveys, useFleetDeployments } from './shared.api'
+import { useFleetDeployments } from './shared.api'
 import { sharedKeys } from './shared.keys'
 
 export const platformKeys = {
@@ -370,11 +370,6 @@ export const usePlatformReleases = (kind: Schemas.DeploymentKind) =>
         []
       ),
   })
-
-export function useExitReasons() {
-  const surveys = useExitSurveys()
-  return { data: surveys.data?.reasons, isLoading: surveys.isLoading }
-}
 
 export function useUpgradeRequests() {
   const upgrades = useQuery({
@@ -924,8 +919,5 @@ export const platformActions = {
       platformKeys.quotas(tenantId),
       platformKeys.trail
     )
-  },
-  recordExitSurvey: async (input: sharedDb.NewExitSurvey) => {
-    await sharedDb.recordExitSurvey(input)
   },
 }
