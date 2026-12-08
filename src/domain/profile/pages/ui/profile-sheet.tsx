@@ -1,42 +1,15 @@
 import { useState } from 'react'
 
-import { Field, Box, DataTable, SectionTitle, StatusDot, type Column } from '@/components/mockup'
+import { Field, Box, SectionTitle, StatusDot } from '@/components/mockup'
 import { SheetFrame, closeLayer, toast } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 
-type Session = { device: string; current: boolean; location: string; lastSeen: string }
-
 type ProfileSheetProps = {
   initial: { first: string; last: string }
   email: string
-  sessions: Session[]
   onSave: (values: { first: string; last: string }) => void
 }
-
-const columns: Column<Session>[] = [
-  {
-    key: 'device',
-    header: 'Device',
-    cell: (s) => (
-      <>
-        {s.device}
-        {s.current ? <span className='text-subtle'> · this device</span> : null}
-      </>
-    ),
-  },
-  {
-    key: 'location',
-    header: 'Location',
-    hideOnMobile: true,
-    cell: (s) => <span className='text-muted-foreground'>{s.location}</span>,
-  },
-  {
-    key: 'seen',
-    header: 'Last seen',
-    cell: (s) => <span className='text-muted-foreground'>{s.lastSeen}</span>,
-  },
-]
 
 function Row({ title, sub, children }: { title: string; sub: string; children: React.ReactNode }) {
   return (
@@ -50,7 +23,7 @@ function Row({ title, sub, children }: { title: string; sub: string; children: R
   )
 }
 
-export function ProfileSheet({ initial, email, sessions, onSave }: ProfileSheetProps) {
+export function ProfileSheet({ initial, email, onSave }: ProfileSheetProps) {
   const [first, setFirst] = useState(initial.first)
   const [last, setLast] = useState(initial.last)
   const [error, setError] = useState('')
@@ -104,17 +77,13 @@ export function ProfileSheet({ initial, email, sessions, onSave }: ProfileSheetP
           </Button>
         </Row>
         <Row title='Password' sub='Changed 3 months ago'>
-          <Button size='sm' onClick={() => toast('Reset link sent to nathael@acme-sante.fr')}>
+          <Button size='sm' onClick={() => toast(`Reset link sent to ${email}`)}>
             Change
           </Button>
         </Row>
         <Row title='Authenticator app' sub='Asked when signing in from a new device'>
           <StatusDot tone='ok'>On</StatusDot>
         </Row>
-      </Box>
-      <SectionTitle title='Sessions' />
-      <Box>
-        <DataTable columns={columns} rows={sessions} rowKey={(s) => s.device} />
       </Box>
     </SheetFrame>
   )
