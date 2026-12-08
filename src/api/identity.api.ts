@@ -52,7 +52,7 @@ import {
   toWebhookRequest,
 } from '@/domain/identity/adapters/webhook'
 import type { EndpointDraft, ReplaySummary } from '@/domain/identity/types'
-import type { Policy, Realm } from '@/domain/shared/types'
+import type { Application, Policy, Realm } from '@/domain/shared/types'
 import {
   CREDENTIAL_TIMEOUT_MS,
   IAM_TIMEOUT_MS,
@@ -257,6 +257,8 @@ export type NewApplicationInput = {
   webOrigins: readonly string[]
 }
 
+type ApplicationRows = { rows: Application[]; hasMore: boolean }
+
 export function useCreateApplication() {
   const client = useQueryClient()
   const scope = useScope()
@@ -278,6 +280,26 @@ export function useCreateApplication() {
           ...(!machine && input.webOrigins.length ? { web_origins: [...input.webOrigins] } : {}),
         },
         parseApplicationCreated
+      )
+    },
+    onSuccess: (created, input) => {
+      const row = toApplication({
+        id: created.id,
+        clientId: created.clientId,
+        name: input.name.trim(),
+        enabled: true,
+        clientType: input.kind === 'spa' || input.kind === 'native' ? 'public' : 'confidential',
+        publicClient: input.kind === 'spa',
+        serviceAccountEnabled: input.kind === 'm2m',
+        protocol: 'openid-connect',
+        registrationSource: 'admin',
+        createdAt: '',
+      })
+      client.setQueriesData<ApplicationRows>(
+        {
+          queryKey: [...identityKeys.applications(scope.deploymentId, realm.name ?? ''), 'page', 1],
+        },
+        (old) => (old ? { ...old, rows: [row, ...old.rows.filter((r) => r.id !== row.id)] } : old)
       )
     },
     onSettled: () =>
@@ -330,6 +352,12 @@ export function useDeleteApplication() {
         { type: 'applications.delete', id: v.id },
         parseApplicationRef
       ),
+    onSuccess: (_, v) => {
+      client.setQueriesData<ApplicationRows>(
+        { queryKey: [...identityKeys.applications(scope.deploymentId, realm.name ?? ''), 'page'] },
+        (old) => (old ? { ...old, rows: old.rows.filter((r) => r.id !== v.id) } : old)
+      )
+    },
     onSettled: () =>
       client.invalidateQueries({
         queryKey: identityKeys.applications(scope.deploymentId, realm.name ?? ''),
