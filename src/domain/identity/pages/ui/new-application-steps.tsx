@@ -63,13 +63,21 @@ export function Stepper({ kind, step }: { kind: ApplicationKind; step: FlowStep 
   )
 }
 
-function LogoMark({ logo, colored }: { logo: TechLogo; colored: boolean }) {
+export function LogoMark({
+  logo,
+  colored,
+  size = 22,
+}: {
+  logo: TechLogo
+  colored: boolean
+  size?: number
+}) {
   const idle = 'currentColor'
   return (
     <svg
       viewBox={logo.viewBox ?? '0 0 24 24'}
-      width={22}
-      height={22}
+      width={size}
+      height={size}
       role='img'
       aria-label={logo.name}
       className={colored ? 'text-foreground' : 'text-subtle'}

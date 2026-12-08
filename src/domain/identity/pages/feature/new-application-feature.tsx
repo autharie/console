@@ -22,6 +22,7 @@ type Created = ApplicationCreated & {
   name: string
   kind: ApplicationKind
   redirectCount: number
+  redirectUri?: string
 }
 
 export function NewApplicationFeature() {
@@ -63,6 +64,7 @@ export function NewApplicationFeature() {
         name: name.trim(),
         kind,
         redirectCount: sentRedirects.length,
+        redirectUri: sentRedirects[0],
       })
       setStep('done')
     } catch (failure) {
@@ -88,9 +90,12 @@ export function NewApplicationFeature() {
           sheet: `app:${created.id}`,
         })
       )
+    const openUsers = () => go(realmPath(orgId, deploymentId, realmId, 'users'))
     return (
       <ApplicationResult
         name={created.name}
+        kind={created.kind}
+        redirectUri={created.redirectUri}
         typeLabel={kindTitle(created.kind)}
         clientId={created.clientId}
         clientSecret={created.clientSecret}
@@ -100,6 +105,7 @@ export function NewApplicationFeature() {
         onAddRedirect={openSheet}
         onAnother={reset}
         onOpen={openSheet}
+        onAddUsers={openUsers}
       />
     )
   }
