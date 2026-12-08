@@ -15,7 +15,6 @@ import {
   useDeploymentsBilling,
   useStatements,
   useTokens,
-  useTransfer,
 } from '@/api/organisation.api'
 import { useCloudProviders, useOrganisation, useSetMemberRole } from '@/api/shared.api'
 import { paginate } from '@/components/mockup'
@@ -440,31 +439,15 @@ export function TokensPage() {
 
 export function DangerPage() {
   const { orgId, orgName } = useOrgPage('settings/danger')
-  const members = useOrgMembers(orgId)
   const deployments = useOrgDeployments(orgId)
-  const transfer = useTransfer(orgId).data
-  const candidates = (members.data ?? []).filter((m) => m.role !== 'Owner').map((m) => m.name)
-  const [chosen, setChosen] = useState('')
-  const newOwner = candidates.includes(chosen) ? chosen : (candidates[0] ?? '')
 
   return (
     <QueryGate
-      error={members.error ?? deployments.error}
-      ready={Boolean(members.data && deployments.data && transfer !== undefined)}
-      onRetry={members.refetch}
+      error={deployments.error}
+      ready={Boolean(deployments.data)}
+      onRetry={deployments.refetch}
     >
-      <DangerView
-        orgName={orgName}
-        deploymentCount={deployments.data?.length ?? 0}
-        candidates={candidates}
-        newOwner={newOwner}
-        transfer={transfer ?? null}
-        onNewOwnerChange={setChosen}
-        onTransfer={() => newOwner && confirmByKey(`transfer:${newOwner}`)}
-        onCancelTransfer={() =>
-          void orgActions.setTransfer(orgId, null).then(() => toast('Transfer cancelled'))
-        }
-      />
+      <DangerView orgName={orgName} deploymentCount={deployments.data?.length ?? 0} />
     </QueryGate>
   )
 }

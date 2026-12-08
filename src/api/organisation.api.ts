@@ -62,7 +62,6 @@ export const orgKeys = {
   statements: (orgId: string) => ['organisation', 'statements', orgId] as const,
   statement: (orgId: string, period: string) =>
     ['organisation', 'statement', orgId, period] as const,
-  transfer: (orgId: string) => ['organisation', 'transfer', orgId] as const,
   activeUsers: (orgId: string, deploymentId: string) =>
     ['organisation', 'active-users', orgId, deploymentId] as const,
   quotas: (orgId: string, deploymentId: string) =>
@@ -334,15 +333,6 @@ export const useStatements = (orgId: string) => {
     isLoading: list.isLoading || current.isLoading,
     error: list.error ?? current.error,
   }
-}
-
-export const useTransfer = (orgId: string) => {
-  const client = useQueryClient()
-  useEffect(
-    () => db.subscribe(() => void client.invalidateQueries({ queryKey: orgKeys.transfer(orgId) })),
-    [client, orgId]
-  )
-  return useQuery({ queryKey: orgKeys.transfer(orgId), queryFn: () => db.getTransfer(orgId) })
 }
 
 export const useLatestRelease = () =>
@@ -723,10 +713,6 @@ export const orgActions = {
     const taken = queryClient.getQueryData<RoleDto[]>(orgKeys.roles(orgId))?.map((r) => r.name)
     await requestCreateRole(orgId, duplicateName(role.name, taken ?? []), role.mask)
     await invalidateKeys(orgKeys.roles(orgId))
-  },
-  setTransfer: async (orgId: string, name: string | null) => {
-    await db.setTransfer(orgId, name)
-    await invalidateKeys(orgKeys.transfer(orgId))
   },
   peekInvitation: (orgId: string, id: string) =>
     queryClient

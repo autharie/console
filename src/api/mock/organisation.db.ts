@@ -5,7 +5,6 @@ import { respond } from './respond'
 
 type OrgState = {
   tokens: ApiToken[]
-  transfer: string | null
 }
 
 const states = new Map<string, OrgState>()
@@ -16,7 +15,6 @@ const stateOf = (orgId: string): OrgState => {
   if (existing) return existing
   const created: OrgState = {
     tokens: structuredClone(API_TOKENS),
-    transfer: null,
   }
   states.set(orgId, created)
   return created
@@ -34,7 +32,6 @@ export function subscribe(listener: () => void) {
 const emit = () => listeners.forEach((l) => l())
 
 export const listTokens = (orgId: string) => respond([...stateOf(orgId).tokens])
-export const getTransfer = (orgId: string) => respond(stateOf(orgId).transfer)
 
 export const peekToken = (orgId: string, id: string) =>
   stateOf(orgId).tokens.find((t) => t.id === id)
@@ -64,12 +61,6 @@ export function revokeToken(orgId: string, id: string) {
   state.tokens = state.tokens.filter((t) => t.id !== id)
   emit()
   return respond(id)
-}
-
-export function setTransfer(orgId: string, name: string | null) {
-  stateOf(orgId).transfer = name
-  emit()
-  return respond(name)
 }
 
 export function addProfile(profile: OrgProfile) {

@@ -49,10 +49,6 @@ registerAction('duporole', (id) => {
     .catch(toastError)
 })
 
-registerAction('canceltransfer', () => {
-  void orgActions.setTransfer(currentOrgId(), null).then(() => toast('Transfer cancelled'))
-})
-
 registerConfirm('revokeinv', (id) => {
   const orgId = currentOrgId()
   const invitation = orgActions.peekInvitation(orgId, id)
@@ -170,13 +166,3 @@ registerConfirm('upgradeall', () => {
     },
   }
 })
-
-registerConfirm('transfer', (name) => ({
-  title: `Transfer ownership to ${name}?`,
-  body: `${name} becomes the owner and you become an Admin, once ${name} accepts by email within 48 hours.`,
-  confirmLabel: 'Send request',
-  danger: true,
-  onConfirm: () => {
-    void orgActions.setTransfer(currentOrgId(), name).then(() => toast(`Request sent to ${name}`))
-  },
-}))
