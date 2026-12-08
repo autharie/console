@@ -1,4 +1,3 @@
-import { APPLICATIONS } from '@/domain/shared/data/applications'
 import { DATA_PLANES } from '@/domain/shared/data/data-planes'
 import { DEPLOYMENTS } from '@/domain/shared/data/deployments'
 import { MEMBERS } from '@/domain/shared/data/members'
@@ -46,7 +45,6 @@ export function snapshotDeployment(
   const deployment = DEPLOYMENTS.find((d) => d.id === deploymentId) ?? DEPLOYMENTS[0]!
   const plane = DATA_PLANES.find((p) => p.name === deployment.dataPlane) ?? DATA_PLANES[0]!
   const failing = WEBHOOKS.filter((w) => w.status === 'er')
-  const application = hints.app ? APPLICATIONS.find((a) => a.id === hints.app) : undefined
   const context: TicketContext = {
     ...baseContext(orgName, hints.ref),
     scope: 'deployment',
@@ -82,13 +80,6 @@ export function snapshotDeployment(
       endpoints: WEBHOOKS.length,
       failing: failing.map((w) => ({ name: w.url, last_status: '410 Gone', since: 'Nov 30' })),
     },
-  }
-  if (application) {
-    context.affected_application = {
-      name: application.name,
-      client_id: application.clientId,
-      type: application.type,
-    }
   }
   if (hints.logs !== false) {
     context.logs = LOGS.filter((l) => l.level !== 'info' || /failed|issued/.test(l.msg))

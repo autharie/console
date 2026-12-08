@@ -1,4 +1,4 @@
-import type { Application, User } from '@/domain/shared/types'
+import type { Application } from '@/domain/shared/types'
 import { APPLICATION_KINDS } from '@/domain/identity/data/constants'
 import {
   DEFAULT_ROLE_NAMES,
@@ -9,7 +9,6 @@ import { slug } from '@/domain/identity/lib/text'
 import type { ApplicationKind, IdentityOrg, IdentityRole, SsoState } from '@/domain/identity/types'
 
 import { respond } from './respond'
-import * as shared from './shared.db'
 
 const db = {
   orgs: structuredClone(IDENTITY_ORGS),
@@ -19,7 +18,6 @@ const db = {
 }
 
 export const peek = {
-  user: shared.peek.user,
   org: (id: string) => db.orgs.find((o) => o.id === id),
   role: (id: string) => db.roles.find((r) => r.id === id),
 }
@@ -45,27 +43,11 @@ export function createApplication(input: NewApplication) {
     redirectUris: machine ? [] : [input.uri.trim()],
   }
   db.createdApplications.push(application)
-  void shared.addApplication(application)
   return respond(application)
 }
 
-function makeUser(name: string, email: string, invite: boolean): User {
-  return {
-    id: crypto.randomUUID(),
-    name,
-    email,
-    status: 'wa',
-    statusLabel: invite ? 'Invitation sent' : 'Email not verified',
-    mfa: '—',
-    lastSignIn: 'Never',
-    created: 'Today',
-  }
-}
-
-export function importUsers(rows: ReadonlyArray<{ name: string; email: string }>, invite: boolean) {
-  const created = [...rows].reverse().map((r) => makeUser(r.name, r.email, invite))
-  created.forEach((user) => void shared.addUser(user))
-  return respond(created.length)
+export function importUsers(rows: ReadonlyArray<{ name: string; email: string }>) {
+  return respond(rows.length)
 }
 
 export function createOrg(input: { name: string; domain: string; sso: SsoState }) {

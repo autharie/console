@@ -16,7 +16,6 @@ export type NewTicketSearch = {
   dep?: string
   cat?: string
   sev?: Severity
-  app?: string
   ref?: string
 }
 
@@ -48,7 +47,6 @@ export const parseNewTicketSearch = (raw: Record<string, unknown>): NewTicketSea
     dep: asString(raw.dep),
     cat: asString(raw.cat),
     sev: asOneOf(raw.sev, SEVERITY_VALUES),
-    app: asString(raw.app),
     ref: asString(raw.ref),
   })
 

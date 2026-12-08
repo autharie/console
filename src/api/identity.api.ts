@@ -60,7 +60,7 @@ import type { Schemas } from './api.client'
 import { createApi, isApiError } from './http'
 import * as db from './mock/identity.db'
 import { queryClient } from './query-client'
-import { sharedKeys, useRealms, useUsers } from './shared.api'
+import { sharedKeys, useRealms } from './shared.api'
 
 type Scope = { orgId: string; deploymentId: string; realmId: string }
 
@@ -119,8 +119,6 @@ const deploymentPath = (scope: ScopeIds) => ({
   organisation_id: scope.orgId,
   deployment_id: scope.deploymentId,
 })
-
-export const useIdentityUsers = useUsers
 
 export const useIdentityOrgs = () => useQuery({ queryKey: identityKeys.orgs, queryFn: db.listOrgs })
 
@@ -1218,14 +1216,12 @@ const invalidate = (...keys: ReadonlyArray<readonly unknown[]>) =>
 
 export const createApplication = async (input: db.NewApplication) => {
   const created = await db.createApplication(input)
-  await invalidate(identityKeys.mockApplications, sharedKeys.applications)
+  await invalidate(identityKeys.mockApplications)
   return created
 }
 
-export const importUsers = async (rows: Parameters<typeof db.importUsers>[0], invite: boolean) => {
-  const created = await db.importUsers(rows, invite)
-  await invalidate(sharedKeys.users)
-  return created
+export const importUsers = async (rows: Parameters<typeof db.importUsers>[0]) => {
+  return db.importUsers(rows)
 }
 
 export const createOrg = async (input: Parameters<typeof db.createOrg>[0]) => {
