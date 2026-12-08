@@ -17,13 +17,10 @@ import { toRealms } from '@/domain/shared/adapters/realm'
 import type {
   DataPlane,
   Deployment,
-  Endpoint,
   Member,
   Organisation,
   OrganisationDetail,
   Realm,
-  Tenant,
-  User,
 } from '@/domain/shared/types'
 import { useRoute, isSpaceRoute } from '@/lib/nav'
 
@@ -239,30 +236,6 @@ export const useMembers = (orgId?: string) => {
   })
 }
 
-export const usePolicies = () => {
-  const client = useQueryClient()
-  useEffect(
-    () =>
-      db.subscribe((changed) => {
-        if (changed === 'policies') void client.invalidateQueries({ queryKey: sharedKeys.policies })
-      }),
-    [client]
-  )
-  return useQuery({ queryKey: sharedKeys.policies, queryFn: db.listPolicies })
-}
-
-export const useWebhooks = () => {
-  const client = useQueryClient()
-  useEffect(
-    () =>
-      db.subscribe((changed) => {
-        if (changed === 'webhooks') void client.invalidateQueries({ queryKey: sharedKeys.webhooks })
-      }),
-    [client]
-  )
-  return useQuery({ queryKey: sharedKeys.webhooks, queryFn: db.listWebhooks })
-}
-
 export const useDataPlanes = () => {
   const client = useQueryClient()
   useEffect(
@@ -277,30 +250,6 @@ export const useDataPlanes = () => {
     queryKey: sharedKeys.dataPlanes,
     queryFn: async ({ signal }) => [...(await listApiDataPlanes(signal)), ...db.mockDataPlanes()],
   })
-}
-
-export const useTenants = () => {
-  const client = useQueryClient()
-  useEffect(
-    () =>
-      db.subscribe((changed) => {
-        if (changed === 'tenants') void client.invalidateQueries({ queryKey: sharedKeys.tenants })
-      }),
-    [client]
-  )
-  return useQuery({ queryKey: sharedKeys.tenants, queryFn: db.listTenants })
-}
-
-export const useReleases = () => {
-  const client = useQueryClient()
-  useEffect(
-    () =>
-      db.subscribe((changed) => {
-        if (changed === 'releases') void client.invalidateQueries({ queryKey: sharedKeys.releases })
-      }),
-    [client]
-  )
-  return useQuery({ queryKey: sharedKeys.releases, queryFn: db.listReleases })
 }
 
 export const useExitSurveys = () => {
@@ -386,28 +335,6 @@ export const useAddDeployment = () => {
   })
 }
 
-export const useUpdateDeployment = () => {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: async (v: {
-      orgId: string
-      id: string
-      patch: { name?: string; logShipping?: boolean }
-    }): Promise<Deployment | null> => {
-      const response = await createApi().patch(
-        '/organisations/{organisation_id}/deployments/{deployment_id}',
-        {
-          path: { organisation_id: v.orgId, deployment_id: v.id },
-          body: { name: v.patch.name, log_shipping_enabled: v.patch.logShipping },
-        }
-      )
-      return toDeployment(response.data)
-    },
-    onSuccess: (_updated, v) =>
-      client.invalidateQueries({ queryKey: sharedKeys.orgDeployments(v.orgId) }),
-  })
-}
-
 export const useRemoveDeployment = () => {
   const client = useQueryClient()
   return useMutation({
@@ -420,138 +347,6 @@ export const useRemoveDeployment = () => {
         client.invalidateQueries({ queryKey: sharedKeys.orgDeployments(v.orgId) }),
         client.invalidateQueries({ queryKey: sharedKeys.realms }),
       ]),
-  })
-}
-
-export const useMapStandardStorage = () => {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: db.mapStandardStorage,
-    onSuccess: () =>
-      Promise.all([
-        client.invalidateQueries({ queryKey: sharedKeys.dataPlanes }),
-        client.invalidateQueries({ queryKey: sharedKeys.fleetDeployments }),
-      ]),
-  })
-}
-
-export const useAddApplication = () => {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: db.addApplication,
-    onSuccess: () => client.invalidateQueries({ queryKey: sharedKeys.applications }),
-  })
-}
-
-export const useAddUser = () => {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: db.addUser,
-    onSuccess: () => client.invalidateQueries({ queryKey: sharedKeys.users }),
-  })
-}
-
-export const useUpdateUser = () => {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: (v: { id: string; patch: Partial<User> }) => db.updateUser(v.id, v.patch),
-    onSuccess: () => client.invalidateQueries({ queryKey: sharedKeys.users }),
-  })
-}
-
-export const useAddPolicy = () => {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: db.addPolicy,
-    onSuccess: () => client.invalidateQueries({ queryKey: sharedKeys.policies }),
-  })
-}
-
-export const useRemovePolicy = () => {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: db.removePolicy,
-    onSuccess: () => client.invalidateQueries({ queryKey: sharedKeys.policies }),
-  })
-}
-
-export const useAddWebhook = () => {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: db.addWebhook,
-    onSuccess: () => client.invalidateQueries({ queryKey: sharedKeys.webhooks }),
-  })
-}
-
-export const useUpdateWebhook = () => {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: (v: { id: string; patch: Partial<Endpoint> }) => db.updateWebhook(v.id, v.patch),
-    onSuccess: () => client.invalidateQueries({ queryKey: sharedKeys.webhooks }),
-  })
-}
-
-export const useRemoveWebhook = () => {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: db.removeWebhook,
-    onSuccess: () => client.invalidateQueries({ queryKey: sharedKeys.webhooks }),
-  })
-}
-
-export const useUpdateTenant = () => {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: (v: { id: string; patch: Partial<Tenant> }) => db.updateTenant(v.id, v.patch),
-    onSuccess: () => client.invalidateQueries({ queryKey: sharedKeys.tenants }),
-  })
-}
-
-export const useSetTenantActive = () => {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: (v: { id: string; active: boolean }) => db.setTenantActive(v.id, v.active),
-    onSuccess: () => client.invalidateQueries({ queryKey: sharedKeys.tenants }),
-  })
-}
-
-export const useAddDataPlane = () => {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: db.addDataPlane,
-    onSuccess: () => client.invalidateQueries({ queryKey: sharedKeys.dataPlanes }),
-  })
-}
-
-export const useUpdateDataPlane = () => {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: (v: { id: string; patch: Partial<DataPlane> }) => db.updateDataPlane(v.id, v.patch),
-    onSuccess: () => client.invalidateQueries({ queryKey: sharedKeys.dataPlanes }),
-  })
-}
-
-export const useSetDataPlaneDraining = () => {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: (v: { id: string; draining: boolean }) => db.setDataPlaneDraining(v.id, v.draining),
-    onSuccess: () => client.invalidateQueries({ queryKey: sharedKeys.dataPlanes }),
-  })
-}
-
-export const useAddRelease = () => {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: db.addRelease,
-    onSuccess: () => client.invalidateQueries({ queryKey: sharedKeys.releases }),
-  })
-}
-
-export const useWithdrawRelease = () => {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: db.withdrawRelease,
-    onSuccess: () => client.invalidateQueries({ queryKey: sharedKeys.releases }),
   })
 }
 
