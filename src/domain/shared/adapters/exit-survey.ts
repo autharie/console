@@ -37,7 +37,11 @@ export function surveyBody(
   answers: SurveyAnswers
 ): Schemas.CreateExitSurveyRequest | null {
   if (!answers.reason) return null
-  const comment = answers.comment.trim().slice(0, MAX_COMMENT)
+  const comment = answers.comment
+    .replace(/\r\n?/g, '\n')
+    .replace(/\t/g, ' ')
+    .trim()
+    .slice(0, MAX_COMMENT)
   const score = answers.score >= 1 && answers.score <= 5 ? answers.score : undefined
   return {
     deployment_id: deploymentId,

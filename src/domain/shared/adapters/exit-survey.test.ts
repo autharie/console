@@ -24,6 +24,13 @@ describe('surveyBody', () => {
       reason: 'other',
     })
   })
+  it('turns carriage returns into line breaks and tabs into spaces', () => {
+    expect(surveyBody('d1', { reason: 'other', score: 0, comment: 'a\r\nb\tc\rd' })).toEqual({
+      deployment_id: 'd1',
+      reason: 'other',
+      comment: 'a\nb c\nd',
+    })
+  })
   it('sends score and trimmed comment', () => {
     expect(surveyBody('d1', { reason: 'feature_missing', score: 4, comment: ' SAML ' })).toEqual({
       deployment_id: 'd1',
