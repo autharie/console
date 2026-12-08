@@ -18,36 +18,26 @@ type FieldRowProps = {
   actions: ReactNode
   valueClassName?: string
   bordered?: boolean
-  topBorder?: boolean
 }
 
-function FieldRow({
-  label,
-  value,
-  helper,
-  tag,
-  actions,
-  valueClassName,
-  bordered,
-  topBorder,
-}: FieldRowProps) {
+function FieldRow({ label, value, helper, tag, actions, valueClassName, bordered }: FieldRowProps) {
   return (
     <div
-      className={`px-6 py-5 ${bordered ? 'border-b border-border' : ''} ${topBorder ? 'border-t border-border' : ''}`}
+      className={`grid grid-cols-1 gap-x-4 gap-y-1.5 px-5 py-3 sm:grid-cols-[168px_minmax(0,1fr)_auto] sm:items-center ${bordered ? 'border-b border-border' : ''}`}
     >
-      <div className='mb-2 flex items-center justify-between'>
-        <span className='text-13 font-medium'>{label}</span>
-        {tag}
+      <div className='min-w-0'>
+        <div className='flex items-center gap-2'>
+          <span className='text-13 font-medium'>{label}</span>
+          {tag}
+        </div>
+        <p className='text-12-5 leading-4 text-muted-foreground'>{helper}</p>
       </div>
-      <div className='flex items-center gap-2.5'>
-        <code
-          className={`min-w-0 flex-1 truncate rounded-lg bg-muted px-3 py-2.5 font-mono text-[13.5px] ${valueClassName ?? ''}`}
-        >
-          {value}
-        </code>
-        {actions}
-      </div>
-      <p className='mt-2 text-12-5 text-muted-foreground'>{helper}</p>
+      <code
+        className={`min-w-0 truncate rounded-lg bg-muted px-3 py-2 font-mono text-[13px] ${valueClassName ?? ''}`}
+      >
+        {value}
+      </code>
+      <div className='flex items-center gap-2'>{actions}</div>
     </div>
   )
 }
@@ -91,10 +81,10 @@ function UsageSnippet({
 }) {
   const { caption, code } = applicationSnippet({ kind, issuer, clientId, redirectUri })
   return (
-    <section aria-labelledby='use-it-title' className='mt-8'>
-      <div className='mb-3 flex flex-wrap items-center justify-between gap-2'>
-        <div>
-          <h2 id='use-it-title' className='text-[16px]/6 font-medium'>
+    <section aria-labelledby='use-it-title' className='mt-5'>
+      <div className='mb-2 flex flex-wrap items-center justify-between gap-2'>
+        <div className='flex flex-wrap items-baseline gap-x-2'>
+          <h2 id='use-it-title' className='text-[15px]/6 font-medium'>
             Use it in your app
           </h2>
           <p className='text-12-5 text-muted-foreground'>{caption}</p>
@@ -142,17 +132,18 @@ export function ApplicationResult({
   const [shown, setShown] = useState(false)
   const logoId = KIND_CARDS.find((card) => card.kind === kind)?.logos[0]
   return (
-    <div className='mx-auto w-full max-w-[760px] px-4 py-10 sm:py-14'>
-      <div className='mb-8 flex items-center gap-4'>
-        <span className='inline-flex size-11 flex-none items-center justify-center rounded-full bg-ok-soft text-ok'>
-          <Icon name='check' className='size-5.5' />
+    <div className='mx-auto w-full max-w-[760px] px-4 py-6 sm:py-8'>
+      <div className='mb-4 flex items-center gap-3'>
+        <span className='inline-flex size-9 flex-none items-center justify-center rounded-full bg-ok-soft text-ok'>
+          <Icon name='check' className='size-4.5' />
         </span>
         <div className='min-w-0'>
-          <p className='text-13 text-muted-foreground'>Application created</p>
-          <h1 className='mt-0.5 text-[26px]/8 font-medium [overflow-wrap:anywhere]'>{name}</h1>
-          <p className='mt-1 flex items-center gap-2 text-[14.5px] text-muted-foreground'>
-            {logoId ? <LogoMark logo={TECH_LOGOS[logoId]} colored size={18} /> : null}
-            {typeLabel}
+          <h1 className='text-[22px]/7 font-medium [overflow-wrap:anywhere]'>{name}</h1>
+          <p className='flex flex-wrap items-center gap-x-2 text-13 text-muted-foreground'>
+            <span>Application created</span>
+            <span aria-hidden='true'>·</span>
+            {logoId ? <LogoMark logo={TECH_LOGOS[logoId]} colored size={16} /> : null}
+            <span>{typeLabel}</span>
           </p>
         </div>
       </div>
@@ -188,13 +179,13 @@ export function ApplicationResult({
           />
         ) : null}
         <FieldRow
+          bordered
           label='Issuer'
           value={issuer}
           helper='The address your app asks to sign users in.'
           actions={<CopyAction label='issuer' value={issuer} onCopied={onCopied} />}
         />
         <FieldRow
-          topBorder
           label='OpenID configuration'
           value={discoveryUrl(issuer)}
           helper='Libraries read the rest of the settings from here.'
@@ -215,33 +206,35 @@ export function ApplicationResult({
         onCopied={onCopied}
       />
       {clientSecret ? (
-        <Callout tone='wa' icon='tri' className='mt-4'>
+        <Callout tone='wa' icon='tri' className='mt-3'>
           Copy the secret before you leave this page. It cannot be shown again and there is no way
           to rotate it yet. If you lose it, delete the application and create a new one.
         </Callout>
       ) : null}
       {noRedirect ? (
-        <Callout tone='in' icon='info' className='mt-4'>
+        <Callout tone='in' icon='info' className='mt-3'>
           Nobody can sign in yet: this application has no redirect URI.{' '}
           <Button type='button' variant='link' className='font-semibold' onClick={onAddRedirect}>
             Add a redirect URI
           </Button>
         </Callout>
       ) : null}
-      <p className='mt-6 flex flex-wrap items-center gap-x-1 text-13 text-muted-foreground'>
-        <span>Next, you may want to</span>
-        <Button type='button' variant='link' onClick={onAddUsers}>
-          add users
-        </Button>
-        <span>to this realm.</span>
-      </p>
-      <div className='mt-8 flex flex-wrap items-center justify-end gap-3'>
-        <Button type='button' variant='outline' size='lg' onClick={onAnother}>
-          Create another
-        </Button>
-        <Button type='button' variant='pri' size='lg' onClick={onOpen}>
-          Open application
-        </Button>
+      <div className='mt-5 flex flex-wrap items-center justify-between gap-3'>
+        <p className='flex flex-wrap items-center gap-x-1 text-13 text-muted-foreground'>
+          <span>Next, you may want to</span>
+          <Button type='button' variant='link' onClick={onAddUsers}>
+            add users
+          </Button>
+          <span>to this realm.</span>
+        </p>
+        <div className='flex flex-wrap items-center gap-2'>
+          <Button type='button' variant='outline' onClick={onAnother}>
+            Create another
+          </Button>
+          <Button type='button' variant='pri' onClick={onOpen}>
+            Open application
+          </Button>
+        </div>
       </div>
     </div>
   )
