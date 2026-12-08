@@ -25,13 +25,7 @@ import {
   usageWindow,
   withUsage,
 } from '@/domain/organisation/adapters/usage'
-import type {
-  Billing,
-  CustomRole,
-  DeploymentUsage,
-  OrgProfile,
-  TokenExpiry,
-} from '@/domain/organisation/types'
+import type { Billing, CustomRole, DeploymentUsage, TokenExpiry } from '@/domain/organisation/types'
 import type { Schemas } from '@/api/api.client'
 import type { Deployment, Member } from '@/domain/shared/types'
 import { toRequestMask } from '@/domain/shared/adapters/permissions'
@@ -653,8 +647,6 @@ export const useSetOrganisationMcp = () => {
     },
   })
 }
-
-export const useAddProfile = () => useMutation({ mutationFn: (p: OrgProfile) => db.addProfile(p) })
 
 export const upgradeDeployments = (
   orgId: string,
