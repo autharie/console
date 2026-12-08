@@ -27,12 +27,6 @@ export const ID = {
     pharmalib: '3d6b9e50-2f1a-4b7c-8d94-5e0a1c7f2b05',
     oldLabs: '3d6b9e50-2f1a-4b7c-8d94-5e0a1c7f2b06',
   },
-  app: [
-    '4c7e0b60-8a3d-4d1f-9e25-6f1b2a8c3d01',
-    '4c7e0b60-8a3d-4d1f-9e25-6f1b2a8c3d02',
-    '4c7e0b60-8a3d-4d1f-9e25-6f1b2a8c3d03',
-    '4c7e0b60-8a3d-4d1f-9e25-6f1b2a8c3d04',
-  ],
   hook: {
     wh1: '6f2a8d70-4b9c-4e3a-8c16-2a7d0e5b9f01',
     wh2: '6f2a8d70-4b9c-4e3a-8c16-2a7d0e5b9f02',

@@ -96,11 +96,6 @@ export function SnapshotView({ context }: { context: TicketContext }) {
           <KeyValues values={context.health} />
         </Group>
       ) : null}
-      {context.affected_application ? (
-        <Group title='Application'>
-          <KeyValues values={context.affected_application} />
-        </Group>
-      ) : null}
       {context.deployments ? (
         <Group title='Deployments' note={context.deployments.length}>
           <DataTable dense columns={deploymentColumns} rows={context.deployments} />

@@ -1,31 +1,20 @@
-import { APPLICATIONS } from '@/domain/shared/data/applications'
 import { FLEET_DEPLOYMENTS } from '@/domain/shared/data/deployments'
 import { EXIT_REASON_COUNTS, EXIT_REASON_LABEL } from '@/domain/shared/data/exit-reasons'
 import { SUPPORT_WAITING } from '@/domain/shared/data/support'
-import { USERS } from '@/domain/shared/data/users'
-import type { Application, DataPlane, Deployment, ExitSurvey, User } from '@/domain/shared/types'
+import type { DataPlane, Deployment, ExitSurvey } from '@/domain/shared/types'
 
 import { cachedDeployments, cachedRealms } from '../shared.cache'
 import { respond } from './respond'
 
 const db = {
   deployments: structuredClone(FLEET_DEPLOYMENTS),
-  applications: structuredClone(APPLICATIONS),
-  users: structuredClone(USERS),
   dataPlanes: [] as DataPlane[],
   supportWaiting: { ...SUPPORT_WAITING },
   exitReasons: structuredClone(EXIT_REASON_COUNTS),
   exitAnswers: [] as ExitSurvey[],
 }
 
-export type Family =
-  | 'deployments'
-  | 'realms'
-  | 'applications'
-  | 'users'
-  | 'dataPlanes'
-  | 'exitSurveys'
-  | 'supportWaiting'
+export type Family = 'deployments' | 'realms' | 'dataPlanes' | 'exitSurveys' | 'supportWaiting'
 
 const listeners = new Set<(family: Family) => void>()
 
@@ -46,28 +35,13 @@ export const peek = {
   deployment: (id: string) => allDeployments().find((d) => d.id === id),
   deploymentByName: (name: string) => allDeployments().find((d) => d.name === name),
   realms: () => cachedRealms(),
-  user: (id: string) => db.users.find((u) => u.id === id),
 }
 
 export const listFleetDeployments = () => respond(db.deployments)
-export const listApplications = () => respond(db.applications)
-export const listUsers = () => respond(db.users)
 export const mockDataPlanes = () => db.dataPlanes
 export const listExitSurveys = () => respond({ reasons: db.exitReasons, answers: db.exitAnswers })
 export const getSupportWaiting = (organisation: string) =>
   respond(db.supportWaiting[organisation] ?? 0)
-
-export function addApplication(application: Application) {
-  db.applications.push(application)
-  emit('applications')
-  return respond(application)
-}
-
-export function addUser(user: User) {
-  db.users.unshift(user)
-  emit('users')
-  return respond(user)
-}
 
 export function setSupportWaiting(organisation: string, count: number) {
   db.supportWaiting[organisation] = count

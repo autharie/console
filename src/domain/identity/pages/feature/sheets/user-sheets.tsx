@@ -138,7 +138,7 @@ export function ImportCsvSheet() {
       toast('Choose a CSV file first')
       return
     }
-    await importUsers(IMPORT_SAMPLE, invite)
+    await importUsers(IMPORT_SAMPLE)
     resetList()
     closeLayer()
     toast('3 users imported')

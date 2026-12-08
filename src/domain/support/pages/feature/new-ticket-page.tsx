@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { useApplications, useDeployments, useOrganisations } from '@/api/shared.api'
+import { useDeployments, useOrganisations } from '@/api/shared.api'
 import { useCreateTicket } from '@/api/support.api'
 import { toast } from '@/components/mockup/layer'
 import { go, orgPath, withSearch } from '@/lib/nav'
@@ -22,7 +22,6 @@ type Props = { orgId: string; search: NewTicketSearch }
 
 export function NewTicketPage({ orgId, search }: Props) {
   const allDeployments = useDeployments().data
-  const applications = useApplications().data
   const organisations = useOrganisations().data
   const create = useCreateTicket()
   const [initialDep] = useState(search.dep)
@@ -30,7 +29,7 @@ export function NewTicketPage({ orgId, search }: Props) {
   const [body, setBody] = useState('')
   const [errors, setErrors] = useState<NewTicketErrors>({})
 
-  if (!allDeployments || !applications) return null
+  if (!allDeployments) return null
 
   const deployments = allDeployments.filter((d) => d.orgId === orgId)
   const draft = resolveDraft(search, deployments)
@@ -86,7 +85,7 @@ export function NewTicketPage({ orgId, search }: Props) {
         severity: draft.severity,
         subject,
         body,
-        hints: { ref: draft.ref || undefined, app: draft.appId || undefined },
+        hints: { ref: draft.ref || undefined },
       },
       {
         onSuccess: (ticket) => {
@@ -105,13 +104,11 @@ export function NewTicketPage({ orgId, search }: Props) {
         deploymentId: draft.deploymentId,
         category: draft.category,
         severity: draft.severity,
-        appId: draft.appId,
         subject,
         body,
       }}
       errors={errors}
       deployments={deployments}
-      applications={applications}
       articles={
         draft.type ? articlesFor({ category: draft.category, subject, body, deployment }, 2) : []
       }
@@ -120,7 +117,6 @@ export function NewTicketPage({ orgId, search }: Props) {
       onDeployment={pickDeployment}
       onCategory={(category) => sync({ category })}
       onSeverity={(severity: Severity) => sync({ severity })}
-      onApplication={(appId) => sync({ appId })}
       onSubject={(value) => {
         setTypedSubject(value)
         clearError('subject')

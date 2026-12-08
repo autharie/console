@@ -6,7 +6,7 @@ import { NavLink } from '@/components/shell/nav-link'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import type { Application, Deployment } from '@/domain/shared/types'
+import type { Deployment } from '@/domain/shared/types'
 import type { Target } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 
@@ -21,7 +21,6 @@ export type NewTicketDraft = {
   deploymentId: string
   category: string
   severity: Severity
-  appId: string
   subject: string
   body: string
 }
@@ -32,14 +31,12 @@ type NewTicketViewProps = {
   draft: NewTicketDraft
   errors: NewTicketErrors
   deployments: Deployment[]
-  applications: Application[]
   articles: Article[]
   backTarget: Target
   onType: (type: TicketType) => void
   onDeployment: (id: string) => void
   onCategory: (category: string) => void
   onSeverity: (severity: Severity) => void
-  onApplication: (id: string) => void
   onSubject: (subject: string) => void
   onBody: (body: string) => void
   onSend: () => void
@@ -91,7 +88,7 @@ function KnowledgeHint({ articles }: { articles: Article[] }) {
 }
 
 function DeploymentFields(props: NewTicketViewProps) {
-  const { draft, deployments, applications } = props
+  const { draft, deployments } = props
   return (
     <>
       <div className='grid grid-cols-2 gap-4 max-sm:grid-cols-1'>
@@ -129,14 +126,6 @@ function DeploymentFields(props: NewTicketViewProps) {
             />
           ))}
         </div>
-      </Field>
-      <Field label='Affected application (optional)' hint='Helps us find the right logs.'>
-        <SelectField
-          label='Affected application'
-          value={draft.appId}
-          options={[['', 'Not sure or all'], ...applications.map((a) => [a.id, a.name] as const)]}
-          onChange={props.onApplication}
-        />
       </Field>
     </>
   )

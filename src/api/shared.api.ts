@@ -179,31 +179,6 @@ export const useRealms = () => {
   }
 }
 
-export const useApplications = () => {
-  const client = useQueryClient()
-  useEffect(
-    () =>
-      db.subscribe((changed) => {
-        if (changed === 'applications')
-          void client.invalidateQueries({ queryKey: sharedKeys.applications })
-      }),
-    [client]
-  )
-  return useQuery({ queryKey: sharedKeys.applications, queryFn: db.listApplications })
-}
-
-export const useUsers = () => {
-  const client = useQueryClient()
-  useEffect(
-    () =>
-      db.subscribe((changed) => {
-        if (changed === 'users') void client.invalidateQueries({ queryKey: sharedKeys.users })
-      }),
-    [client]
-  )
-  return useQuery({ queryKey: sharedKeys.users, queryFn: db.listUsers })
-}
-
 export const useMembers = (orgId?: string) => {
   const route = useRoute()
   const id = orgId ?? (isSpaceRoute(route) ? route.orgId : '')

@@ -30,15 +30,9 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
+import { useIdentityApplications, useIdentityUsersPage } from '@/api/identity.api'
 import { cachedDeployments, cachedOrganisations, cachedRealms } from '@/api/shared.cache'
-import {
-  sharedKeys,
-  useApplications,
-  useDeployments,
-  useOrganisations,
-  useRealms,
-  useUsers,
-} from '@/api/shared.api'
+import { sharedKeys, useDeployments, useOrganisations, useRealms } from '@/api/shared.api'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useQueryClient } from '@tanstack/react-query'
 import { NOTES } from '@/domain/shared/data/notes'
@@ -479,6 +473,9 @@ export function NotesDrawer() {
 
 type Command = { group: string; label: string; pick: string }
 
+const SPOTLIGHT_APPLICATIONS = 20
+const SPOTLIGHT_USERS = 4
+
 const STATIC_COMMANDS: Command[] = [
   { group: 'Pages', label: 'Logs · acme-prod', pick: 'go:d/observability/logs' },
   { group: 'Pages', label: 'Network access · acme-prod', pick: 'go:d/security' },
@@ -512,8 +509,11 @@ function SpotlightBody() {
     () => (allRealms ?? []).filter((r) => deployments.some((d) => d.id === r.deploymentId)),
     [allRealms, deployments]
   )
-  const applications = useApplications().data
-  const users = useUsers().data
+  const onRealm = isSpaceRoute(route) && route.realmId !== ''
+  const applicationPage = useIdentityApplications(1, SPOTLIGHT_APPLICATIONS).data
+  const userPage = useIdentityUsersPage(1, SPOTLIGHT_USERS, '').data
+  const applications = onRealm ? applicationPage?.rows : undefined
+  const users = onRealm ? userPage?.rows : undefined
   const [query, setQuery] = useState('')
   const [index, setIndex] = useState(0)
   const listRef = useRef<HTMLUListElement>(null)
@@ -535,7 +535,7 @@ function SpotlightBody() {
         label: a.name,
         pick: `sheet:i/applications|app:${a.id}`,
       })),
-      ...(users ?? []).slice(0, 4).map((u) => ({
+      ...(users ?? []).map((u) => ({
         group: 'Users',
         label: u.email,
         pick: `sheet:i/users|user:${u.id}`,

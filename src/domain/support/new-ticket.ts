@@ -9,7 +9,6 @@ export type ResolvedDraft = {
   deploymentId: string
   category: string
   severity: Severity
-  appId: string
   ref: string
 }
 
@@ -28,7 +27,7 @@ export function resolveDraft(
   if (!category) category = defaultCategory(type || 'org')
   if (!isCategory(type || 'org', category)) category = defaultCategory(type || 'org')
   const severity = search.sev ?? (fromUrl?.failure ? 'blocked' : DEFAULT_SEVERITY)
-  return { type, deploymentId, category, severity, appId: search.app ?? '', ref: search.ref ?? '' }
+  return { type, deploymentId, category, severity, ref: search.ref ?? '' }
 }
 
 export const draftToSearch = (draft: ResolvedDraft): NewTicketSearch => ({
@@ -36,7 +35,6 @@ export const draftToSearch = (draft: ResolvedDraft): NewTicketSearch => ({
   dep: draft.type === 'dep' ? draft.deploymentId : undefined,
   sev: draft.type === 'dep' ? draft.severity : undefined,
   cat: draft.category || undefined,
-  app: draft.appId || undefined,
   ref: draft.ref || undefined,
 })
 

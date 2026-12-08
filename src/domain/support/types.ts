@@ -44,7 +44,6 @@ export type TicketContext = {
   deployment?: Record<string, Scalar>
   data_plane?: Record<string, Scalar>
   health?: Record<string, Scalar>
-  affected_application?: Record<string, Scalar>
   deployments?: DeploymentLine[]
   billing?: Record<string, Scalar>
   recent_changes?: ChangeLine[]
@@ -56,7 +55,7 @@ export type TicketContext = {
   traces?: TraceLine[]
 }
 
-export type SnapshotHints = { ref?: string; app?: string; logs?: boolean }
+export type SnapshotHints = { ref?: string; logs?: boolean }
 
 export type Ticket = {
   id: string
