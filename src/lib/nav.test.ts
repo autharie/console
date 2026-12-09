@@ -36,7 +36,7 @@ describe('the identity space of a deployment without a realm', () => {
   it('sends every identity tab to that page while there is no realm', () => {
     const ids = { orgId: 'org-1', deploymentId: 'dep-1', realmId: '' }
 
-    for (const tab of ['overview', 'users', 'roles', 'webhooks']) {
+    for (const tab of ['overview', 'users', 'organisations', 'roles', 'webhooks']) {
       expect(targetHref(spacePath('i', ids, tab))).toBe('/o/org-1/deployments/dep-1/identity')
     }
   })

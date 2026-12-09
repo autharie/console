@@ -27,12 +27,21 @@ import {
   type RoleDraft,
   type RoleUpdate,
 } from '@/domain/identity/adapters/role-draft'
-import type { RoleSummary } from '@/domain/identity/adapters/iam-result'
+import {
+  createOperation as organisationCreateOperation,
+  updateOperation as organisationUpdateOperation,
+  type OrganisationDraft,
+  type OrganisationUpdate,
+} from '@/domain/identity/adapters/organisation-draft'
+import type { OrganisationSummary, RoleSummary } from '@/domain/identity/adapters/iam-result'
 import {
   parseApplicationCreated,
   parseApplicationDetail,
   parseApplicationPage,
   parseApplicationRef,
+  parseOrganisationDetail,
+  parseOrganisationPage,
+  parseOrganisationRef,
   parseRealmCreated,
   parseRevealedSecret,
   parseRoleDetail,
@@ -103,6 +112,12 @@ export const identityKeys = {
     ['identity', 'roles', deploymentId, realm, 'page', page, limit] as const,
   role: (deploymentId: string, realm: string, id: string) =>
     ['identity', 'roles', deploymentId, realm, 'detail', id] as const,
+  organisations: (deploymentId: string, realm: string) =>
+    ['identity', 'organisations', deploymentId, realm] as const,
+  organisationPage: (deploymentId: string, realm: string, page: number, limit: number) =>
+    ['identity', 'organisations', deploymentId, realm, 'page', page, limit] as const,
+  organisation: (deploymentId: string, realm: string, id: string) =>
+    ['identity', 'organisations', deploymentId, realm, 'detail', id] as const,
   userPages: (deploymentId: string, realm: string) =>
     ['identity', 'users', deploymentId, realm] as const,
   user: (deploymentId: string, realm: string, id: string) =>
@@ -537,6 +552,176 @@ export function useDeleteRole() {
     onSettled: () =>
       client.invalidateQueries({
         queryKey: identityKeys.roles(scope.deploymentId, realm.name ?? ''),
+        predicate: (query) => query.queryKey[4] !== 'detail',
+      }),
+  })
+}
+
+export function useIdentityOrganisations(page: number, limit: number) {
+  const scope = useScope()
+  const realm = useRealmName()
+  const listed = useQuery({
+    queryKey: identityKeys.organisationPage(scope.deploymentId, realm.name ?? '', page, limit),
+    queryFn: async ({ signal }) => {
+      const result = await runIam(
+        scope,
+        realm.name ?? '',
+        { type: 'organisations.list', page, limit },
+        parseOrganisationPage,
+        signal
+      )
+      return { rows: result.items, hasMore: result.nextPage !== null }
+    },
+    enabled: Boolean(scope.orgId && scope.deploymentId && realm.name),
+    staleTime: IAM_STALE_MS,
+    placeholderData: keepPreviousData,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retry: false,
+  })
+  return {
+    data: listed.data,
+    isLoading: realm.isLoading || listed.isLoading,
+    error: realm.error ?? listed.error,
+    refetch: () => listed.refetch(),
+  }
+}
+
+export function useOrganisationDetail(id: string) {
+  const scope = useScope()
+  const realm = useRealmName()
+  return useQuery({
+    queryKey: identityKeys.organisation(scope.deploymentId, realm.name ?? '', id),
+    queryFn: ({ signal }) =>
+      runIam(
+        scope,
+        realm.name ?? '',
+        { type: 'organisations.get', id },
+        parseOrganisationDetail,
+        signal
+      ),
+    enabled: Boolean(id && scope.orgId && scope.deploymentId && realm.name),
+    staleTime: IAM_STALE_MS,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retry: false,
+  })
+}
+
+type OrganisationRows = { rows: OrganisationSummary[]; hasMore: boolean }
+
+export function useCreateOrganisation() {
+  const client = useQueryClient()
+  const scope = useScope()
+  const realm = useRealmName()
+  return useMutation({
+    mutationFn: (draft: OrganisationDraft) =>
+      runIam(
+        scope,
+        requireRealm(realm.name),
+        organisationCreateOperation(draft),
+        parseOrganisationRef
+      ),
+    onSuccess: (created, draft) => {
+      const row: OrganisationSummary = {
+        id: created.id,
+        name: draft.name.trim(),
+        alias: draft.alias.trim(),
+        description: draft.description.trim(),
+        domain: draft.domain.trim().toLowerCase(),
+        enabled: draft.enabled,
+        redirectUrl: draft.redirectUrl.trim(),
+        createdAt: new Date().toISOString(),
+      }
+      client.setQueriesData<OrganisationRows>(
+        {
+          queryKey: [
+            ...identityKeys.organisations(scope.deploymentId, realm.name ?? ''),
+            'page',
+            1,
+          ],
+        },
+        (old) => (old ? { ...old, rows: [row, ...old.rows.filter((r) => r.id !== row.id)] } : old)
+      )
+    },
+    onSettled: () =>
+      client.invalidateQueries({
+        queryKey: identityKeys.organisations(scope.deploymentId, realm.name ?? ''),
+      }),
+  })
+}
+
+export function useUpdateOrganisation() {
+  const client = useQueryClient()
+  const scope = useScope()
+  const realm = useRealmName()
+  return useMutation({
+    mutationFn: ({ id, update }: { id: string; update: OrganisationUpdate }) =>
+      runIam(
+        scope,
+        requireRealm(realm.name),
+        organisationUpdateOperation(id, update),
+        parseOrganisationRef
+      ),
+    onSuccess: (_, { id, update }) => {
+      client.setQueriesData<OrganisationRows>(
+        { queryKey: [...identityKeys.organisations(scope.deploymentId, realm.name ?? ''), 'page'] },
+        (old) =>
+          old
+            ? {
+                ...old,
+                rows: old.rows.map((row) =>
+                  row.id === id
+                    ? {
+                        ...row,
+                        ...(update.name !== undefined ? { name: update.name } : {}),
+                        ...(update.alias !== undefined ? { alias: update.alias } : {}),
+                        ...(update.description !== undefined
+                          ? { description: update.description ?? '' }
+                          : {}),
+                        ...(update.domain !== undefined ? { domain: update.domain ?? '' } : {}),
+                        ...(update.redirectUrl !== undefined
+                          ? { redirectUrl: update.redirectUrl ?? '' }
+                          : {}),
+                        ...(update.enabled !== undefined ? { enabled: update.enabled } : {}),
+                      }
+                    : row
+                ),
+              }
+            : old
+      )
+    },
+    onSettled: () =>
+      client.invalidateQueries({
+        queryKey: identityKeys.organisations(scope.deploymentId, realm.name ?? ''),
+      }),
+  })
+}
+
+export function useDeleteOrganisation() {
+  const client = useQueryClient()
+  const scope = useScope()
+  const realm = useRealmName()
+  return useMutation({
+    mutationFn: (v: { id: string }) =>
+      runIam(
+        scope,
+        requireRealm(realm.name),
+        { type: 'organisations.delete', id: v.id },
+        parseOrganisationRef
+      ),
+    onSuccess: (_, v) => {
+      client.setQueriesData<OrganisationRows>(
+        { queryKey: [...identityKeys.organisations(scope.deploymentId, realm.name ?? ''), 'page'] },
+        (old) => (old ? { ...old, rows: old.rows.filter((r) => r.id !== v.id) } : old)
+      )
+      client.removeQueries({
+        queryKey: identityKeys.organisation(scope.deploymentId, realm.name ?? '', v.id),
+      })
+    },
+    onSettled: () =>
+      client.invalidateQueries({
+        queryKey: identityKeys.organisations(scope.deploymentId, realm.name ?? ''),
         predicate: (query) => query.queryKey[4] !== 'detail',
       }),
   })

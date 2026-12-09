@@ -9,6 +9,7 @@ import {
   RotateAgentSheet,
 } from './pages/feature/sheets/agent-sheets'
 import { ChangeServerSheet, RegisterServerSheet } from './pages/feature/sheets/server-sheets'
+import { NewOrganisationSheet, OrganisationSheet } from './pages/feature/sheets/organisation-sheets'
 import { NewRoleSheet, RoleSheet } from './pages/feature/sheets/role-sheets'
 import { NewRealmSheet } from './pages/feature/sheets/realm-sheet'
 import { ImportCsvSheet, NewUserSheet, UserSheet } from './pages/feature/sheets/user-sheets'
@@ -19,6 +20,8 @@ import {
 } from './pages/feature/sheets/webhook-sheets'
 
 registerSheet('newrealm', () => <NewRealmSheet />)
+registerSheet('neworg', () => <NewOrganisationSheet />)
+registerSheet('org', (id) => <OrganisationSheet id={id} />)
 registerSheet('newrole', () => <NewRoleSheet />)
 registerSheet('role', (id) => <RoleSheet id={id} />)
 registerSheet('newuser', () => <NewUserSheet />)

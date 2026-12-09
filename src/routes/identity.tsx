@@ -5,6 +5,7 @@ import { AgentsFeature } from '@/domain/identity/pages/feature/agents-feature'
 import { ApplicationFeature } from '@/domain/identity/pages/feature/application-feature'
 import { ApplicationsFeature } from '@/domain/identity/pages/feature/applications-feature'
 import { NewApplicationFeature } from '@/domain/identity/pages/feature/new-application-feature'
+import { OrganisationsFeature } from '@/domain/identity/pages/feature/organisations-feature'
 import { OverviewFeature } from '@/domain/identity/pages/feature/overview-feature'
 import { PendingFeature } from '@/domain/identity/pages/feature/pending-feature'
 import {
@@ -60,6 +61,12 @@ export const identityRoutes = [
     path: `${base}/users`,
     validateSearch: parseUsers,
     component: UsersFeature,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: `${base}/organisations`,
+    validateSearch: parsePage,
+    component: OrganisationsFeature,
   }),
   createRoute({
     getParentRoute: () => rootRoute,
