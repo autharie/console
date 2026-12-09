@@ -66,6 +66,19 @@ export type ApplicationCreated = { id: string; clientId: string; clientSecret: s
 
 export type AdminAccess = { clientId: string; clientSecret: string }
 
+export type RoleSummary = {
+  id: string
+  name: string
+  description: string
+  permissions: string[]
+  requireMfa: boolean
+  createdAt: string
+}
+
+export type RoleDetail = RoleSummary & { updatedAt: string | null }
+
+export type RolePage = { items: RoleSummary[]; nextPage: number | null }
+
 type Record_ = Record<string, unknown>
 
 const MALFORMED = 'The data plane answered with data this console does not understand.'
@@ -262,6 +275,36 @@ export function parseRevealedSecret(value: unknown): string {
 }
 
 export function parseApplicationRef(value: unknown): { id: string } {
+  return { id: text(record(value), 'id') }
+}
+
+function roleSummary(source: Record_): RoleSummary {
+  return {
+    id: text(source, 'id'),
+    name: text(source, 'name'),
+    description: text(source, 'description'),
+    permissions: stringList(source, 'permissions'),
+    requireMfa: flag(source, 'require_mfa'),
+    createdAt: text(source, 'created_at'),
+  }
+}
+
+export function parseRolePage(value: unknown): RolePage {
+  const source = record(value)
+  const items = source.items
+  if (!Array.isArray(items)) throw new Error(MALFORMED)
+  return { items: items.map((item) => roleSummary(record(item))), nextPage: nextPageOf(source) }
+}
+
+export function parseRoleDetail(value: unknown): RoleDetail {
+  const source = record(value)
+  return {
+    ...roleSummary(source),
+    updatedAt: typeof source.updated_at === 'string' ? source.updated_at : null,
+  }
+}
+
+export function parseRoleRef(value: unknown): { id: string } {
   return { id: text(record(value), 'id') }
 }
 

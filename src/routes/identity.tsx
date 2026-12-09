@@ -16,6 +16,7 @@ import {
   parsePage,
   parseUsers,
 } from '@/domain/identity/pages/feature/search'
+import { RolesFeature } from '@/domain/identity/pages/feature/roles-feature'
 import { UsersFeature } from '@/domain/identity/pages/feature/users-feature'
 import {
   DeliveriesFeature,
@@ -59,6 +60,12 @@ export const identityRoutes = [
     path: `${base}/users`,
     validateSearch: parseUsers,
     component: UsersFeature,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: `${base}/roles`,
+    validateSearch: parsePage,
+    component: RolesFeature,
   }),
   createRoute({
     getParentRoute: () => rootRoute,
