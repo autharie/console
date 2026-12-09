@@ -2,12 +2,14 @@ import { currentOrgId, orgActions } from '@/api/organisation.api'
 import {
   closeLayer,
   openDialog,
+  openSheetByKey,
   registerAction,
   registerConfirm,
   registerSheet,
   toast,
 } from '@/components/mockup/layer'
 
+import { onUnseenSecret } from './adapters/pending-secret'
 import { deleteBody } from './adapters/role'
 import { isOutdated } from './lib/org-math'
 import { toastError } from './pages/feature/toast-error'
@@ -22,9 +24,12 @@ import {
   NewOrganisationSheet,
 } from './pages/feature/sheets/organisation-forms'
 import { NewRoleSheet } from './pages/feature/sheets/role-sheet'
+import { NewTokenSheet } from './pages/feature/sheets/token-sheet'
 
 registerSheet('invite', () => <InviteSheet />)
 registerSheet('neworole', () => <NewRoleSheet />)
+registerSheet('newtoken', () => <NewTokenSheet />)
+onUnseenSecret(() => openSheetByKey('newtoken'))
 registerSheet('cloud', (key) => (isProviderKey(key) ? <CloudSheet provider={key} /> : null))
 registerSheet('cred', (id) => <CredentialSheet id={id} />)
 registerSheet('plans', () => <PlansSheet />)

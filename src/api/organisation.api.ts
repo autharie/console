@@ -8,6 +8,12 @@ import {
   toDeploymentsBilling,
   toInvoices,
 } from '@/domain/organisation/adapters/billing'
+import {
+  parseApiTokens,
+  parseCreatedApiToken,
+  type CreatedApiToken,
+} from '@/domain/organisation/adapters/api-token'
+import { holdSecret } from '@/domain/organisation/adapters/pending-secret'
 import { toCredential } from '@/domain/organisation/adapters/credential'
 import { toPendingInvitations } from '@/domain/organisation/adapters/invitation'
 import { mcpChange } from '@/domain/organisation/adapters/mcp'
@@ -48,6 +54,7 @@ export const orgKeys = {
   all: ['organisation'] as const,
   audit: (orgId: string) => ['organisation', 'audit', orgId] as const,
   invitations: (orgId: string) => ['organisation', 'invitations', orgId] as const,
+  apiTokens: (orgId: string) => ['organisation', 'api-tokens', orgId] as const,
   credentials: (orgId: string) => ['organisation', 'credentials', orgId] as const,
   roles: (orgId: string) => ['organisation', 'roles', orgId] as const,
   billing: (orgId: string) => ['organisation', 'billing', orgId] as const,
@@ -154,6 +161,18 @@ export const useInvitations = (orgId: string) =>
       })
       return toPendingInvitations(response.data, Date.now())
     },
+    enabled: Boolean(orgId),
+  })
+
+export const useApiTokens = (orgId: string) =>
+  useQuery({
+    queryKey: orgKeys.apiTokens(orgId),
+    queryFn: async ({ signal }) =>
+      parseApiTokens(
+        await createApi(signal).get('/organisations/{organisation_id}/api-tokens', {
+          path: { organisation_id: orgId },
+        })
+      ),
     enabled: Boolean(orgId),
   })
 
@@ -557,6 +576,40 @@ export const useAcceptInvitation = () => {
       (await api.post('/invitations/accept', { body: { token } })).data,
     gcTime: 0,
     onSuccess: () => client.invalidateQueries({ queryKey: sharedKeys.organisations }),
+  })
+}
+
+export const useCreateApiToken = () => {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (v: {
+      orgId: string
+      name: string
+      roleId: string
+      expiresInDays: number | null
+    }): Promise<CreatedApiToken> =>
+      parseCreatedApiToken(
+        await createApi().post('/organisations/{organisation_id}/api-tokens', {
+          path: { organisation_id: v.orgId },
+          body: { name: v.name, role_id: v.roleId, expires_in_days: v.expiresInDays },
+        })
+      ),
+    gcTime: 0,
+    onSuccess: (created, v) => {
+      holdSecret(v.orgId, created.secret)
+      return client.invalidateQueries({ queryKey: orgKeys.apiTokens(v.orgId) })
+    },
+  })
+}
+
+export const useRevokeApiToken = () => {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (v: { orgId: string; tokenId: string }) =>
+      createApi().delete('/organisations/{organisation_id}/api-tokens/{token_id}', {
+        path: { organisation_id: v.orgId, token_id: v.tokenId },
+      }),
+    onSuccess: (_done, v) => client.invalidateQueries({ queryKey: orgKeys.apiTokens(v.orgId) }),
   })
 }
 

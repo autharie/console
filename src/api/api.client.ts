@@ -1297,6 +1297,22 @@ export namespace Schemas {
   export type ResizeClusterResponse = { data: ClusterProfile };
   export type RestoreBackupRequest = { name: string; region?: (string | null) | undefined };
   export type RestoreBackupResponse = { data: Deployment };
+  export type ApiTokenId = string;
+  export type ApiTokenCreator = { id: string; name: string };
+  export type ApiTokenView = {
+    created_at: string;
+    created_by: ApiTokenCreator;
+    expires_at?: (string | null) | undefined;
+    id: ApiTokenId;
+    last_used_at?: (string | null) | undefined;
+    name: string;
+    role_id: RoleId;
+    role_name: string;
+  };
+  export type CreateApiTokenRequest = { expires_in_days?: (number | null) | undefined; name: string; role_id: string };
+  export type CreatedApiTokenView = ApiTokenView & { secret: string };
+  export type CreateApiTokenResponse = { data: CreatedApiTokenView };
+  export type ListApiTokensResponse = { data: Array<ApiTokenView> };
   export type PageType =
     | "login"
     | "register"
@@ -3434,6 +3450,35 @@ export namespace Endpoints {
     };
     response: Schemas.AuthPageResponse;
   };
+  export type delete_Revoke_api_token_handler = {
+    method: "DELETE";
+    path: "/organisations/{organisation_id}/api-tokens/{token_id}";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string; token_id: string };
+    };
+    response: unknown;
+  };
+  export type get_List_api_tokens_handler = {
+    method: "GET";
+    path: "/organisations/{organisation_id}/api-tokens";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string };
+    };
+    response: Schemas.ListApiTokensResponse;
+  };
+  export type post_Create_api_token_handler = {
+    method: "POST";
+    path: "/organisations/{organisation_id}/api-tokens";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string };
+
+      body: Schemas.CreateApiTokenRequest;
+    };
+    response: Schemas.CreateApiTokenResponse;
+  };
   export type get_My_rights_handler = {
     method: "GET";
     path: "/platform/rights";
@@ -3585,6 +3630,7 @@ export type EndpointByMethod = {
     "/dataplanes/{dataplane_id}/deployments": Endpoints.get_List_deployments_for_dataplane_handler;
     "/offers": Endpoints.get_List_selectable_offers_handler;
     "/organisations/{organisation_id}": Endpoints.get_Get_organisation_handler;
+    "/organisations/{organisation_id}/api-tokens": Endpoints.get_List_api_tokens_handler;
     "/organisations/{organisation_id}/audit-log": Endpoints.get_List_audit_log_handler;
     "/organisations/{organisation_id}/billing/account": Endpoints.get_Get_billing_account_handler;
     "/organisations/{organisation_id}/billing/statements": Endpoints.get_List_statements_handler;
@@ -3714,6 +3760,7 @@ export type EndpointByMethod = {
     "/deployments/{deployment_id}/usage-metrics": Endpoints.post_Report_usage_metrics_handler;
     "/invitations/accept": Endpoints.post_Accept_invitation_handler;
     "/organisations": Endpoints.post_Create_organisation_handler;
+    "/organisations/{organisation_id}/api-tokens": Endpoints.post_Create_api_token_handler;
     "/organisations/{organisation_id}/billing/payment-method-session": Endpoints.post_Payment_method_session_handler;
     "/organisations/{organisation_id}/cloud-credentials": Endpoints.post_Register_cloud_credential_handler;
     "/organisations/{organisation_id}/cluster-profiles/estimate": Endpoints.post_Estimate_cluster_profile_handler;
@@ -3756,6 +3803,7 @@ export type EndpointByMethod = {
   };
   delete: {
     "/dataplanes/{dataplane_id}": Endpoints.delete_Delete_dataplane_handler;
+    "/organisations/{organisation_id}/api-tokens/{token_id}": Endpoints.delete_Revoke_api_token_handler;
     "/organisations/{organisation_id}/cloud-credentials/{credential_id}": Endpoints.delete_Delete_cloud_credential_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}": Endpoints.delete_Delete_deployment_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/agents/clients/{client_id}": Endpoints.delete_Delete_agent_handler;
