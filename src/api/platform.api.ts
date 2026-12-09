@@ -29,6 +29,7 @@ import type { PlanValue } from '@/domain/platform/adapters/plan'
 import { toQuotaRows } from '@/domain/platform/adapters/quota'
 import { offerWrites, toOfferSwitches } from '@/domain/platform/adapters/offer'
 import { toExitView } from '@/domain/platform/adapters/exit-survey'
+import { parseRevenue, type RevenueDays } from '@/domain/platform/adapters/revenue'
 import { toReleases } from '@/domain/platform/adapters/release'
 import { toSignal } from '@/domain/platform/adapters/signal'
 import { toStaffAction, toTrailEntry } from '@/domain/platform/adapters/trail'
@@ -64,6 +65,7 @@ export const platformKeys = {
   staffActions: ['platform', 'staff-actions'] as const,
   signals: ['platform', 'signals'] as const,
   exitSurveys: ['platform', 'exit-surveys'] as const,
+  revenue: (days: number) => ['platform', 'revenue', days] as const,
   offerCatalogue: ['platform', 'offer-catalogue'] as const,
   offers: (tenantId: string) => ['platform', 'offers', tenantId] as const,
   limits: (tenantId: string) => ['platform', 'limits', tenantId] as const,
@@ -378,6 +380,13 @@ export const useExitSurveySummary = () =>
     queryKey: platformKeys.exitSurveys,
     queryFn: async ({ signal }) =>
       toExitView((await createApi(signal).get('/platform/exit-surveys')).data),
+  })
+
+export const useRevenue = (days: RevenueDays) =>
+  useQuery({
+    queryKey: platformKeys.revenue(days),
+    queryFn: async ({ signal }) =>
+      parseRevenue(await createApi(signal).get('/platform/revenue', { query: { days } })),
   })
 
 export function useUpgradeRequests() {
