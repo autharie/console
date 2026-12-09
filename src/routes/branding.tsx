@@ -1,13 +1,20 @@
 import { createRoute } from '@tanstack/react-router'
 
+import '@/domain/branding/register'
 import '@/domain/email-templates/register'
 
+import { DomainsFeature } from '@/domain/branding/pages/feature/domains-feature'
 import { EmailFeature } from '@/domain/branding/pages/feature/email-feature'
 import { LoginFeature } from '@/domain/branding/pages/feature/login-feature'
 import { PhoneFeature } from '@/domain/branding/pages/feature/phone-feature'
 import { TemplatesFeature } from '@/domain/email-templates/pages/feature/templates-feature'
 import { parseTemplates } from '@/domain/email-templates/pages/feature/search'
-import { parseEmailSearch, parseLoginSearch, parsePhoneSearch } from '@/domain/branding/search'
+import {
+  parseDomainsSearch,
+  parseEmailSearch,
+  parseLoginSearch,
+  parsePhoneSearch,
+} from '@/domain/branding/search'
 import { rootRoute } from '@/router'
 
 const base = '/o/$orgId/deployments/$deploymentId/realms/$realmId/branding'
@@ -17,6 +24,13 @@ const loginRoute = createRoute({
   path: `${base}/login`,
   validateSearch: parseLoginSearch,
   component: LoginFeature,
+})
+
+const domainsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: `${base}/domains`,
+  validateSearch: parseDomainsSearch,
+  component: DomainsFeature,
 })
 
 const emailRoute = createRoute({
@@ -40,4 +54,4 @@ const phoneRoute = createRoute({
   component: PhoneFeature,
 })
 
-export const brandingRoutes = [loginRoute, emailRoute, templatesRoute, phoneRoute]
+export const brandingRoutes = [loginRoute, domainsRoute, emailRoute, templatesRoute, phoneRoute]

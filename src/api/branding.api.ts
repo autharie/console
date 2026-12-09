@@ -1,5 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import {
+  parseCustomDomain,
+  parseCustomDomains,
+  type CustomDomain,
+} from '@/domain/branding/adapters/custom-domain'
 import { loginFromTokens } from '@/domain/branding/adapters/login'
 import { DEFAULT_LOGIN_THEME } from '@/domain/branding/data/login'
 import { pickTheme } from '@/domain/auth-pages/adapters/theme'
@@ -16,17 +21,23 @@ import {
   publishThemeFields,
   themeKeys,
   useBrandingScope,
+  type BrandingScope,
 } from './branding.themes'
 
 export const brandingKeys = {
   login: themeKeys.login,
   smtp: ['branding', 'smtp'] as const,
+  domains: ['branding', 'domains'] as const,
 }
 
 const SMTP_PATH =
   '/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/smtp'
+const DOMAINS_PATH = '/organisations/{organisation_id}/deployments/{deployment_id}/domains'
+const DOMAIN_PATH = `${DOMAINS_PATH}/{domain_id}`
 const SMTP_POLL_MS = 3000
 const PORT_MAX = 65535
+const VERIFY_DOMAIN_PATH =
+  '/organisations/{organisation_id}/deployments/{deployment_id}/domains/{domain_id}/verify'
 
 export const useLoginTheme = () => {
   const scope = useBrandingScope()
@@ -101,5 +112,74 @@ export const useRemoveSmtp = () => {
       if (api) await createApi().delete(SMTP_PATH, { path: pathOf(api) })
     },
     onSuccess: () => client.invalidateQueries({ queryKey: brandingKeys.smtp }),
+  })
+}
+
+const domainScopeOf = (scope: BrandingScope) =>
+  scope.orgId && scope.deploymentId
+    ? { orgId: scope.orgId, deploymentId: scope.deploymentId }
+    : null
+
+const domainsPathOf = (scope: { orgId: string; deploymentId: string }) => ({
+  organisation_id: scope.orgId,
+  deployment_id: scope.deploymentId,
+})
+
+export const useCustomDomains = () => {
+  const scope = useBrandingScope()
+  const api = domainScopeOf(scope)
+  return useQuery({
+    queryKey: [...brandingKeys.domains, scope.orgId, scope.deploymentId],
+    enabled: api !== null,
+    queryFn: async ({ signal }): Promise<CustomDomain[]> => {
+      if (!api) return []
+      return parseCustomDomains(
+        await createApi(signal).get(DOMAINS_PATH, { path: domainsPathOf(api) })
+      )
+    },
+  })
+}
+
+export const useAddCustomDomain = () => {
+  const client = useQueryClient()
+  const api = domainScopeOf(useBrandingScope())
+  return useMutation({
+    mutationFn: async (name: string): Promise<CustomDomain> => {
+      if (!api) throw new Error('Pick a deployment first.')
+      return parseCustomDomain(
+        await createApi().post(DOMAINS_PATH, { path: domainsPathOf(api), body: { name } })
+      )
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: brandingKeys.domains }),
+  })
+}
+
+export const useVerifyCustomDomain = () => {
+  const client = useQueryClient()
+  const api = domainScopeOf(useBrandingScope())
+  return useMutation({
+    mutationFn: async (domainId: string): Promise<CustomDomain> => {
+      if (!api) throw new Error('Pick a deployment first.')
+      return parseCustomDomain(
+        await createApi().post(VERIFY_DOMAIN_PATH, {
+          path: { ...domainsPathOf(api), domain_id: domainId },
+        })
+      )
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: brandingKeys.domains }),
+  })
+}
+
+export const useRemoveCustomDomain = () => {
+  const client = useQueryClient()
+  const api = domainScopeOf(useBrandingScope())
+  return useMutation({
+    mutationFn: async (domainId: string) => {
+      if (!api) throw new Error('Pick a deployment first.')
+      await createApi().delete(DOMAIN_PATH, {
+        path: { ...domainsPathOf(api), domain_id: domainId },
+      })
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: brandingKeys.domains }),
   })
 }

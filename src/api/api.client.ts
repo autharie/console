@@ -1297,6 +1297,23 @@ export namespace Schemas {
   export type ResizeClusterResponse = { data: ClusterProfile };
   export type RestoreBackupRequest = { name: string; region?: (string | null) | undefined };
   export type RestoreBackupResponse = { data: Deployment };
+  export type AddDomainRequest = { name: string };
+  export type CustomDomainId = string;
+  export type DomainStatus = "pending" | "verified";
+  export type RecordType = "CNAME" | "TXT";
+  export type DomainRecord = { name: string; type: RecordType; value: string };
+  export type CustomDomainView = {
+    created_at: string;
+    id: CustomDomainId;
+    last_checked_at?: (string | null) | undefined;
+    last_error?: (string | null) | undefined;
+    name: string;
+    records: Array<DomainRecord>;
+    status: DomainStatus;
+    verified_at?: (string | null) | undefined;
+  };
+  export type DomainResponse = { data: CustomDomainView };
+  export type DomainsResponse = { data: Array<CustomDomainView> };
   export type EventKind = "new" | "changed" | "ended" | "payment_failed";
   export type Figures = { customers: number; mrr_minor: number };
   export type Movement = { churn_minor: number; contraction_minor: number; expansion_minor: number; new_minor: number };
@@ -3325,6 +3342,44 @@ export namespace Endpoints {
     };
     response: Schemas.RevenueResponse;
   };
+  export type delete_Delete_domain_handler = {
+    method: "DELETE";
+    path: "/organisations/{organisation_id}/deployments/{deployment_id}/domains/{domain_id}";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string; deployment_id: string; domain_id: string };
+    };
+    response: unknown;
+  };
+  export type get_List_domains_handler = {
+    method: "GET";
+    path: "/organisations/{organisation_id}/deployments/{deployment_id}/domains";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string; deployment_id: string };
+    };
+    response: Schemas.DomainsResponse;
+  };
+  export type post_Add_domain_handler = {
+    method: "POST";
+    path: "/organisations/{organisation_id}/deployments/{deployment_id}/domains";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string; deployment_id: string };
+
+      body: Schemas.AddDomainRequest;
+    };
+    response: Schemas.DomainResponse;
+  };
+  export type post_Verify_domain_handler = {
+    method: "POST";
+    path: "/organisations/{organisation_id}/deployments/{deployment_id}/domains/{domain_id}/verify";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string; deployment_id: string; domain_id: string };
+    };
+    response: Schemas.DomainResponse;
+  };
   export type get_My_rights_handler = {
     method: "GET";
     path: "/platform/rights";
@@ -3500,6 +3555,7 @@ export type EndpointByMethod = {
     "/organisations/{organisation_id}/deployments/{deployment_id}/branding/realms": Endpoints.get_List_branding_realms_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/smtp": Endpoints.get_Get_smtp_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/themes": Endpoints.get_List_themes_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/domains": Endpoints.get_List_domains_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/features": Endpoints.get_Get_deployment_features_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/iam-settings": Endpoints.get_Get_iam_settings_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/iam/requests/{request_id}": Endpoints.get_Get_iam_request_handler;
@@ -3620,6 +3676,8 @@ export type EndpointByMethod = {
     "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/themes/deactivate": Endpoints.post_Deactivate_themes_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/themes/{theme_id}/activate": Endpoints.post_Activate_theme_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/cutover": Endpoints.post_Cutover_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/domains": Endpoints.post_Add_domain_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/domains/{domain_id}/verify": Endpoints.post_Verify_domain_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/iam/requests": Endpoints.post_Create_iam_request_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/start": Endpoints.post_Start_deployment_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/stop": Endpoints.post_Stop_deployment_handler;
@@ -3649,6 +3707,7 @@ export type EndpointByMethod = {
     "/organisations/{organisation_id}/deployments/{deployment_id}/agents/servers/{server_id}": Endpoints.delete_Remove_agent_server_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/smtp": Endpoints.delete_Delete_smtp_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/themes/{theme_id}": Endpoints.delete_Delete_theme_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/domains/{domain_id}": Endpoints.delete_Delete_domain_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/webhooks/{webhook_id}": Endpoints.delete_Delete_webhook_handler;
     "/organisations/{organisation_id}/invitations/{invitation_id}": Endpoints.delete_Revoke_invitation_handler;
     "/organisations/{organisation_id}/members/{user_id}": Endpoints.delete_Remove_member_handler;
