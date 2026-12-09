@@ -1039,6 +1039,37 @@ export namespace Schemas {
   export type ListReleasesInUseResponse = { data: Array<ReleaseInUse> };
   export type ListReleasesResponse = { data: Array<Release> };
   export type ListRolesResponse = { data: Array<Role> };
+  export type ExitReason =
+    | "project_finished"
+    | "too_expensive"
+    | "feature_missing"
+    | "technical_problems"
+    | "moving_away"
+    | "other";
+  export type CreateExitSurveyRequest = {
+    comment?: (string | null) | undefined;
+    deployment_id?: (string | null) | undefined;
+    reason: ExitReason;
+    score?: (number | null) | undefined;
+  };
+  export type ExitSurveyCreated = { data: { id: string } };
+  export type ExitSurveyReasonCount = { count: number; reason: ExitReason };
+  export type ExitSurveyAnswer = {
+    comment?: (string | null) | undefined;
+    created_at: string;
+    id: string;
+    organisation_id: string;
+    reason: ExitReason;
+    score?: (number | null) | undefined;
+  };
+  export type ExitSurveySummaryResponse = {
+    data: {
+      average_score?: (number | null) | undefined;
+      reasons: Array<ExitSurveyReasonCount>;
+      recent: Array<ExitSurveyAnswer>;
+      total: number;
+    };
+  };
   export type SignalId = string;
   export type SignalKind =
     | "dataplane.heartbeat_stale"
@@ -2722,6 +2753,17 @@ export namespace Endpoints {
     };
     response: Schemas.ListTicketsResponse;
   };
+  export type post_Create_exit_survey_handler = {
+    method: "POST";
+    path: "/organisations/{organisation_id}/exit-surveys";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string };
+
+      body: Schemas.CreateExitSurveyRequest;
+    };
+    response: Schemas.ExitSurveyCreated;
+  };
   export type post_Create_ticket_handler = {
     method: "POST";
     path: "/organisations/{organisation_id}/support/tickets";
@@ -3217,6 +3259,13 @@ export namespace Endpoints {
     parameters: never;
     response: Schemas.MyRightsResponse;
   };
+  export type get_Exit_survey_summary_handler = {
+    method: "GET";
+    path: "/platform/exit-surveys";
+    requestFormat: "json";
+    parameters: never;
+    response: Schemas.ExitSurveySummaryResponse;
+  };
   export type get_List_signals_handler = {
     method: "GET";
     path: "/platform/signals";
@@ -3422,6 +3471,7 @@ export type EndpointByMethod = {
     "/platform/organisations/{organisation_id}/organisation-quotas": Endpoints.get_List_tenant_organisation_quotas_handler;
     "/platform/organisations/{organisation_id}/quotas": Endpoints.get_List_tenant_quotas_handler;
     "/platform/rights": Endpoints.get_My_rights_handler;
+    "/platform/exit-surveys": Endpoints.get_Exit_survey_summary_handler;
     "/platform/signals": Endpoints.get_List_signals_handler;
     "/regions": Endpoints.get_List_regions_handler;
     "/releases/deployments/{organisation_id}/{deployment_id}": Endpoints.get_Release_availability_handler;
@@ -3503,6 +3553,7 @@ export type EndpointByMethod = {
     "/organisations/{organisation_id}/deployments/{deployment_id}/webhooks": Endpoints.post_Create_webhook_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/webhooks/{webhook_id}/deliveries/{delivery_id}/retry": Endpoints.post_Retry_webhook_delivery_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/webhooks/{webhook_id}/secret/rotate": Endpoints.post_Rotate_webhook_secret_handler;
+    "/organisations/{organisation_id}/exit-surveys": Endpoints.post_Create_exit_survey_handler;
     "/organisations/{organisation_id}/invitations": Endpoints.post_Invite_handler;
     "/organisations/{organisation_id}/roles": Endpoints.post_Create_role_handler;
     "/organisations/{organisation_id}/support/tickets": Endpoints.post_Create_ticket_handler;

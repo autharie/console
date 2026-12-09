@@ -11,7 +11,7 @@ import {
   useVersionHistory,
 } from '@/api/deployment.api'
 import { useMembers, useRealms } from '@/api/shared.api'
-import { toast } from '@/components/mockup/layer'
+import { openDialog, toast } from '@/components/mockup/layer'
 import { paginate } from '@/components/mockup'
 import { fmt } from '@/lib/seeded'
 
@@ -26,6 +26,7 @@ import {
   SettingsResourcesView,
   SettingsVersionView,
 } from '../ui/settings-misc-views'
+import { ExitSurveyDialog } from './exit-survey-dialog'
 import { resumeDeployment, useDeleteDeployment } from './lifecycle'
 import { firstProblem } from './first-problem'
 import { ErrorState } from './query-state'
@@ -137,10 +138,19 @@ export function SettingsDangerFeature({ deploymentId }: { deploymentId: string }
       onTyped={setTyped}
       summary={`Deletes ${name}, its ${realmCount} realms, ${users} users and all backups. Applications using it stop working immediately.`}
       onResume={() => resumeDeployment(deploymentId)}
-      onDelete={() => {
-        setTyped('')
-        deleteDeployment(deploymentId)
-      }}
+      onDelete={() =>
+        openDialog(
+          <ExitSurveyDialog
+            name={name}
+            orgId={deployment.orgId}
+            deploymentId={deploymentId}
+            onDelete={() => {
+              setTyped('')
+              deleteDeployment(deploymentId)
+            }}
+          />
+        )
+      }
     />
   )
 }
