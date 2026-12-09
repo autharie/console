@@ -20,6 +20,7 @@ import { identityRoutes } from '@/routes/identity'
 import { infraRoutes } from '@/routes/infra'
 import { themeRoutes } from '@/routes/theme'
 import { orgRoutes } from '@/routes/org'
+import { pageBuilderRoutes } from '@/routes/page-builder'
 import { platformRoutes } from '@/routes/platform'
 import { supportRoutes } from '@/routes/support'
 
@@ -121,6 +122,7 @@ const routeTree = rootRoute.addChildren([
   ...identityRoutes,
   ...brandingRoutes,
   ...themeRoutes,
+  ...pageBuilderRoutes,
   ...supportRoutes,
   ...platformRoutes,
 ])

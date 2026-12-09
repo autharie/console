@@ -8,18 +8,29 @@ import {
   type ThemeFields,
 } from '@/domain/auth-pages/adapters/theme'
 import { DEFAULT_THEME } from '@/domain/auth-pages/data/theme'
-import type { AuthTheme, ThemeSnapshot } from '@/domain/auth-pages/types'
+import {
+  parseAuthPages,
+  parseSavedAuthPage,
+  type AuthPage,
+} from '@/domain/auth-pages/adapters/page-document'
+import type { AuthTheme, PageDoc, PageTypeId, ThemeSnapshot } from '@/domain/auth-pages/types'
 
+import { createApi } from './http'
 import * as db from './mock/auth-pages.db'
 import {
   apiScopeOf,
   fetchThemes,
+  pathOf,
   publishThemeFields,
   themeKeys,
   useBrandingScope,
 } from './branding.themes'
 
-export const authPagesKeys = { all: themeKeys.authPages }
+export const authPagesKeys = { all: themeKeys.authPages, docs: ['auth-pages', 'docs'] as const }
+
+const PAGES_PATH =
+  '/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/pages'
+const PAGE_PATH = `${PAGES_PATH}/{page_type}`
 
 const THEME_POLL_MS = 3000
 
@@ -116,5 +127,71 @@ export const useDiscardTheme = () => {
   return useMutation({
     mutationFn: async () => db.clearDraft(scope.key),
     onSettled: () => client.invalidateQueries({ queryKey: authPagesKeys.all }),
+  })
+}
+
+export const useAuthPageDocs = () => {
+  const scope = useBrandingScope()
+  const api = apiScopeOf(scope)
+  return useQuery({
+    queryKey: [...authPagesKeys.docs, scope.key, scope.realm],
+    enabled: !scope.loading,
+    queryFn: async ({ signal }): Promise<AuthPage[]> => {
+      if (!api) return []
+      return parseAuthPages(await createApi(signal).get(PAGES_PATH, { path: pathOf(api) }))
+    },
+  })
+}
+
+export const useSaveAuthPage = () => {
+  const client = useQueryClient()
+  const scope = useBrandingScope()
+  const api = apiScopeOf(scope)
+  const key = [...authPagesKeys.docs, scope.key, scope.realm]
+  return useMutation({
+    mutationFn: async (vars: {
+      pageType: PageTypeId
+      document: PageDoc
+      version: number | null
+    }): Promise<AuthPage> => {
+      if (!api) throw new Error('The realm is not loaded yet')
+      const body =
+        vars.version === null
+          ? { document: vars.document }
+          : { document: vars.document, version: vars.version }
+      return parseSavedAuthPage(
+        await createApi().put(PAGE_PATH, {
+          path: { ...pathOf(api), page_type: vars.pageType },
+          body,
+        })
+      )
+    },
+    onSuccess: (saved) => {
+      client.setQueryData<AuthPage[]>(key, (pages) => [
+        ...(pages ?? []).filter((page) => page.pageType !== saved.pageType),
+        saved,
+      ])
+    },
+  })
+}
+
+export const useResetAuthPage = () => {
+  const client = useQueryClient()
+  const scope = useBrandingScope()
+  const api = apiScopeOf(scope)
+  const key = [...authPagesKeys.docs, scope.key, scope.realm]
+  return useMutation({
+    mutationFn: async (pageType: PageTypeId): Promise<PageTypeId> => {
+      if (!api) throw new Error('The realm is not loaded yet')
+      await createApi().delete(PAGE_PATH, {
+        path: { ...pathOf(api), page_type: pageType },
+      })
+      return pageType
+    },
+    onSuccess: (pageType) => {
+      client.setQueryData<AuthPage[]>(key, (pages) =>
+        (pages ?? []).filter((page) => page.pageType !== pageType)
+      )
+    },
   })
 }

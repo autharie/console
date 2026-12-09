@@ -1297,6 +1297,31 @@ export namespace Schemas {
   export type ResizeClusterResponse = { data: ClusterProfile };
   export type RestoreBackupRequest = { name: string; region?: (string | null) | undefined };
   export type RestoreBackupResponse = { data: Deployment };
+  export type PageType =
+    | "login"
+    | "register"
+    | "totp"
+    | "forgot_password"
+    | "reset_password"
+    | "magic_link_request"
+    | "magic_link_verify"
+    | "verify_email"
+    | "email_verified"
+    | "totp_setup"
+    | "device_verify"
+    | "device_verified"
+    | "consent"
+    | "account_chooser";
+  export type PageVersion = number;
+  export type AuthPage = {
+    document: Record<string, unknown>;
+    page_type: PageType;
+    updated_at: string;
+    version: PageVersion;
+  };
+  export type AuthPageResponse = { data: AuthPage };
+  export type AuthPagesResponse = { data: Array<AuthPage> };
+  export type PutAuthPageBody = { document: Record<string, unknown>; version?: (number | null) | undefined };
   export type AddDomainRequest = { name: string };
   export type CustomDomainId = string;
   export type DomainStatus = "pending" | "verified";
@@ -3380,6 +3405,35 @@ export namespace Endpoints {
     };
     response: Schemas.DomainResponse;
   };
+  export type delete_Delete_auth_page_handler = {
+    method: "DELETE";
+    path: "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/pages/{page_type}";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string; deployment_id: string; realm: string; page_type: string };
+    };
+    response: unknown;
+  };
+  export type get_List_auth_pages_handler = {
+    method: "GET";
+    path: "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/pages";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string; deployment_id: string; realm: string };
+    };
+    response: Schemas.AuthPagesResponse;
+  };
+  export type put_Put_auth_page_handler = {
+    method: "PUT";
+    path: "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/pages/{page_type}";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string; deployment_id: string; realm: string; page_type: string };
+
+      body: Schemas.PutAuthPageBody;
+    };
+    response: Schemas.AuthPageResponse;
+  };
   export type get_My_rights_handler = {
     method: "GET";
     path: "/platform/rights";
@@ -3553,6 +3607,7 @@ export type EndpointByMethod = {
     "/organisations/{organisation_id}/deployments/{deployment_id}/backup-schedule": Endpoints.get_Get_backup_schedule_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/backups": Endpoints.get_List_backups_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/branding/realms": Endpoints.get_List_branding_realms_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/pages": Endpoints.get_List_auth_pages_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/smtp": Endpoints.get_Get_smtp_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/themes": Endpoints.get_List_themes_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/domains": Endpoints.get_List_domains_handler;
@@ -3622,6 +3677,7 @@ export type EndpointByMethod = {
     "/organisations/{organisation_id}/deployments/{deployment_id}/agents/policies/{policy_id}": Endpoints.put_Update_agent_policy_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/agents/servers/{server_id}": Endpoints.put_Update_agent_server_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/backup-schedule": Endpoints.put_Set_backup_schedule_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/pages/{page_type}": Endpoints.put_Put_auth_page_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/smtp": Endpoints.put_Put_smtp_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/themes/{theme_id}": Endpoints.put_Update_theme_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/cluster-profile": Endpoints.put_Resize_cluster_handler;
@@ -3705,6 +3761,7 @@ export type EndpointByMethod = {
     "/organisations/{organisation_id}/deployments/{deployment_id}/agents/clients/{client_id}": Endpoints.delete_Delete_agent_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/agents/policies/{policy_id}": Endpoints.delete_Delete_agent_policy_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/agents/servers/{server_id}": Endpoints.delete_Remove_agent_server_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/pages/{page_type}": Endpoints.delete_Delete_auth_page_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/smtp": Endpoints.delete_Delete_smtp_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/themes/{theme_id}": Endpoints.delete_Delete_theme_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/domains/{domain_id}": Endpoints.delete_Delete_domain_handler;
