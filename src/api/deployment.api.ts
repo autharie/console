@@ -86,6 +86,7 @@ export const deploymentKeys = {
   detail: (id: string) => ['deployment', 'state', id, 'detail'] as const,
   schedule: (id: string) => ['deployment', 'state', id, 'schedule'] as const,
   backups: (id: string) => ['deployment', 'state', id, 'backups'] as const,
+  dumps: (id: string) => ['deployment', 'state', id, 'dumps'] as const,
   snapshotRequests: (id: string) => ['deployment', 'snapshot-requests', id] as const,
   network: (id: string) => ['deployment', 'state', id, 'network'] as const,
   subscription: (id: string) => ['deployment', 'state', id, 'subscription'] as const,
@@ -124,6 +125,7 @@ export const apiMessage = (error: unknown): string =>
 
 const SNAPSHOT_POLL_MS = 5000
 const SNAPSHOT_POLL_MAX_MS = 120_000
+const DUMP_POLL_MS = 5000
 
 export function useDeployment(deploymentId: string): Deployment | undefined {
   return useDeployments().data?.find((d) => d.id === deploymentId)
@@ -205,6 +207,21 @@ export function useBackups(deploymentId: string) {
       const newest = Math.max(0, ...(query.state.data ?? []).map((b) => Date.parse(b.started_at)))
       return hasSnapshotSince(newest, last) ? false : SNAPSHOT_POLL_MS
     },
+  })
+}
+
+export function useDumps(deploymentId: string, free: boolean) {
+  const orgId = useOrgId()
+  return useQuery({
+    queryKey: deploymentKeys.dumps(deploymentId),
+    queryFn: async ({ signal }) =>
+      await createApi(signal).get(
+        '/organisations/{organisation_id}/deployments/{deployment_id}/dumps',
+        { path: { organisation_id: orgId, deployment_id: deploymentId } }
+      ),
+    enabled: Boolean(orgId && deploymentId && free),
+    refetchInterval: (query) =>
+      query.state.data?.restore?.status === 'requested' ? DUMP_POLL_MS : false,
   })
 }
 
@@ -668,6 +685,21 @@ export function useRestoreBackup(deploymentId: string) {
         client.invalidateQueries({ queryKey: sharedKeys.orgDeployments(orgId) }),
         client.invalidateQueries({ queryKey: deploymentKeys.recoveries(orgId) }),
       ]),
+  })
+}
+
+export function useRestoreDump(deploymentId: string) {
+  const orgId = useOrgId()
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (v: { dump: string }) =>
+      (
+        await createApi().post(
+          '/organisations/{organisation_id}/deployments/{deployment_id}/dumps/{dump}/restore',
+          { path: { organisation_id: orgId, deployment_id: deploymentId, dump: v.dump } }
+        )
+      ).data,
+    onSuccess: () => client.invalidateQueries({ queryKey: deploymentKeys.dumps(deploymentId) }),
   })
 }
 
