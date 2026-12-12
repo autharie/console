@@ -20,6 +20,8 @@ import { RANGE } from '@/lib/seeded'
 
 import { actionRowOf } from '../../adapters/action'
 import { offerLabel, offerSpec } from '../../adapters/offer'
+import { egressIpOf } from '../../adapters/detail'
+import { provisioningNotice } from '../../adapters/provisioning'
 import { quotaItems } from '../../adapters/quotas'
 import { summaryOf, toUptimeDays } from '../../adapters/availability'
 import { nextRelease, nextWindowLabel } from '../../adapters/upgrade'
@@ -135,6 +137,7 @@ export function OverviewFeature({ orgId, deploymentId, search, onSearch }: Props
   return (
     <OverviewView
       header={header}
+      notice={provisioningNotice(detail.data?.provisioning)}
       nextVersion={next?.version ?? null}
       maintenance={nextWindowLabel(view?.maintenance_window, new Date())}
       onUpgrade={() => onSearch({ sheet: 'upgrade' })}
@@ -179,6 +182,7 @@ export function OverviewFeature({ orgId, deploymentId, search, onSearch }: Props
             <InstanceBox
               host={view.hostname ?? ''}
               issuer={issuer}
+              egressIp={egressIpOf(detail.data?.egressAddress)}
               version={view.version}
               latest={next?.version ?? null}
               offer={offerLabel(view.offer)}

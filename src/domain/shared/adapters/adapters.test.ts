@@ -117,6 +117,28 @@ describe('data plane adapter', () => {
       owner: 'Autharie',
     })
   })
+
+  it('reads a provisioning plane with a blueprint as building a cluster', () => {
+    const built = { ...plane, status: 'provisioning', blueprint: 'launch' } as Schemas.DataPlane
+    expect(toDataPlane(built, now)).toMatchObject({ status: 'in', label: 'Building cluster' })
+  })
+
+  it('keeps waiting for the first report on a provisioning plane without a blueprint', () => {
+    const waiting = { ...plane, status: 'provisioning', blueprint: null } as Schemas.DataPlane
+    expect(toDataPlane(waiting, now).label).toBe('Waiting for first report')
+  })
+
+  it('names the owner of each allocation', () => {
+    const owner = (allocation: Schemas.DataPlaneAllocation) =>
+      toDataPlane({ ...plane, allocation }, now).owner
+    expect(owner({ exclusive: { deployment_id: 'd1', organisation_id: 'o1' } })).toBe(
+      'One deployment'
+    )
+    expect(owner({ dedicated: { organisation_id: 'o1' } })).toBe('Dedicated')
+    expect(
+      owner({ customer: { credential_id: 'c1', deployment_id: 'd1', organisation_id: 'o1' } })
+    ).toBe('Customer')
+  })
 })
 
 describe('dates and permissions', () => {

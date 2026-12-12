@@ -12,7 +12,9 @@ export function ownerName(
   const organisationId =
     'dedicated' in allocation
       ? allocation.dedicated.organisation_id
-      : allocation.customer.organisation_id
+      : 'exclusive' in allocation
+        ? allocation.exclusive.organisation_id
+        : allocation.customer.organisation_id
   return orgNames.get(organisationId) ?? fallback
 }
 

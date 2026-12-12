@@ -1,7 +1,7 @@
 import type { Schemas } from '@/api/api.client'
 
-export type EmailType = Schemas.EmailTemplateType
-export type ExportFormat = Schemas.EmailTemplateFormat
+export type EmailType = 'reset_password' | 'magic_link' | 'email_verification'
+export type ExportFormat = 'json' | 'mjml'
 
 export const EMAIL_TYPES: ReadonlyArray<EmailType> = [
   'reset_password',

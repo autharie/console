@@ -15,6 +15,7 @@ import {
   toFleetVersions,
   toPlatformDeployments,
 } from '@/domain/platform/adapters/deployment'
+import { toBuildRequest, type BuildValues } from '@/domain/platform/adapters/build'
 import { canRemovePlane, refinePlane } from '@/domain/platform/adapters/dataplane'
 import {
   applyDefault,
@@ -781,6 +782,10 @@ export const platformActions = {
     })
     await refreshPlanes()
     return toCredential(response)
+  },
+  buildDataPlane: async (values: BuildValues): Promise<void> => {
+    await createApi().post('/platform/dataplanes', { body: toBuildRequest(values) })
+    await refreshPlanes()
   },
   reissueCredential: async (id: string): Promise<RegisteredCredential> => {
     const response = await createApi().post('/dataplanes/{dataplane_id}/credential', {

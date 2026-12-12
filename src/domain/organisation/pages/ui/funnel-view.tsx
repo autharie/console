@@ -4,6 +4,7 @@ import { Box, Callout, Field, Icon, RowList } from '@/components/mockup'
 import { NavLink } from '@/components/shell/nav-link'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { buildsItsCluster, hostingLabel } from '@/domain/offers/adapters/hosting'
 import { formatEuros, unitLabel } from '@/domain/offers/adapters/price'
 import { PlanColumns } from '@/domain/offers/ui/plan-columns'
 import type { CatalogueOffer } from '@/domain/offers/types'
@@ -118,6 +119,7 @@ function SummaryStep({ name, offer, version, canCreate, blockedReason }: FunnelV
           rows={[
             { label: 'Name', value: <span className='font-mono'>{name}</span> },
             { label: 'Plan', value: offer?.name ?? '' },
+            { label: 'Hosting', value: offer ? hostingLabel(offer.profile) : '' },
             {
               label: 'Price',
               value: offer ? `${priceOf(offer)} / month · ${unitLabel(offer.unit)}` : '',
@@ -126,6 +128,12 @@ function SummaryStep({ name, offer, version, canCreate, blockedReason }: FunnelV
           ]}
         />
       </Box>
+      {offer && buildsItsCluster(offer.profile) ? (
+        <Callout tone='in' icon='info' className='mt-3'>
+          A dedicated cluster is created for this deployment. It takes several minutes before the
+          deployment is ready.
+        </Callout>
+      ) : null}
       {canCreate === false && blockedReason ? (
         <Callout tone='wa' icon='info' className='mt-3'>
           {blockedReason}
@@ -152,7 +160,11 @@ export function FunnelView(props: FunnelViewProps) {
             <StepIndicator steps={STEP_LIST} current={step - 1} />
           </div>
           <h2 className='m-0 mb-1 text-xl/7 font-medium'>{copy.title}</h2>
-          <p className='m-0 mb-6 text-muted-foreground'>{copy.description}</p>
+          <p className='m-0 mb-6 text-muted-foreground'>
+            {step === 3 && props.offer && buildsItsCluster(props.offer.profile)
+              ? 'Check the deployment before it is created.'
+              : copy.description}
+          </p>
           {BODY[step](props)}
         </div>
       </div>

@@ -1,6 +1,7 @@
 import { Icon } from '@/components/mockup/icons'
 import { cn } from '@/lib/utils'
 
+import { hostingLabel } from '../adapters/hosting'
 import { LIMIT_LABELS, formatCount } from '../adapters/limits'
 import { formatEuros } from '../adapters/price'
 import { LIMIT_KEYS, type CatalogueOffer } from '../types'
@@ -11,7 +12,7 @@ type PlanColumnsProps = {
   onValueChange: (code: string) => void
 }
 
-const SPAN = LIMIT_KEYS.length + 2
+const SPAN = LIMIT_KEYS.length + 3
 
 function Price({ offer }: { offer: CatalogueOffer }) {
   if (offer.priceIncludingTaxMinor === 0) {
@@ -66,6 +67,9 @@ export function PlanColumns({ offers, value, onValueChange }: PlanColumnsProps) 
         <span className='flex items-center border-t border-border px-4 text-[12px] text-subtle'>
           Monthly price
         </span>
+        <span className='flex items-center border-t border-border px-4 text-[12px] text-subtle'>
+          Hosting
+        </span>
         {LIMIT_KEYS.map((key) => (
           <span
             key={key}
@@ -105,6 +109,10 @@ export function PlanColumns({ offers, value, onValueChange }: PlanColumnsProps) 
             </span>
             <span className='grid content-start gap-0.5 border-t border-transparent px-4 pb-4'>
               <Price offer={offer} />
+            </span>
+            <span className='grid content-center gap-0.5 border-t border-border px-4 py-2.5'>
+              <span className='text-[11.5px] text-subtle min-[721px]:hidden'>Hosting</span>
+              <span className='text-[13.5px] text-foreground'>{hostingLabel(offer.profile)}</span>
             </span>
             {LIMIT_KEYS.map((key) => (
               <span

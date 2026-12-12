@@ -15,7 +15,7 @@ import { applyDefault, applyOverride, overrideBody, setByLabel, toFlags } from '
 import { changedLimits, parseLimit, toLimitRows } from './limits'
 import { PLAN_OPTIONS, currentPlan } from './plan'
 import { quotaText, toQuotaRows } from './quota'
-import { offerDisplayName, offerWrites, toOfferSwitches } from './offer'
+import { OFFER_ROWS, offerDisplayName, offerWrites, toOfferSwitches } from './offer'
 import { toRelease } from './release'
 import { signalTone, toSignal } from './signal'
 import { toTenant } from './tenant'
@@ -100,7 +100,9 @@ describe('tenant', () => {
 describe('offer', () => {
   it('names UI rows from API offers', () => {
     expect(offerDisplayName('sandbox')).toBe('Sandbox')
-    expect(offerDisplayName('free')).toBe('Starter')
+    expect(offerDisplayName('free')).toBe('Free')
+    expect(offerDisplayName('launch')).toBe('Launch')
+    expect(offerDisplayName('starter')).toBe('Starter')
     expect(offerDisplayName('standard')).toBe('Business')
     expect(offerDisplayName('scale')).toBe('Enterprise')
     expect(offerDisplayName('private')).toBe('Enterprise')
@@ -119,6 +121,13 @@ describe('offer', () => {
       view('private', true),
     ]
     expect(toOfferSwitches(views)).toEqual([true, true, false, true])
+  })
+
+  it('lists plan offers only and ignores the views of launch and starter', () => {
+    expect(OFFER_ROWS.map((row) => row.name)).toEqual(['Sandbox', 'Free', 'Business', 'Enterprise'])
+    expect(OFFER_ROWS[1]).toMatchObject({ name: 'Free', price: '€0' })
+    const views = [view('launch', true), view('starter', true), view('sandbox', false)]
+    expect(toOfferSwitches(views)).toEqual([false, false, false, false])
   })
 
   it('writes the matching API offer, closing private with Enterprise', () => {
@@ -350,6 +359,14 @@ describe('trail', () => {
       recorded_at: '2026-12-01T16:40:00Z',
       ...patch,
     }) as Schemas.FleetAuditEntry
+
+  it('names the trail entry of a requested build', () => {
+    const built = entry({ action: 'dataplane.build_requested' })
+    expect(toTrailEntry(built, () => 'fr-par-1')).toMatchObject({
+      icon: 'server',
+      title: 'Operator abcdef01… requested the build of fr-par-1',
+    })
+  })
 
   it('composes title, icon, time and detail', () => {
     const row = toTrailEntry(entry({}), () => 'de-fra-2')

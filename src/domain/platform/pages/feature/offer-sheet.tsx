@@ -15,16 +15,19 @@ import { Textarea } from '@/components/ui/textarea'
 import {
   DESCRIPTION_MAX,
   NAME_MAX,
+  PROFILE_OPTIONS,
   emptyForm,
   fieldOfError,
   formFromOffer,
   priceChanged,
+  profileLabel,
   toCreateRequest,
   toUpdateRequest,
   validateForm,
   type FormErrors,
   type OfferForm,
 } from '@/domain/offers/adapters/form'
+import { buildsItsCluster } from '@/domain/offers/adapters/hosting'
 import { LIMIT_HINTS, LIMIT_LABELS, NO_LIMIT } from '@/domain/offers/adapters/limits'
 import {
   UNIT_OPTIONS,
@@ -59,6 +62,7 @@ function OfferFields({ offer }: Props) {
   const [codeTouched, setCodeTouched] = useState(false)
   const [errors, setErrors] = useState<FormErrors>({})
   const planes = useSharedDataPlanes()
+  const ownCluster = buildsItsCluster(form.profile)
   const pending = create.isPending || update.isPending
   const set = (patch: Partial<OfferForm>) => setForm((current) => ({ ...current, ...patch }))
 
@@ -114,7 +118,11 @@ function OfferFields({ offer }: Props) {
         </>
       }
     >
-      {form.dataPlaneIds.length === 0 ? (
+      {ownCluster ? (
+        <Callout tone='neutral' icon='info' className='mb-4'>
+          A cluster is built for each deployment of this offer. It names no data plane.
+        </Callout>
+      ) : form.dataPlaneIds.length === 0 ? (
         <Callout tone='wa' icon='tri' className='mb-4'>
           {form.availability === 'available'
             ? 'This offer is public, but no data plane is selected. Pick at least one so customers can use it.'
@@ -160,6 +168,25 @@ function OfferFields({ offer }: Props) {
             }}
           />
         </RowField>
+        {mode === 'create' ? (
+          <OptionCards
+            label='Profile'
+            value={form.profile}
+            options={PROFILE_OPTIONS.map((option) => ({
+              value: option.value,
+              title: option.title,
+              detail: option.detail,
+            }))}
+            onChange={(value) => {
+              const profile = PROFILE_OPTIONS.find((option) => option.value === value)
+              if (profile) set({ profile: profile.value })
+            }}
+          />
+        ) : (
+          <RowField label='Profile' hint='Fixed once the offer is saved.'>
+            <Input aria-label='Profile' readOnly disabled value={profileLabel(form.profile)} />
+          </RowField>
+        )}
         <RowField label='Description' hint='Optional.' error={errors.description}>
           <Textarea
             aria-label='Description'
@@ -227,32 +254,34 @@ function OfferFields({ offer }: Props) {
           </RowField>
         )}
       </FormCard>
-      <FormCard>
-        {planes.data?.length ? (
-          <MultiOptionCards
-            label='Data planes'
-            hint='The shared data planes its deployments run on. With several, a deployment goes to the one that has room.'
-            values={form.dataPlaneIds}
-            options={planes.data.map((plane) => ({
-              value: plane.id,
-              title: plane.name,
-              detail: `${plane.region} · ${plane.label}`,
-            }))}
-            onChange={(dataPlaneIds) => set({ dataPlaneIds })}
-          />
-        ) : (
-          <p className='m-0 text-[13.5px] text-muted-foreground'>
-            {planes.isLoading
-              ? 'Loading the data planes…'
-              : 'No shared data plane is registered yet.'}
-          </p>
-        )}
-        {errors.data_planes ? (
-          <p role='alert' className='m-0 text-[12.5px] text-er'>
-            {errors.data_planes}
-          </p>
-        ) : null}
-      </FormCard>
+      {ownCluster ? null : (
+        <FormCard>
+          {planes.data?.length ? (
+            <MultiOptionCards
+              label='Data planes'
+              hint='The shared data planes its deployments run on. With several, a deployment goes to the one that has room.'
+              values={form.dataPlaneIds}
+              options={planes.data.map((plane) => ({
+                value: plane.id,
+                title: plane.name,
+                detail: `${plane.region} · ${plane.label}`,
+              }))}
+              onChange={(dataPlaneIds) => set({ dataPlaneIds })}
+            />
+          ) : (
+            <p className='m-0 text-[13.5px] text-muted-foreground'>
+              {planes.isLoading
+                ? 'Loading the data planes…'
+                : 'No shared data plane is registered yet.'}
+            </p>
+          )}
+          {errors.data_planes ? (
+            <p role='alert' className='m-0 text-[12.5px] text-er'>
+              {errors.data_planes}
+            </p>
+          ) : null}
+        </FormCard>
+      )}
       <FormCard title='Limits' description='Leave a field empty for no limit.'>
         {LIMIT_KEYS.map((key) => (
           <RowField key={key} label={LIMIT_LABELS[key]} hint={LIMIT_HINTS[key]} error={errors[key]}>

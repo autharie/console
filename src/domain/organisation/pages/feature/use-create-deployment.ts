@@ -1,5 +1,5 @@
-import { useCan, useLatestRelease } from '@/api/organisation.api'
-import { useAddDeployment, useSelectableOffers } from '@/api/shared.api'
+import { useCan, useLatestRelease, useOrganisationOffers } from '@/api/organisation.api'
+import { useAddDeployment } from '@/api/shared.api'
 import { toast } from '@/components/mockup/layer'
 import { rememberCreated } from '@/domain/deployment/logic/admin-account'
 import type { CatalogueOffer } from '@/domain/offers/types'
@@ -17,7 +17,7 @@ const NO_OFFER = 'No offer is available yet. Ask a platform operator.'
 export function useCreateDeployment(orgId: string) {
   const release = useLatestRelease()
   const latest = release.data ?? null
-  const offersQuery = useSelectableOffers()
+  const offersQuery = useOrganisationOffers(orgId)
   const offers = offersQuery.data ?? []
   const canCreate = useCan(orgId, PERM.createInstances)
   const addDeployment = useAddDeployment()

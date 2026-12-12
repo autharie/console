@@ -2,7 +2,9 @@ import type { Schemas } from '@/api/api.client'
 
 const LABELS: Record<Schemas.Offer, string> = {
   sandbox: 'Sandbox',
-  free: 'Starter',
+  free: 'Free',
+  launch: 'Launch',
+  starter: 'Starter',
   standard: 'Business',
   scale: 'Enterprise',
   private: 'Enterprise',
