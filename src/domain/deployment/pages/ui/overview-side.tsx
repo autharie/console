@@ -25,6 +25,7 @@ type InstanceBoxProps = {
   runsOn: string
   created: string
   latest: string | null
+  egressIp?: string | null
   onCopied: () => void
 }
 
@@ -37,6 +38,7 @@ export function InstanceBox({
   runsOn,
   created,
   latest,
+  egressIp,
   onCopied,
 }: InstanceBoxProps) {
   return (
@@ -53,6 +55,14 @@ export function InstanceBox({
             ),
           },
           { label: 'Endpoint', value: <CopyButton value={host} strong onCopied={onCopied} /> },
+          ...(egressIp
+            ? [
+                {
+                  label: 'Egress IP',
+                  value: <CopyButton value={egressIp} strong onCopied={onCopied} />,
+                },
+              ]
+            : []),
           {
             label: 'Issuer',
             value: (

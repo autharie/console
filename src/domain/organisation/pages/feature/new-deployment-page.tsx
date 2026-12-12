@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 
-import { useSelectableOffers } from '@/api/shared.api'
+import { useOrganisationOffers } from '@/api/organisation.api'
 import { openDialog } from '@/components/mockup/layer'
 import { go, orgPath } from '@/lib/nav'
 
@@ -10,7 +10,7 @@ import { useOrgPage } from './use-org-page'
 
 export function NewDeploymentPage() {
   const { orgId } = useOrgPage('deployments/new')
-  const offers = useSelectableOffers()
+  const offers = useOrganisationOffers(orgId)
   const several = (offers.data?.length ?? 0) > 1
   const ready = !offers.isLoading
 

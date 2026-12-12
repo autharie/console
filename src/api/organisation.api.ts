@@ -14,6 +14,7 @@ import {
   type CreatedApiToken,
 } from '@/domain/organisation/adapters/api-token'
 import { holdSecret } from '@/domain/organisation/adapters/pending-secret'
+import { toOffers } from '@/domain/offers/adapters/offer'
 import { toCredential } from '@/domain/organisation/adapters/credential'
 import { toPendingInvitations } from '@/domain/organisation/adapters/invitation'
 import { mcpChange } from '@/domain/organisation/adapters/mcp'
@@ -73,6 +74,7 @@ export const orgKeys = {
     ['organisation', 'realm-count', orgId, deploymentId] as const,
   latestRelease: ['organisation', 'latest-release'] as const,
   tiers: (orgId: string) => ['organisation', 'tiers', orgId] as const,
+  offers: (orgId: string) => [...sharedKeys.selectableOffers, orgId] as const,
 }
 
 const SETTLING_POLL_MS = 5000
@@ -357,6 +359,20 @@ export const useOrgTiers = (orgId: string) =>
           path: { organisation_id: orgId },
         })
       ).data,
+    enabled: Boolean(orgId),
+  })
+
+export const useOrganisationOffers = (orgId: string) =>
+  useQuery({
+    queryKey: orgKeys.offers(orgId),
+    queryFn: async ({ signal }) =>
+      toOffers(
+        (
+          await createApi(signal).get('/organisations/{organisation_id}/billing/offers', {
+            path: { organisation_id: orgId },
+          })
+        ).data
+      ),
     enabled: Boolean(orgId),
   })
 

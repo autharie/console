@@ -8,7 +8,9 @@ const resources = { cpu_millis: 2000, memory_mib: 4096, storage_gib: 20 }
 
 describe('offer', () => {
   it('labels API offers with the console names', () => {
-    expect(offerLabel('free')).toBe('Starter')
+    expect(offerLabel('free')).toBe('Free')
+    expect(offerLabel('launch')).toBe('Launch')
+    expect(offerLabel('starter')).toBe('Starter')
     expect(offerLabel('standard')).toBe('Business')
     expect(offerLabel('scale')).toBe('Enterprise')
     expect(offerLabel('private')).toBe('Enterprise')

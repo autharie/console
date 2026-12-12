@@ -5,7 +5,9 @@ import {
   emptyForm,
   fieldOfError,
   formFromOffer,
+  PROFILE_OPTIONS,
   priceChanged,
+  profileLabel,
   toCreateRequest,
   toUpdateRequest,
   validateForm,
@@ -56,6 +58,7 @@ describe('offer form', () => {
         dataPlaneIds: ['plane-1'],
         limits: offer.limits,
         availability: 'hidden',
+        profile: 'standard',
       },
     })
   })
@@ -106,7 +109,7 @@ describe('offer form', () => {
     })
   })
 
-  it('builds a create request with the VAT rate and the unit, and without a profile', () => {
+  it('builds a create request with the VAT rate, the unit and the profile', () => {
     const result = validateForm(filled({ description: 'Hi' }), 'create')
     if (!('values' in result)) throw new Error('invalid')
     const request = toCreateRequest(result.values)
@@ -120,8 +123,8 @@ describe('offer form', () => {
       data_plane_ids: ['plane-1'],
       limits: noLimits(),
       availability: 'available',
+      profile: 'free',
     })
-    expect(Object.keys(request)).not.toContain('profile')
   })
 
   it('omits an empty description on create', () => {
@@ -167,5 +170,57 @@ describe('offer form', () => {
     expect(fieldOfError('price must not be negative')).toBe('price')
     expect(fieldOfError('invalid field `mcp_servers`')).toBe('mcp_servers')
     expect(fieldOfError('Request failed (400)')).toBeNull()
+  })
+})
+
+describe('offer profile', () => {
+  it('offers free, launch and starter in that order', () => {
+    expect(PROFILE_OPTIONS.map((option) => option.value)).toEqual(['free', 'launch', 'starter'])
+  })
+
+  it('labels every profile', () => {
+    expect(profileLabel('free')).toBe('Free')
+    expect(profileLabel('launch')).toBe('Launch')
+    expect(profileLabel('starter')).toBe('Starter')
+    expect(profileLabel('sandbox')).toBe('Sandbox')
+    expect(profileLabel('standard')).toBe('Standard')
+    expect(profileLabel('scale')).toBe('Scale')
+    expect(profileLabel('private')).toBe('Private')
+  })
+
+  it('starts a new form on the free profile and takes the profile of an offer', () => {
+    expect(emptyForm().profile).toBe('free')
+    expect(formFromOffer(offer).profile).toBe('standard')
+  })
+
+  it('accepts an available starter form with no data plane and sends an empty list', () => {
+    const result = validateForm(filled({ profile: 'starter', dataPlaneIds: [] }), 'create')
+    if (!('values' in result)) throw new Error('invalid')
+    expect(toCreateRequest(result.values)).toMatchObject({
+      profile: 'starter',
+      data_plane_ids: [],
+    })
+  })
+
+  it('drops the data planes a starter form held', () => {
+    const result = validateForm(filled({ profile: 'starter', dataPlaneIds: ['plane-1'] }), 'edit')
+    expect(result).toMatchObject({ values: { dataPlaneIds: [] } })
+  })
+
+  it.each(['free', 'launch'] as const)(
+    'refuses an available %s form with no data plane',
+    (profile) => {
+      const result = validateForm(filled({ profile, dataPlaneIds: [] }), 'create')
+      expect('errors' in result && Object.keys(result.errors)).toEqual(['data_planes'])
+    }
+  )
+
+  it('accepts a hidden launch form with no data plane', () => {
+    expect(
+      validateForm(
+        filled({ profile: 'launch', dataPlaneIds: [], availability: 'hidden' }),
+        'create'
+      )
+    ).toHaveProperty('values')
   })
 })

@@ -35,6 +35,7 @@ export function DataPlanesContainer() {
       pageSize={pageSize}
       onPage={(next) => update({ page: next === 1 ? undefined : next })}
       onOpen={(plane) => go(platformPath(`dataplanes/${plane.id}`))}
+      onBuild={() => openSheet('build')}
       onRegister={() => openSheet('register')}
     />
   )

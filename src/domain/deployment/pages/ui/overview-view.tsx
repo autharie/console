@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react'
 
 import { Callout } from '@/components/mockup'
+import type { ProvisioningNotice } from '@/domain/deployment/adapters/provisioning'
 import { Button } from '@/components/ui/button'
 
 type OverviewViewProps = {
   header: ReactNode
+  notice: ProvisioningNotice | null
   nextVersion: string | null
   maintenance: string
   onUpgrade: () => void
@@ -15,6 +17,7 @@ type OverviewViewProps = {
 
 export function OverviewView({
   header,
+  notice,
   nextVersion,
   maintenance,
   onUpgrade,
@@ -25,6 +28,16 @@ export function OverviewView({
   return (
     <>
       {header}
+      {notice ? (
+        <Callout
+          tone={notice.tone === 'failed' ? 'er' : 'in'}
+          icon={notice.tone === 'failed' ? 'alert' : 'info'}
+          className='mb-6'
+        >
+          <b className='font-medium'>{notice.title}</b>
+          {notice.detail ? <span className='text-muted-foreground'> {notice.detail}</span> : null}
+        </Callout>
+      ) : null}
       {nextVersion ? (
         <Callout tone='in' icon='info' className='mb-6'>
           <div className='flex flex-wrap items-center gap-3'>

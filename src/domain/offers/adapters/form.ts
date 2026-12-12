@@ -8,6 +8,7 @@ import {
   type LimitKey,
   type Limits,
 } from '../types'
+import { buildsItsCluster } from './hosting'
 import { LIMIT_LABELS, limitInput, parseLimit } from './limits'
 import { euroInput, parseEuros, parsePercent, percentInput } from './price'
 import { CODE_MAX, isValidCode } from './slug'
@@ -30,6 +31,7 @@ export type OfferForm = {
   dataPlaneIds: string[]
   limits: Record<LimitKey, string>
   availability: Availability
+  profile: Schemas.Offer
 }
 
 export type FormErrors = Partial<Record<FormField, string>>
@@ -44,7 +46,34 @@ export type OfferValues = {
   dataPlaneIds: string[]
   limits: Limits
   availability: Availability
+  profile: Schemas.Offer
 }
+
+export const PROFILE_OPTIONS: ReadonlyArray<{
+  value: Schemas.Offer
+  title: string
+  detail: string
+}> = [
+  { value: 'free', title: 'Free', detail: 'Shared cluster, free size.' },
+  { value: 'launch', title: 'Launch', detail: 'Shared cluster.' },
+  {
+    value: 'starter',
+    title: 'Starter',
+    detail: 'A dedicated cluster is built for each deployment.',
+  },
+]
+
+const PROFILE_LABELS: Record<Schemas.Offer, string> = {
+  free: 'Free',
+  launch: 'Launch',
+  starter: 'Starter',
+  sandbox: 'Sandbox',
+  standard: 'Standard',
+  scale: 'Scale',
+  private: 'Private',
+}
+
+export const profileLabel = (profile: Schemas.Offer): string => PROFILE_LABELS[profile]
 
 export type FormMode = 'create' | 'edit'
 
@@ -66,6 +95,7 @@ export const emptyForm = (): OfferForm => ({
   dataPlaneIds: [],
   limits: blankLimits(),
   availability: 'available',
+  profile: 'free',
 })
 
 export const formFromOffer = (offer: CatalogueOffer): OfferForm => ({
@@ -84,6 +114,7 @@ export const formFromOffer = (offer: CatalogueOffer): OfferForm => ({
     webhooks: limitInput(offer.limits.webhooks),
   },
   availability: offer.availability,
+  profile: offer.profile,
 })
 
 export function validateForm(
@@ -116,7 +147,8 @@ export function validateForm(
   const vatRateBp = parsePercent(form.vat)
   if (vatRateBp === null) errors.vat = 'Enter a rate between 0 and 100, such as 20 or 5.5'
 
-  if (form.availability === 'available' && form.dataPlaneIds.length === 0) {
+  const ownCluster = buildsItsCluster(form.profile)
+  if (form.availability === 'available' && !ownCluster && form.dataPlaneIds.length === 0) {
     errors.data_planes = 'Pick at least one data plane, or hide the offer until you have'
   }
 
@@ -142,9 +174,10 @@ export function validateForm(
       priceMinor,
       vatRateBp,
       unit: form.unit,
-      dataPlaneIds: form.dataPlaneIds,
+      dataPlaneIds: ownCluster ? [] : form.dataPlaneIds,
       limits,
       availability: form.availability,
+      profile: form.profile,
     },
   }
 }
@@ -159,6 +192,7 @@ export const toCreateRequest = (values: OfferValues): Schemas.CreateOfferRequest
   data_plane_ids: values.dataPlaneIds,
   limits: values.limits,
   availability: values.availability,
+  profile: values.profile,
 })
 
 export const toUpdateRequest = (values: OfferValues): Schemas.UpdateOfferRequest => ({

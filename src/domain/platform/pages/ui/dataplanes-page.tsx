@@ -11,6 +11,7 @@ type Props = {
   pageSize: number
   onPage: (page: number) => void
   onOpen: (plane: DataPlane) => void
+  onBuild: () => void
   onRegister: () => void
 }
 
@@ -62,10 +63,13 @@ export function DataPlanesPage(p: Props) {
         title='Data planes'
         description='Clusters that run deployments.'
         actions={
-          <Button variant='pri' onClick={p.onRegister}>
-            <Icon name='plus' />
-            Register data plane
-          </Button>
+          <>
+            <Button onClick={p.onBuild}>Build data plane</Button>
+            <Button variant='pri' onClick={p.onRegister}>
+              <Icon name='plus' />
+              Register data plane
+            </Button>
+          </>
         }
       />
       <Box>

@@ -28,7 +28,8 @@ import {
   previousWindow,
   windowOf as usageWindow,
 } from '@/domain/deployment/adapters/usage'
-import { detailPollMs, UPGRADE_POLL_MS } from '@/domain/deployment/adapters/status'
+import { detailOf, refetchMs, type DeploymentDetail } from '@/domain/deployment/adapters/detail'
+import { UPGRADE_POLL_MS } from '@/domain/deployment/adapters/status'
 import { hasSnapshotSince, scheduleRequest } from '@/domain/deployment/adapters/backups'
 import {
   policyAfterToggle,
@@ -128,10 +129,7 @@ export function useDeployment(deploymentId: string): Deployment | undefined {
   return useDeployments().data?.find((d) => d.id === deploymentId)
 }
 
-export type DeploymentDetail = {
-  view: Schemas.DeploymentView
-  provisioning: Schemas.Provisioning | null
-}
+export type { DeploymentDetail }
 
 export async function readDeployment(
   orgId: string,
@@ -142,7 +140,7 @@ export async function readDeployment(
     '/organisations/{organisation_id}/deployments/{deployment_id}',
     { path: { organisation_id: orgId, deployment_id: deploymentId } }
   )
-  return { view: response.data, provisioning: response.provisioning ?? null }
+  return detailOf(response)
 }
 
 export function useDeploymentDetail(deploymentId: string) {
@@ -151,7 +149,7 @@ export function useDeploymentDetail(deploymentId: string) {
     queryKey: deploymentKeys.detail(deploymentId),
     queryFn: ({ signal }) => readDeployment(orgId, deploymentId, signal),
     enabled: Boolean(orgId && deploymentId),
-    refetchInterval: (query) => detailPollMs(query.state.data?.view.status),
+    refetchInterval: (query) => refetchMs(query.state.data),
   })
 }
 

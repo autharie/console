@@ -35,6 +35,16 @@ describe('deployment request', () => {
     expect(request && 'region' in request).toBe(false)
   })
 
+  it('sends the starter profile as offer and the offer code as tier', () => {
+    expect(deploymentRequest('o1', 'acme', '0.9.2', offer('starter-2026', 'starter'))).toEqual({
+      orgId: 'o1',
+      name: 'acme',
+      version: '0.9.2',
+      offer: 'starter',
+      tier: 'starter-2026',
+    })
+  })
+
   it('refuses to build a request without a loaded version', () => {
     expect(deploymentRequest('o1', 'x', null, offer('a', 'free'))).toBeNull()
     expect(deploymentRequest('o1', 'x', '  ', offer('a', 'free'))).toBeNull()

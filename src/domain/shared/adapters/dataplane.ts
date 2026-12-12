@@ -10,7 +10,10 @@ type Tone = { status: StatusCode; label: string }
 function toneOf(plane: Schemas.DataPlane, now: number): Tone {
   switch (plane.status) {
     case 'provisioning':
-      return { status: 'in', label: 'Waiting for first report' }
+      return {
+        status: 'in',
+        label: plane.blueprint ? 'Building cluster' : 'Waiting for first report',
+      }
     case 'active': {
       const seen = plane.last_seen_at ? new Date(plane.last_seen_at).getTime() : null
       return seen !== null && now - seen > STALE_HEARTBEAT_MS
@@ -28,6 +31,7 @@ function toneOf(plane: Schemas.DataPlane, now: number): Tone {
 
 const ownerOf = (allocation: Schemas.DataPlaneAllocation) => {
   if (allocation === 'shared') return 'Autharie'
+  if ('exclusive' in allocation) return 'One deployment'
   return 'dedicated' in allocation ? 'Dedicated' : 'Customer'
 }
 

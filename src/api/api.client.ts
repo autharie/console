@@ -64,6 +64,7 @@ export namespace Schemas {
     target: ActionTarget;
     version: ActionVersion;
   };
+  export type AddDomainRequest = { name: string };
   export type AgentAccessData = { approval_required: boolean };
   export type AgentAccessResponse = { data: AgentAccessData };
   export type AgentClientId = string;
@@ -241,7 +242,6 @@ export namespace Schemas {
   export type ApiError =
     | "TokenNotFound"
     | { BadRequest: { reason: string } }
-    | { Unknown: { reason: string } }
     | { InternalServerError: { reason: string } }
     | { Forbidden: { reason: string } }
     | { Conflict: { reason: string } }
@@ -255,8 +255,19 @@ export namespace Schemas {
     | { ServiceUnavailable: { reason: string } }
     | { PayloadTooLarge: { reason: string } }
     | { UnsupportedMediaType: { reason: string } };
+  export type ApiTokenCreator = { id: string; name: string };
+  export type ApiTokenId = string;
+  export type ApiTokenView = {
+    created_at: string;
+    created_by: ApiTokenCreator;
+    expires_at?: (string | null) | undefined;
+    id: ApiTokenId;
+    last_used_at?: (string | null) | undefined;
+    name: string;
+    role_id: RoleId;
+    role_name: string;
+  };
   export type ApplicationKindBody = "spa" | "native" | "web" | "m2m";
-  export type RedirectUriEntryBody = { enabled?: (boolean | null) | undefined; value: string };
   export type KeyName = string;
   export type ProviderName = string;
   export type KeyVersion = number;
@@ -284,6 +295,30 @@ export namespace Schemas {
     recorded_at: string;
     target: AuditTarget;
   };
+  export type PageType =
+    | "login"
+    | "register"
+    | "totp"
+    | "forgot_password"
+    | "reset_password"
+    | "magic_link_request"
+    | "magic_link_verify"
+    | "verify_email"
+    | "email_verified"
+    | "totp_setup"
+    | "device_verify"
+    | "device_verified"
+    | "consent"
+    | "account_chooser";
+  export type PageVersion = number;
+  export type AuthPage = {
+    document: Record<string, unknown>;
+    page_type: PageType;
+    updated_at: string;
+    version: PageVersion;
+  };
+  export type AuthPageResponse = { data: AuthPage };
+  export type AuthPagesResponse = { data: Array<AuthPage> };
   export type AutoUpgradePolicy = "manual" | "patch" | "patch_and_minor";
   export type DailyAvailability = {
     checks: number;
@@ -389,6 +424,7 @@ export namespace Schemas {
   export type BrandingInput = Partial<{ colors: BrandingColorsInput; radius: number | null }>;
   export type BrandingRealmsResponse = { data: Array<string> };
   export type BreakingRisk = "none" | "config" | "breaking";
+  export type BuildDataPlaneRequest = { blueprint: string; max_deployments: number; region: string };
   export type Capacity = {
     cpu_millis: number;
     max_deployments?: (number | null) | undefined;
@@ -415,6 +451,7 @@ export namespace Schemas {
     provider: Provider;
     scope_checked_at: string;
   };
+  export type ClusterBlueprint = "launch" | "starter";
   export type ClusterMode = "dev" | "standard" | "ha";
   export type ControlPlaneOfferId = string;
   export type ControlPlaneKind = "mutualized" | "dedicated";
@@ -450,6 +487,9 @@ export namespace Schemas {
     points: Array<AnnouncementPoint>;
     title: string;
   };
+  export type CreateApiTokenRequest = { expires_in_days?: (number | null) | undefined; name: string; role_id: string };
+  export type CreatedApiTokenView = ApiTokenView & { secret: string };
+  export type CreateApiTokenResponse = { data: CreatedApiTokenView };
   export type SealingJwk = {
     alg?: (string | null) | undefined;
     d?: (string | null) | undefined;
@@ -493,7 +533,7 @@ export namespace Schemas {
   export type MaintenanceWindow = { day: string; duration: number; start: string; timezone: string };
   export type DeploymentName = string;
   export type NetworkAccess = { kind: "open" } | { allowed: AllowList; kind: "restricted" };
-  export type Offer = "free" | "sandbox" | "standard" | "scale" | "private";
+  export type Offer = "free" | "launch" | "sandbox" | "standard" | "scale" | "starter" | "private";
   export type DeploymentResources = { cpu_millis: number; memory_mib: number; storage_gib: number };
   export type DeploymentStatus =
     | "pending"
@@ -538,6 +578,22 @@ export namespace Schemas {
     version: Version;
   };
   export type CreateDeploymentResponse = { data: Deployment };
+  export type ExitReason =
+    | "project_finished"
+    | "too_expensive"
+    | "feature_missing"
+    | "technical_problems"
+    | "moving_away"
+    | "other";
+  export type CreateExitSurveyRequest = {
+    comment?: (string | null) | undefined;
+    deployment_id?: (string | null) | undefined;
+    reason: ExitReason;
+    score?: (number | null) | undefined;
+  };
+  export type ExitSurveyId = string;
+  export type CreatedExitSurvey = { id: ExitSurveyId };
+  export type CreateExitSurveyResponse = { data: CreatedExitSurvey };
   export type OfferVisibility = "available" | "hidden";
   export type TierLimits = Partial<{
     deployments: number | null;
@@ -639,21 +695,49 @@ export namespace Schemas {
     spacing: null | ThemeSpacing;
   }>;
   export type CreateThemeBody = { name: string; tokens: ThemeTokens };
+  export type CreateTicketRequest = {
+    application?: (string | null) | undefined;
+    category: string;
+    context?: Record<string, unknown> | undefined;
+    deployment_id?: (string | null) | undefined;
+    description: string;
+    hints?: Array<Record<string, unknown>> | undefined;
+    scope: string;
+    severity: string;
+    subject: string;
+  };
   export type CredentialRequestData = { request_id: string };
   export type CredentialRequestResponse = { data: CredentialRequestData };
+  export type CustomDomainId = string;
+  export type RecordType = "CNAME" | "TXT";
+  export type DomainRecord = { name: string; type: RecordType; value: string };
+  export type DomainStatus = "pending" | "verified";
+  export type CustomDomainView = {
+    created_at: string;
+    id: CustomDomainId;
+    last_checked_at?: (string | null) | undefined;
+    last_error?: (string | null) | undefined;
+    name: string;
+    records: Array<DomainRecord>;
+    status: DomainStatus;
+    verified_at?: (string | null) | undefined;
+  };
   export type CutoverRequest = { demote: string };
   export type CutoverResponseData = { demoted: Deployment; promoted: Deployment };
   export type CutoverResponse = { data: CutoverResponseData };
   export type DataPlaneAllocation =
     | "shared"
     | { dedicated: { organisation_id: OrganisationId } }
+    | { exclusive: { deployment_id: DeploymentId; organisation_id: OrganisationId } }
     | { customer: { credential_id: CloudCredentialId; deployment_id: DeploymentId; organisation_id: OrganisationId } };
   export type HeraldBinding = { client_id: string; subject: string };
   export type DataPlaneStatus = "provisioning" | "active" | "draining" | "disabled" | "failed";
   export type DataPlane = {
     allocation: DataPlaneAllocation;
+    blueprint?: (null | ClusterBlueprint) | undefined;
     capacity: Capacity;
     created_at: string;
+    egress_address?: (string | null) | undefined;
     failure_reason?: (string | null) | undefined;
     gateway_address?: (string | null) | undefined;
     herald?: (null | HeraldBinding) | undefined;
@@ -704,7 +788,20 @@ export namespace Schemas {
     uptime_7d: UptimeWindow;
   };
   export type DeploymentUptimeResponse = { data: DeploymentUptime };
-  export type Feature = "customer_cloud" | "agents";
+  export type DomainResponse = { data: CustomDomainView };
+  export type DomainsResponse = { data: Array<CustomDomainView> };
+  export type Dump = { name: string; size_bytes: number; taken_at: string };
+  export type DumpRestoreStatus = "requested" | "succeeded" | "failed";
+  export type DumpRestore = {
+    dump: string;
+    finished_at?: (string | null) | undefined;
+    id: string;
+    reason?: (string | null) | undefined;
+    requested_at: string;
+    status: DumpRestoreStatus;
+  };
+  export type DumpRestoreResponse = { data: DumpRestore };
+  export type Feature = "customer_cloud" | "agents" | "offer_launch" | "offer_starter";
   export type EnabledFeaturesResponse = { enabled: Array<Feature> };
   export type Ending = "finished" | "unreadable";
   export type Envelope = { alg: string; ct: string; ek: string; iv: string; v: number };
@@ -724,6 +821,24 @@ export namespace Schemas {
     region: string;
     replication: number;
   };
+  export type EventKind = "new" | "changed" | "ended" | "payment_failed";
+  export type ExitScore = number;
+  export type ReasonCount = { count: number; reason: ExitReason };
+  export type RecentExitSurvey = {
+    comment?: (string | null) | undefined;
+    created_at: string;
+    id: string;
+    organisation_id: string;
+    reason: ExitReason;
+    score?: (null | ExitScore) | undefined;
+  };
+  export type ExitSurveySummaryView = {
+    average_score?: (number | null) | undefined;
+    reasons: Array<ReasonCount>;
+    recent: Array<RecentExitSurvey>;
+    total: number;
+  };
+  export type ExitSurveySummaryResponse = { data: ExitSurveySummaryView };
   export type FeatureView = {
     description: string;
     enabled_by_default: boolean;
@@ -733,6 +848,7 @@ export namespace Schemas {
   };
   export type FeatureResponse = { data: FeatureView };
   export type FeaturesResponse = { data: Array<FeatureView> };
+  export type Figures = { customers: number; mrr_minor: number };
   export type FirstInvoiceResponse = { amount: number; period: BillingPeriod };
   export type FleetActor =
     | { kind: "operator"; subject: string }
@@ -740,6 +856,7 @@ export namespace Schemas {
     | { kind: "system" };
   export type FleetAuditAction =
     | "dataplane.registered"
+    | "dataplane.build_requested"
     | "dataplane.drained"
     | "dataplane.disabled"
     | "dataplane.returned_to_service"
@@ -783,7 +900,11 @@ export namespace Schemas {
     status: ProvisioningStatus;
     step?: (null | ProvisioningStep) | undefined;
   };
-  export type GetDeploymentResponse = { data: DeploymentView; provisioning?: (null | Provisioning) | undefined };
+  export type GetDeploymentResponse = {
+    data: DeploymentView;
+    egress_address?: (string | null) | undefined;
+    provisioning?: (null | Provisioning) | undefined;
+  };
   export type UsageBucketResponse = { bucket: string; value: number };
   export type GetDeploymentUsageResponse = { data: Array<UsageBucketResponse> };
   export type GetRoleResponse = { data: Role };
@@ -846,16 +967,16 @@ export namespace Schemas {
         id_token_lifetime?: (number | null) | undefined;
         name?: (string | null) | undefined;
         oauth_device_code_grant_enabled?: (boolean | null) | undefined;
-        post_logout_redirect_uris?: (Array<RedirectUriEntryBody> | null) | undefined;
-        redirect_uris?: (Array<RedirectUriEntryBody> | null) | undefined;
+        post_logout_redirect_uris?: (Array<RedirectEntryBody> | null) | undefined;
+        redirect_uris?: (Array<RedirectEntryBody> | null) | undefined;
         refresh_token_lifetime?: (number | null) | undefined;
         require_pkce?: (boolean | null) | undefined;
         temporary_token_lifetime?: (number | null) | undefined;
         type: "applications.update";
         web_origins?: (Array<string> | null) | undefined;
       }
-    | { id: string; type: "applications.reveal_secret" }
     | { id: string; type: "applications.delete" }
+    | { id: string; type: "applications.reveal_secret" }
     | {
         limit?: (number | null) | undefined;
         page?: (number | null) | undefined;
@@ -906,26 +1027,24 @@ export namespace Schemas {
       }
     | { id: string; type: "organisations.delete" }
     | {
-        email_type?: (EmailTemplateType | null) | undefined;
+        email_type?: (string | null) | undefined;
         limit?: (number | null) | undefined;
         page?: (number | null) | undefined;
         search?: (string | null) | undefined;
         type: "email_templates.list";
       }
     | { id: string; type: "email_templates.get" }
-    | { email_type: EmailTemplateType; type: "email_templates.variables" }
-    | { format: EmailTemplateFormat; id: string; type: "email_templates.export" }
+    | { email_type: string; type: "email_templates.variables" }
+    | { format: string; id: string; type: "email_templates.export" }
     | {
-        email_type: EmailTemplateType;
+        email_type: string;
         mjml?: (string | null) | undefined;
         name: string;
-        structure?: (unknown | null) | undefined;
+        structure?: (Record<string, unknown> | null) | undefined;
         type: "email_templates.create";
       }
     | { id: string; name: string; type: "email_templates.rename" }
     | { id: string; type: "email_templates.delete" };
-  export type EmailTemplateType = "reset_password" | "magic_link" | "email_verification";
-  export type EmailTemplateFormat = "json" | "mjml";
   export type IamPending = { status: string };
   export type IamRequestData = { request_id: string };
   export type IamRequestAccepted = { data: IamRequestData };
@@ -965,56 +1084,17 @@ export namespace Schemas {
   export type InviteResponse = { account_created: boolean; data: Invitation; token: string };
   export type ListActionsResponse = { data: Array<Action>; next_cursor?: (string | null) | undefined };
   export type ListAnnouncementsResponse = { data: Array<AnnouncementView>; next_cursor?: (string | null) | undefined };
+  export type ListApiTokensResponse = { data: Array<ApiTokenView> };
   export type ListAuditLogResponse = { data: Array<AuditEntry>; next_cursor?: (string | null) | undefined };
   export type ListBackupsResponse = { data: Array<Backup> };
   export type ListCloudProvidersResponse = { data: Array<Provider> };
   export type ListDataplanesResponse = { data: Array<DataPlane> };
   export type ListDeploymentsForDataPlaneResponse = { data: Array<Deployment> };
   export type ListDeploymentsResponse = { data: Array<DeploymentView> };
+  export type ListDumpsResponse = { data: Array<Dump>; restore?: (null | DumpRestore) | undefined };
   export type ListFleetAuditLogResponse = { data: Array<FleetAuditEntry>; next_cursor?: (string | null) | undefined };
   export type ListInvitationsResponse = { data: Array<Invitation> };
   export type ListMembersResponse = { data: Array<Member> };
-  export type CreateTicketRequest = {
-    application?: (string | null) | undefined;
-    category: string;
-    context?: Record<string, unknown> | undefined;
-    deployment_id?: (string | null) | undefined;
-    description: string;
-    hints?: Array<Record<string, unknown>> | undefined;
-    scope: string;
-    severity: string;
-    subject: string;
-  };
-  export type TicketView = {
-    application?: (string | null) | undefined;
-    category: string;
-    context: Record<string, unknown>;
-    created_at: string;
-    deployment_id?: (string | null) | undefined;
-    hints: Array<Record<string, unknown>>;
-    id: string;
-    reference: string;
-    requester_name: string;
-    scope: string;
-    severity: string;
-    status: string;
-    subject: string;
-    updated_at: string;
-  };
-  export type ListTicketsResponse = { data: Array<TicketView>; next_cursor?: (string | null) | undefined };
-  export type MessageView = {
-    author_kind: string;
-    author_name: string;
-    body: string;
-    created_at: string;
-    id: string;
-    triage?: (Record<string, unknown> | null) | undefined;
-  };
-  export type MessageResponse = { data: MessageView };
-  export type TicketResponse = { data: TicketView };
-  export type TicketThreadView = { messages: Array<MessageView>; ticket: TicketView };
-  export type TicketThreadResponse = { data: TicketThreadView };
-  export type ReplyRequest = { body: string };
   export type OfferAvailability = {
     offer: Offer;
     open: boolean;
@@ -1066,37 +1146,6 @@ export namespace Schemas {
   export type ListReleasesInUseResponse = { data: Array<ReleaseInUse> };
   export type ListReleasesResponse = { data: Array<Release> };
   export type ListRolesResponse = { data: Array<Role> };
-  export type ExitReason =
-    | "project_finished"
-    | "too_expensive"
-    | "feature_missing"
-    | "technical_problems"
-    | "moving_away"
-    | "other";
-  export type CreateExitSurveyRequest = {
-    comment?: (string | null) | undefined;
-    deployment_id?: (string | null) | undefined;
-    reason: ExitReason;
-    score?: (number | null) | undefined;
-  };
-  export type ExitSurveyCreated = { data: { id: string } };
-  export type ExitSurveyReasonCount = { count: number; reason: ExitReason };
-  export type ExitSurveyAnswer = {
-    comment?: (string | null) | undefined;
-    created_at: string;
-    id: string;
-    organisation_id: string;
-    reason: ExitReason;
-    score?: (number | null) | undefined;
-  };
-  export type ExitSurveySummaryResponse = {
-    data: {
-      average_score?: (number | null) | undefined;
-      reasons: Array<ExitSurveyReasonCount>;
-      recent: Array<ExitSurveyAnswer>;
-      total: number;
-    };
-  };
   export type SignalId = string;
   export type SignalKind =
     | "dataplane.heartbeat_stale"
@@ -1128,6 +1177,23 @@ export namespace Schemas {
     total: number;
   };
   export type ListStatementsResponse = { current_period: BillingPeriod; data: Array<StatementSummary> };
+  export type TicketView = {
+    application?: (string | null) | undefined;
+    category: string;
+    context: Record<string, unknown>;
+    created_at: string;
+    deployment_id?: (string | null) | undefined;
+    hints: Array<Record<string, unknown>>;
+    id: string;
+    reference: string;
+    requester_name: string;
+    scope: string;
+    severity: string;
+    status: string;
+    subject: string;
+    updated_at: string;
+  };
+  export type ListTicketsResponse = { data: Array<TicketView>; next_cursor?: (string | null) | undefined };
   export type TierResponse = {
     code: TierCode;
     currency: string;
@@ -1165,8 +1231,18 @@ export namespace Schemas {
   };
   export type MaintenanceWindowRequest = { day: string; minutes: number; start: string; timezone: string };
   export type MemberResponse = { data: Member };
+  export type MessageView = {
+    author_kind: string;
+    author_name: string;
+    body: string;
+    created_at: string;
+    id: string;
+    triage?: (Record<string, unknown> | null) | undefined;
+  };
+  export type MessageResponse = { data: MessageView };
   export type MoveReleaseRequest = { status: ReleaseStatus };
   export type MoveTenantPlanRequest = { plan: string };
+  export type Movement = { churn_minor: number; contraction_minor: number; expansion_minor: number; new_minor: number };
   export type MyPermissions = { permissions: number };
   export type MyPermissionsResponse = { data: MyPermissions };
   export type PlatformRight = "view_estate" | "operate_fleet" | "act_on_tenant" | "manage_operators";
@@ -1194,6 +1270,15 @@ export namespace Schemas {
     vat_rate_bp: number;
   };
   export type OfferResponse = { data: OfferView };
+  export type OfferRevenue = {
+    customers: number;
+    monthly_price_minor: number;
+    mrr_minor: number;
+    name: string;
+    offer: string;
+    subscriptions: number;
+    tier_code: string;
+  };
   export type OffersResponse = { data: Array<OfferView> };
   export type OrganisationQuotaKind = "deployments" | "members";
   export type OrganisationResponse = { data: Organisation };
@@ -1215,6 +1300,8 @@ export namespace Schemas {
   export type PushLogsResponse = { data: PushLogsResponseData };
   export type PutAgentAccessRequest = { approval_required: boolean };
   export type PutAgentsRequest = { enabled: boolean; realm?: (string | null) | undefined };
+  export type PutAuthPageBody = { document: Record<string, unknown>; version?: (number | null) | undefined };
+  export type RedirectEntryBody = { enabled?: boolean | undefined; value: string };
   export type RegisterAgentServerRequest = {
     enabled?: (boolean | null) | undefined;
     name: string;
@@ -1228,6 +1315,7 @@ export namespace Schemas {
   export type ReleaseAvailabilityResponse = { data: Array<ReleaseAvailability> };
   export type ReleaseHoldBacksResponse = { data: Array<HeldBackDataPlane> };
   export type ReleaseResponse = { data: Release };
+  export type ReplyRequest = { body: string };
   export type ReportArchiveRequest = Partial<{
     error: string | null;
     finished_at: string | null;
@@ -1250,6 +1338,9 @@ export namespace Schemas {
   };
   export type ReportDrillOutcomeResponseData = Record<string, unknown>;
   export type ReportDrillOutcomeResponse = { data: ReportDrillOutcomeResponseData };
+  export type ReportDumpRestoreRequest = { outcome: string; reason?: (string | null) | undefined; restore_id: string };
+  export type ReportDumpRestoreResponseData = Record<string, unknown>;
+  export type ReportDumpRestoreResponse = { data: ReportDumpRestoreResponseData };
   export type WebhookRequestReport = { id: string; message?: (string | null) | undefined; phase: string };
   export type WebhookSecretReport = { id: string; secret: string; version: number };
   export type WebhookStateReport = {
@@ -1281,6 +1372,7 @@ export namespace Schemas {
     revision: number | null;
     secrets: Array<WebhookSecretReport>;
     servers: Array<AgentServerReport>;
+    upgrade_run_id: string | null;
     version: string | null;
     webhooks: Array<WebhookStateReport>;
   }>;
@@ -1297,76 +1389,6 @@ export namespace Schemas {
   export type ResizeClusterResponse = { data: ClusterProfile };
   export type RestoreBackupRequest = { name: string; region?: (string | null) | undefined };
   export type RestoreBackupResponse = { data: Deployment };
-  export type ApiTokenId = string;
-  export type ApiTokenCreator = { id: string; name: string };
-  export type ApiTokenView = {
-    created_at: string;
-    created_by: ApiTokenCreator;
-    expires_at?: (string | null) | undefined;
-    id: ApiTokenId;
-    last_used_at?: (string | null) | undefined;
-    name: string;
-    role_id: RoleId;
-    role_name: string;
-  };
-  export type CreateApiTokenRequest = { expires_in_days?: (number | null) | undefined; name: string; role_id: string };
-  export type CreatedApiTokenView = ApiTokenView & { secret: string };
-  export type CreateApiTokenResponse = { data: CreatedApiTokenView };
-  export type ListApiTokensResponse = { data: Array<ApiTokenView> };
-  export type PageType =
-    | "login"
-    | "register"
-    | "totp"
-    | "forgot_password"
-    | "reset_password"
-    | "magic_link_request"
-    | "magic_link_verify"
-    | "verify_email"
-    | "email_verified"
-    | "totp_setup"
-    | "device_verify"
-    | "device_verified"
-    | "consent"
-    | "account_chooser";
-  export type PageVersion = number;
-  export type AuthPage = {
-    document: Record<string, unknown>;
-    page_type: PageType;
-    updated_at: string;
-    version: PageVersion;
-  };
-  export type AuthPageResponse = { data: AuthPage };
-  export type AuthPagesResponse = { data: Array<AuthPage> };
-  export type PutAuthPageBody = { document: Record<string, unknown>; version?: (number | null) | undefined };
-  export type AddDomainRequest = { name: string };
-  export type CustomDomainId = string;
-  export type DomainStatus = "pending" | "verified";
-  export type RecordType = "CNAME" | "TXT";
-  export type DomainRecord = { name: string; type: RecordType; value: string };
-  export type CustomDomainView = {
-    created_at: string;
-    id: CustomDomainId;
-    last_checked_at?: (string | null) | undefined;
-    last_error?: (string | null) | undefined;
-    name: string;
-    records: Array<DomainRecord>;
-    status: DomainStatus;
-    verified_at?: (string | null) | undefined;
-  };
-  export type DomainResponse = { data: CustomDomainView };
-  export type DomainsResponse = { data: Array<CustomDomainView> };
-  export type EventKind = "new" | "changed" | "ended" | "payment_failed";
-  export type Figures = { customers: number; mrr_minor: number };
-  export type Movement = { churn_minor: number; contraction_minor: number; expansion_minor: number; new_minor: number };
-  export type OfferRevenue = {
-    customers: number;
-    monthly_price_minor: number;
-    mrr_minor: number;
-    name: string;
-    offer: string;
-    subscriptions: number;
-    tier_code: string;
-  };
   export type RevenueWindow = 30 | 90 | 365;
   export type RevenueEvent = {
     amount_minor: number;
@@ -1557,6 +1579,9 @@ export namespace Schemas {
   export type ThemeSync = ThemeState & { revision: number };
   export type ThemesDeactivated = Record<string, unknown>;
   export type ThemesResponse = { data: Array<ThemeView>; state: null | ThemeSync };
+  export type TicketResponse = { data: TicketView };
+  export type TicketThreadView = { messages: Array<MessageView>; ticket: TicketView };
+  export type TicketThreadResponse = { data: TicketThreadView };
   export type TraceDetail = { spans: Array<SpanHit>; trace_id: string };
   export type TraceFacetBucket = { count: number; value: string };
   export type TraceFacets = { service_name: Array<TraceFacetBucket>; status_code: Array<TraceFacetBucket> };
@@ -1849,6 +1874,17 @@ export namespace Endpoints {
     };
     response: Schemas.ReportDrillOutcomeResponse;
   };
+  export type post_Report_dump_restore_handler = {
+    method: "POST";
+    path: "/dataplanes/{dataplane_id}/deployments/{deployment_id}/dump-restore";
+    requestFormat: "json";
+    parameters: {
+      path: { dataplane_id: string; deployment_id: string };
+
+      body: Schemas.ReportDumpRestoreRequest;
+    };
+    response: Schemas.ReportDumpRestoreResponse;
+  };
   export type post_Push_logs_handler = {
     method: "POST";
     path: "/dataplanes/{dataplane_id}/deployments/{deployment_id}/logs/{session_id}";
@@ -1949,6 +1985,35 @@ export namespace Endpoints {
     };
     response: Schemas.OrganisationResponse;
   };
+  export type get_List_api_tokens_handler = {
+    method: "GET";
+    path: "/organisations/{organisation_id}/api-tokens";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string };
+    };
+    response: Schemas.ListApiTokensResponse;
+  };
+  export type post_Create_api_token_handler = {
+    method: "POST";
+    path: "/organisations/{organisation_id}/api-tokens";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string };
+
+      body: Schemas.CreateApiTokenRequest;
+    };
+    response: Schemas.CreateApiTokenResponse;
+  };
+  export type delete_Revoke_api_token_handler = {
+    method: "DELETE";
+    path: "/organisations/{organisation_id}/api-tokens/{token_id}";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string; token_id: string };
+    };
+    response: unknown;
+  };
   export type get_List_audit_log_handler = {
     method: "GET";
     path: "/organisations/{organisation_id}/audit-log";
@@ -1978,6 +2043,15 @@ export namespace Endpoints {
       body: Schemas.BillingAccountRequest;
     };
     response: Schemas.BillingAccountResponse;
+  };
+  export type get_List_organisation_offers_handler = {
+    method: "GET";
+    path: "/organisations/{organisation_id}/billing/offers";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string };
+    };
+    response: Schemas.OffersResponse;
   };
   export type post_Payment_method_session_handler = {
     method: "POST";
@@ -2425,6 +2499,35 @@ export namespace Endpoints {
     };
     response: Schemas.BrandingRealmsResponse;
   };
+  export type get_List_auth_pages_handler = {
+    method: "GET";
+    path: "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/pages";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string; deployment_id: string; realm: string };
+    };
+    response: Schemas.AuthPagesResponse;
+  };
+  export type put_Put_auth_page_handler = {
+    method: "PUT";
+    path: "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/pages/{page_type}";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string; deployment_id: string; realm: string; page_type: string };
+
+      body: Schemas.PutAuthPageBody;
+    };
+    response: Schemas.AuthPageResponse;
+  };
+  export type delete_Delete_auth_page_handler = {
+    method: "DELETE";
+    path: "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/pages/{page_type}";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string; deployment_id: string; realm: string; page_type: string };
+    };
+    response: unknown;
+  };
   export type get_Get_smtp_handler = {
     method: "GET";
     path: "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/smtp";
@@ -2533,6 +2636,62 @@ export namespace Endpoints {
       body: Schemas.CutoverRequest;
     };
     response: Schemas.CutoverResponse;
+  };
+  export type get_List_domains_handler = {
+    method: "GET";
+    path: "/organisations/{organisation_id}/deployments/{deployment_id}/domains";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string; deployment_id: string };
+    };
+    response: Schemas.DomainsResponse;
+  };
+  export type post_Add_domain_handler = {
+    method: "POST";
+    path: "/organisations/{organisation_id}/deployments/{deployment_id}/domains";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string; deployment_id: string };
+
+      body: Schemas.AddDomainRequest;
+    };
+    response: Schemas.DomainResponse;
+  };
+  export type delete_Delete_domain_handler = {
+    method: "DELETE";
+    path: "/organisations/{organisation_id}/deployments/{deployment_id}/domains/{domain_id}";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string; deployment_id: string; domain_id: string };
+    };
+    response: unknown;
+  };
+  export type post_Verify_domain_handler = {
+    method: "POST";
+    path: "/organisations/{organisation_id}/deployments/{deployment_id}/domains/{domain_id}/verify";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string; deployment_id: string; domain_id: string };
+    };
+    response: Schemas.DomainResponse;
+  };
+  export type get_List_dumps_handler = {
+    method: "GET";
+    path: "/organisations/{organisation_id}/deployments/{deployment_id}/dumps";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string; deployment_id: string };
+    };
+    response: Schemas.ListDumpsResponse;
+  };
+  export type post_Restore_dump_handler = {
+    method: "POST";
+    path: "/organisations/{organisation_id}/deployments/{deployment_id}/dumps/{dump}/restore";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string; deployment_id: string; dump: string };
+    };
+    response: Schemas.DumpRestoreResponse;
   };
   export type get_Get_deployment_features_handler = {
     method: "GET";
@@ -2795,6 +2954,17 @@ export namespace Endpoints {
     };
     response: Schemas.WebhookRequestResponse;
   };
+  export type post_Create_exit_survey_handler = {
+    method: "POST";
+    path: "/organisations/{organisation_id}/exit-surveys";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string };
+
+      body: Schemas.CreateExitSurveyRequest;
+    };
+    response: Schemas.CreateExitSurveyResponse;
+  };
   export type get_List_enabled_features_handler = {
     method: "GET";
     path: "/organisations/{organisation_id}/feature-flags";
@@ -2864,76 +3034,6 @@ export namespace Endpoints {
       path: { organisation_id: string };
     };
     response: Schemas.LogSearchResult;
-  };
-  export type get_List_tickets_handler = {
-    method: "GET";
-    path: "/organisations/{organisation_id}/support/tickets";
-    requestFormat: "json";
-    parameters: {
-      query: Partial<{ cursor: string; limit: number }>;
-      path: { organisation_id: string };
-    };
-    response: Schemas.ListTicketsResponse;
-  };
-  export type post_Create_exit_survey_handler = {
-    method: "POST";
-    path: "/organisations/{organisation_id}/exit-surveys";
-    requestFormat: "json";
-    parameters: {
-      path: { organisation_id: string };
-
-      body: Schemas.CreateExitSurveyRequest;
-    };
-    response: Schemas.ExitSurveyCreated;
-  };
-  export type post_Create_ticket_handler = {
-    method: "POST";
-    path: "/organisations/{organisation_id}/support/tickets";
-    requestFormat: "json";
-    parameters: {
-      path: { organisation_id: string };
-
-      body: Schemas.CreateTicketRequest;
-    };
-    response: Schemas.TicketThreadResponse;
-  };
-  export type get_Get_ticket_handler = {
-    method: "GET";
-    path: "/organisations/{organisation_id}/support/tickets/{ticket_id}";
-    requestFormat: "json";
-    parameters: {
-      path: { organisation_id: string; ticket_id: string };
-    };
-    response: Schemas.TicketThreadResponse;
-  };
-  export type post_Reply_ticket_handler = {
-    method: "POST";
-    path: "/organisations/{organisation_id}/support/tickets/{ticket_id}/messages";
-    requestFormat: "json";
-    parameters: {
-      path: { organisation_id: string; ticket_id: string };
-
-      body: Schemas.ReplyRequest;
-    };
-    response: Schemas.MessageResponse;
-  };
-  export type post_Reopen_ticket_handler = {
-    method: "POST";
-    path: "/organisations/{organisation_id}/support/tickets/{ticket_id}/reopen";
-    requestFormat: "json";
-    parameters: {
-      path: { organisation_id: string; ticket_id: string };
-    };
-    response: Schemas.TicketResponse;
-  };
-  export type post_Resolve_ticket_handler = {
-    method: "POST";
-    path: "/organisations/{organisation_id}/support/tickets/{ticket_id}/resolve";
-    requestFormat: "json";
-    parameters: {
-      path: { organisation_id: string; ticket_id: string };
-    };
-    response: Schemas.TicketResponse;
   };
   export type get_List_members_handler = {
     method: "GET";
@@ -3039,6 +3139,65 @@ export namespace Endpoints {
       body: Schemas.UpdateRoleRequest;
     };
     response: Schemas.UpdateRoleResponse;
+  };
+  export type get_List_tickets_handler = {
+    method: "GET";
+    path: "/organisations/{organisation_id}/support/tickets";
+    requestFormat: "json";
+    parameters: {
+      query: Partial<{ cursor: string; limit: number }>;
+      path: { organisation_id: string };
+    };
+    response: Schemas.ListTicketsResponse;
+  };
+  export type post_Create_ticket_handler = {
+    method: "POST";
+    path: "/organisations/{organisation_id}/support/tickets";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string };
+
+      body: Schemas.CreateTicketRequest;
+    };
+    response: Schemas.TicketThreadResponse;
+  };
+  export type get_Get_ticket_handler = {
+    method: "GET";
+    path: "/organisations/{organisation_id}/support/tickets/{ticket_id}";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string; ticket_id: string };
+    };
+    response: Schemas.TicketThreadResponse;
+  };
+  export type post_Reply_ticket_handler = {
+    method: "POST";
+    path: "/organisations/{organisation_id}/support/tickets/{ticket_id}/messages";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string; ticket_id: string };
+
+      body: Schemas.ReplyRequest;
+    };
+    response: Schemas.MessageResponse;
+  };
+  export type post_Reopen_ticket_handler = {
+    method: "POST";
+    path: "/organisations/{organisation_id}/support/tickets/{ticket_id}/reopen";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string; ticket_id: string };
+    };
+    response: Schemas.TicketResponse;
+  };
+  export type post_Resolve_ticket_handler = {
+    method: "POST";
+    path: "/organisations/{organisation_id}/support/tickets/{ticket_id}/resolve";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string; ticket_id: string };
+    };
+    response: Schemas.TicketResponse;
   };
   export type get_Search_traces_handler = {
     method: "GET";
@@ -3153,6 +3312,15 @@ export namespace Endpoints {
     };
     response: Schemas.ListFleetAuditLogResponse;
   };
+  export type post_Build_dataplane_handler = {
+    method: "POST";
+    path: "/platform/dataplanes";
+    requestFormat: "json";
+    parameters: {
+      body: Schemas.BuildDataPlaneRequest;
+    };
+    response: Schemas.GetDataPlaneResponse;
+  };
   export type post_Upgrade_dataplanes_handler = {
     method: "POST";
     path: "/platform/dataplanes/upgrade";
@@ -3210,6 +3378,13 @@ export namespace Endpoints {
       path: { deployment_id: string };
     };
     response: Schemas.DeploymentUptimeResponse;
+  };
+  export type get_Exit_survey_summary_handler = {
+    method: "GET";
+    path: "/platform/exit-surveys";
+    requestFormat: "json";
+    parameters: never;
+    response: Schemas.ExitSurveySummaryResponse;
   };
   export type get_List_platform_features_handler = {
     method: "GET";
@@ -3383,115 +3558,12 @@ export namespace Endpoints {
     };
     response: Schemas.RevenueResponse;
   };
-  export type delete_Delete_domain_handler = {
-    method: "DELETE";
-    path: "/organisations/{organisation_id}/deployments/{deployment_id}/domains/{domain_id}";
-    requestFormat: "json";
-    parameters: {
-      path: { organisation_id: string; deployment_id: string; domain_id: string };
-    };
-    response: unknown;
-  };
-  export type get_List_domains_handler = {
-    method: "GET";
-    path: "/organisations/{organisation_id}/deployments/{deployment_id}/domains";
-    requestFormat: "json";
-    parameters: {
-      path: { organisation_id: string; deployment_id: string };
-    };
-    response: Schemas.DomainsResponse;
-  };
-  export type post_Add_domain_handler = {
-    method: "POST";
-    path: "/organisations/{organisation_id}/deployments/{deployment_id}/domains";
-    requestFormat: "json";
-    parameters: {
-      path: { organisation_id: string; deployment_id: string };
-
-      body: Schemas.AddDomainRequest;
-    };
-    response: Schemas.DomainResponse;
-  };
-  export type post_Verify_domain_handler = {
-    method: "POST";
-    path: "/organisations/{organisation_id}/deployments/{deployment_id}/domains/{domain_id}/verify";
-    requestFormat: "json";
-    parameters: {
-      path: { organisation_id: string; deployment_id: string; domain_id: string };
-    };
-    response: Schemas.DomainResponse;
-  };
-  export type delete_Delete_auth_page_handler = {
-    method: "DELETE";
-    path: "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/pages/{page_type}";
-    requestFormat: "json";
-    parameters: {
-      path: { organisation_id: string; deployment_id: string; realm: string; page_type: string };
-    };
-    response: unknown;
-  };
-  export type get_List_auth_pages_handler = {
-    method: "GET";
-    path: "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/pages";
-    requestFormat: "json";
-    parameters: {
-      path: { organisation_id: string; deployment_id: string; realm: string };
-    };
-    response: Schemas.AuthPagesResponse;
-  };
-  export type put_Put_auth_page_handler = {
-    method: "PUT";
-    path: "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/pages/{page_type}";
-    requestFormat: "json";
-    parameters: {
-      path: { organisation_id: string; deployment_id: string; realm: string; page_type: string };
-
-      body: Schemas.PutAuthPageBody;
-    };
-    response: Schemas.AuthPageResponse;
-  };
-  export type delete_Revoke_api_token_handler = {
-    method: "DELETE";
-    path: "/organisations/{organisation_id}/api-tokens/{token_id}";
-    requestFormat: "json";
-    parameters: {
-      path: { organisation_id: string; token_id: string };
-    };
-    response: unknown;
-  };
-  export type get_List_api_tokens_handler = {
-    method: "GET";
-    path: "/organisations/{organisation_id}/api-tokens";
-    requestFormat: "json";
-    parameters: {
-      path: { organisation_id: string };
-    };
-    response: Schemas.ListApiTokensResponse;
-  };
-  export type post_Create_api_token_handler = {
-    method: "POST";
-    path: "/organisations/{organisation_id}/api-tokens";
-    requestFormat: "json";
-    parameters: {
-      path: { organisation_id: string };
-
-      body: Schemas.CreateApiTokenRequest;
-    };
-    response: Schemas.CreateApiTokenResponse;
-  };
   export type get_My_rights_handler = {
     method: "GET";
     path: "/platform/rights";
     requestFormat: "json";
     parameters: never;
     response: Schemas.MyRightsResponse;
-  };
-  export type get_Exit_survey_summary_handler = {
-    method: "GET";
-    path: "/platform/exit-surveys";
-    requestFormat: "json";
-    parameters: never;
-    response: Schemas.ExitSurveySummaryResponse;
   };
   export type get_List_signals_handler = {
     method: "GET";
@@ -3633,6 +3705,7 @@ export type EndpointByMethod = {
     "/organisations/{organisation_id}/api-tokens": Endpoints.get_List_api_tokens_handler;
     "/organisations/{organisation_id}/audit-log": Endpoints.get_List_audit_log_handler;
     "/organisations/{organisation_id}/billing/account": Endpoints.get_Get_billing_account_handler;
+    "/organisations/{organisation_id}/billing/offers": Endpoints.get_List_organisation_offers_handler;
     "/organisations/{organisation_id}/billing/statements": Endpoints.get_List_statements_handler;
     "/organisations/{organisation_id}/billing/statements/{period}": Endpoints.get_Get_statement_handler;
     "/organisations/{organisation_id}/billing/tiers": Endpoints.get_List_tiers_handler;
@@ -3657,6 +3730,7 @@ export type EndpointByMethod = {
     "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/smtp": Endpoints.get_Get_smtp_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/themes": Endpoints.get_List_themes_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/domains": Endpoints.get_List_domains_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/dumps": Endpoints.get_List_dumps_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/features": Endpoints.get_Get_deployment_features_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/iam-settings": Endpoints.get_Get_iam_settings_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/iam/requests/{request_id}": Endpoints.get_Get_iam_request_handler;
@@ -3675,14 +3749,14 @@ export type EndpointByMethod = {
     "/organisations/{organisation_id}/invitations": Endpoints.get_List_invitations_handler;
     "/organisations/{organisation_id}/logs/group": Endpoints.get_Group_logs_handler;
     "/organisations/{organisation_id}/logs/search": Endpoints.get_Search_logs_handler;
-    "/organisations/{organisation_id}/support/tickets": Endpoints.get_List_tickets_handler;
-    "/organisations/{organisation_id}/support/tickets/{ticket_id}": Endpoints.get_Get_ticket_handler;
     "/organisations/{organisation_id}/members": Endpoints.get_List_members_handler;
     "/organisations/{organisation_id}/members/{user_id}": Endpoints.get_Get_member_handler;
     "/organisations/{organisation_id}/offers": Endpoints.get_List_offers_handler;
     "/organisations/{organisation_id}/permissions": Endpoints.get_My_permissions_handler;
     "/organisations/{organisation_id}/roles": Endpoints.get_List_roles_handler;
     "/organisations/{organisation_id}/roles/{role_id}": Endpoints.get_Get_role_handler;
+    "/organisations/{organisation_id}/support/tickets": Endpoints.get_List_tickets_handler;
+    "/organisations/{organisation_id}/support/tickets/{ticket_id}": Endpoints.get_Get_ticket_handler;
     "/organisations/{organisation_id}/traces/search": Endpoints.get_Search_traces_handler;
     "/organisations/{organisation_id}/traces/{trace_id}": Endpoints.get_Get_trace_handler;
     "/platform/announcements": Endpoints.get_List_platform_announcements_handler;
@@ -3692,6 +3766,7 @@ export type EndpointByMethod = {
     "/platform/deployments": Endpoints.get_List_estate_deployments_handler;
     "/platform/deployments/{deployment_id}/downtime": Endpoints.get_Get_deployment_downtime_handler;
     "/platform/deployments/{deployment_id}/uptime": Endpoints.get_Get_deployment_uptime_handler;
+    "/platform/exit-surveys": Endpoints.get_Exit_survey_summary_handler;
     "/platform/features": Endpoints.get_List_platform_features_handler;
     "/platform/offers": Endpoints.get_List_platform_offers_handler;
     "/platform/organisations": Endpoints.get_List_tenants_handler;
@@ -3702,7 +3777,6 @@ export type EndpointByMethod = {
     "/platform/organisations/{organisation_id}/quotas": Endpoints.get_List_tenant_quotas_handler;
     "/platform/revenue": Endpoints.get_Platform_revenue_handler;
     "/platform/rights": Endpoints.get_My_rights_handler;
-    "/platform/exit-surveys": Endpoints.get_Exit_survey_summary_handler;
     "/platform/signals": Endpoints.get_List_signals_handler;
     "/regions": Endpoints.get_List_regions_handler;
     "/releases/deployments/{organisation_id}/{deployment_id}": Endpoints.get_Release_availability_handler;
@@ -3754,6 +3828,7 @@ export type EndpointByMethod = {
     "/dataplanes/{dataplane_id}/deployments/{deployment_id}/actions:ack": Endpoints.post_Ack_actions_handler;
     "/dataplanes/{dataplane_id}/deployments/{deployment_id}/archive": Endpoints.post_Report_archive_handler;
     "/dataplanes/{dataplane_id}/deployments/{deployment_id}/drill": Endpoints.post_Report_drill_outcome_handler;
+    "/dataplanes/{dataplane_id}/deployments/{deployment_id}/dump-restore": Endpoints.post_Report_dump_restore_handler;
     "/dataplanes/{dataplane_id}/deployments/{deployment_id}/logs/{session_id}": Endpoints.post_Push_logs_handler;
     "/dataplanes/{dataplane_id}/deployments/{deployment_id}/outcome": Endpoints.post_Report_outcome_handler;
     "/dataplanes/{dataplane_id}/heartbeat": Endpoints.post_Heartbeat_handler;
@@ -3781,6 +3856,7 @@ export type EndpointByMethod = {
     "/organisations/{organisation_id}/deployments/{deployment_id}/cutover": Endpoints.post_Cutover_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/domains": Endpoints.post_Add_domain_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/domains/{domain_id}/verify": Endpoints.post_Verify_domain_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/dumps/{dump}/restore": Endpoints.post_Restore_dump_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/iam/requests": Endpoints.post_Create_iam_request_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/start": Endpoints.post_Start_deployment_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/stop": Endpoints.post_Stop_deployment_handler;
@@ -3796,6 +3872,7 @@ export type EndpointByMethod = {
     "/organisations/{organisation_id}/support/tickets/{ticket_id}/reopen": Endpoints.post_Reopen_ticket_handler;
     "/organisations/{organisation_id}/support/tickets/{ticket_id}/resolve": Endpoints.post_Resolve_ticket_handler;
     "/platform/announcements": Endpoints.post_Create_announcement_handler;
+    "/platform/dataplanes": Endpoints.post_Build_dataplane_handler;
     "/platform/dataplanes/upgrade": Endpoints.post_Upgrade_dataplanes_handler;
     "/platform/offers": Endpoints.post_Create_offer_handler;
     "/releases/operator/{kind}": Endpoints.post_Publish_release_handler;

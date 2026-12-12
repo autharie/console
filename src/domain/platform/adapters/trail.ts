@@ -5,6 +5,7 @@ import { formatStamp, shortSubject } from './format'
 
 const VERBS: Record<Schemas.FleetAuditAction, string> = {
   'dataplane.registered': 'registered',
+  'dataplane.build_requested': 'requested the build of',
   'dataplane.drained': 'drained',
   'dataplane.disabled': 'disabled',
   'dataplane.returned_to_service': 'returned to service',

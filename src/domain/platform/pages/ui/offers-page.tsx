@@ -8,6 +8,7 @@ import {
   type Column,
 } from '@/components/mockup'
 import { Button } from '@/components/ui/button'
+import { profileLabel } from '@/domain/offers/adapters/form'
 import { summarizeLimits } from '@/domain/offers/adapters/limits'
 import { priceLine, unitLabel, vatLine } from '@/domain/offers/adapters/price'
 import type { CatalogueOffer } from '@/domain/offers/types'
@@ -41,6 +42,12 @@ const baseColumns: Column<CatalogueOffer>[] = [
     key: 'title',
     header: 'Title',
     cell: (o) => <NameCell name={o.name} sub={o.code} subMono />,
+  },
+  {
+    key: 'profile',
+    header: 'Profile',
+    hideOnMobile: true,
+    cell: (o) => profileLabel(o.profile),
   },
   {
     key: 'price',
