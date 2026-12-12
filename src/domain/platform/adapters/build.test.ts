@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { toBuildRequest, validateBuild } from './build'
 
+const shape = { node_type: 'DEV1-M', min_nodes: 1, max_nodes: 3, volume_gib: 100 }
+
 describe('build form', () => {
   it('refuses an empty region', () => {
     expect(validateBuild({ region: '  ', limit: '5' })).toEqual({
@@ -27,10 +29,11 @@ describe('build form', () => {
   })
 
   it('maps the values to a Launch build request', () => {
-    expect(toBuildRequest({ region: 'fr-par', maxDeployments: 12 })).toEqual({
+    expect(toBuildRequest({ region: 'fr-par', maxDeployments: 12, shape })).toEqual({
       blueprint: 'launch',
       region: 'fr-par',
       max_deployments: 12,
+      shape,
     })
   })
 })

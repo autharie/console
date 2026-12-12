@@ -1,6 +1,7 @@
-import { Box, DataTable, Meters, SectionTitle, type Column } from '@/components/mockup'
+import { Box, Callout, DataTable, Meters, SectionTitle, type Column } from '@/components/mockup'
 import { Button } from '@/components/ui/button'
 import type { DataPlane } from '@/domain/shared/types'
+import { planeShapeText } from '../../adapters/shape'
 import type { PlacedDeployment } from '../../types'
 import { BackLink, DetailHeader, DetailTitle, Mono, NameCell, Status } from './cells'
 
@@ -12,6 +13,7 @@ type Props = {
   onReissue: () => void
   onDrain: () => void
   onUndrain: () => void
+  onReshape: () => void
   onRemove: () => void
 }
 
@@ -35,9 +37,11 @@ export function DataPlanePage({
   onReissue,
   onDrain,
   onUndrain,
+  onReshape,
   onRemove,
 }: Props) {
   const draining = plane.label === 'Draining'
+  const shapeText = planeShapeText(plane)
   return (
     <>
       <DetailHeader
@@ -49,12 +53,13 @@ export function DataPlanePage({
                 <Mono>{plane.name}</Mono> <Status code={plane.status} label={plane.label} />
               </>
             }
-            sub={`${plane.provider} · ${plane.region} · operator ${plane.version} · last report ${plane.lastSeen} · owner ${plane.owner}`}
+            sub={`${plane.provider} · ${plane.region} · operator ${plane.version} · last report ${plane.lastSeen} · owner ${plane.owner}${shapeText ? ` · ${shapeText}` : ''}`}
           />
         }
         actions={
           <>
             <Button onClick={onReissue}>Re-issue credential…</Button>
+            {plane.reshapable ? <Button onClick={onReshape}>Change shape…</Button> : null}
             {draining ? (
               <Button onClick={onUndrain}>Stop draining</Button>
             ) : (
@@ -70,6 +75,11 @@ export function DataPlanePage({
           </>
         }
       />
+      {plane.reshapeFailure ? (
+        <Callout tone='er' icon='alert' className='mb-4'>
+          The last shape change failed: {plane.reshapeFailure}
+        </Callout>
+      ) : null}
       <div className='grid grid-cols-3 gap-6 max-[860px]:grid-cols-1'>
         <Box title='CPU'>
           <Meters items={resource(plane.cpu, 'vCPU')} />

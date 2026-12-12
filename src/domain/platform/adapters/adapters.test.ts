@@ -368,6 +368,14 @@ describe('trail', () => {
     })
   })
 
+  it('names the trail entry of a requested reshape', () => {
+    const reshaped = entry({ action: 'dataplane.reshape_requested' })
+    expect(toTrailEntry(reshaped, () => 'fr-par-1')).toMatchObject({
+      icon: 'server',
+      title: 'Operator abcdef01… requested a new shape for fr-par-1',
+    })
+  })
+
   it('composes title, icon, time and detail', () => {
     const row = toTrailEntry(entry({}), () => 'de-fra-2')
     expect(row).toMatchObject({

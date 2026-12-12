@@ -1,19 +1,28 @@
 import { useState } from 'react'
 
-import { platformActions } from '@/api/platform.api'
-import { Field } from '@/components/mockup'
+import { platformActions, useShapeOptions } from '@/api/platform.api'
+import { Callout, Field } from '@/components/mockup'
 import { SheetFrame, closeLayer, toast } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useDebounced } from '@/lib/use-debounced'
 import { validateBuild, type BuildErrors } from '../../adapters/build'
-import { attempt } from '../../notify'
+import { checkShape, shapeForm, type ShapeForm } from '../../adapters/shape'
+import { attempt, messageOf } from '../../notify'
+import { ShapeFields } from '../ui/shape-fields'
 import { SheetScope } from './sheet-scope'
 
 export function BuildSheet() {
   const [region, setRegion] = useState('')
   const [limit, setLimit] = useState('')
   const [errors, setErrors] = useState<BuildErrors>({})
+  const [edits, setEdits] = useState<Partial<ShapeForm>>({})
   const [pending, setPending] = useState(false)
+  const settled = useDebounced(region.trim(), 400)
+  const query = useShapeOptions(settled)
+  const options = settled === region.trim() ? query.data : undefined
+  const form = options ? { ...shapeForm(options.launch), ...edits } : null
+  const check = options && form ? checkShape(form, options, 0) : null
 
   const submit = async () => {
     if (pending) return
@@ -23,10 +32,15 @@ export function BuildSheet() {
       toast('Check the highlighted fields')
       return
     }
+    if (!check?.shape) {
+      toast('Check the cluster shape')
+      return
+    }
+    const { shape } = check
     setErrors({})
     setPending(true)
     await attempt(async () => {
-      await platformActions.buildDataPlane(result.values)
+      await platformActions.buildDataPlane({ ...result.values, shape })
       closeLayer()
       toast('The data plane is being built')
     })
@@ -42,7 +56,11 @@ export function BuildSheet() {
             <Button variant='ghost' onClick={closeLayer}>
               Cancel
             </Button>
-            <Button variant='pri' onClick={submit} disabled={pending}>
+            <Button
+              variant='pri'
+              onClick={submit}
+              disabled={pending || !check || Boolean(check.blocker)}
+            >
               Build data plane
             </Button>
           </>
@@ -58,7 +76,10 @@ export function BuildSheet() {
             placeholder='fr-par'
             value={region}
             aria-invalid={errors.region ? true : undefined}
-            onChange={(e) => setRegion(e.target.value)}
+            onChange={(e) => {
+              setRegion(e.target.value)
+              setEdits({})
+            }}
           />
         </Field>
         <Field
@@ -75,6 +96,18 @@ export function BuildSheet() {
             onChange={(e) => setLimit(e.target.value)}
           />
         </Field>
+        {options && form && check ? (
+          <ShapeFields
+            options={options}
+            form={form}
+            check={check}
+            onChange={(patch) => setEdits((current) => ({ ...current, ...patch }))}
+          />
+        ) : query.error && settled === region.trim() ? (
+          <Callout tone='er' icon='alert'>
+            {messageOf(query.error)}
+          </Callout>
+        ) : null}
       </SheetFrame>
     </SheetScope>
   )

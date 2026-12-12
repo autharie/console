@@ -42,7 +42,10 @@ export function DataPlanesContainer() {
 }
 
 export function DataPlaneContainer() {
+  const { search } = useSearchState(parsePagedSearch)
+  useUrlSheet(search.sheet)
   const { dataplaneId } = useParams({ strict: false }) as { dataplaneId?: string }
+  const openSheet = useOpenSheet()
   const query = usePlatformDataPlane(dataplaneId ?? '')
   const plane = query.data?.plane
   const placedQuery = usePlacedDeployments(dataplaneId ?? '')
@@ -58,6 +61,7 @@ export function DataPlaneContainer() {
       onBack={() => go(platformPath('dataplanes'))}
       onReissue={() => confirmByKey(`reissue:${plane.id}`)}
       onDrain={() => confirmByKey(`drain:${plane.id}`)}
+      onReshape={() => openSheet(`shape:${plane.id}`)}
       onRemove={() => confirmByKey(`rmplane:${plane.id}`)}
       onUndrain={() =>
         void attempt(async () => {

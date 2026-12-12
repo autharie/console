@@ -4,9 +4,15 @@ export type BuildForm = { region: string; limit: string }
 
 export type BuildErrors = { region?: string; limit?: string }
 
-export type BuildValues = { region: string; maxDeployments: number }
+export type BuildValues = {
+  region: string
+  maxDeployments: number
+  shape: Schemas.ClusterShape
+}
 
-export function validateBuild(form: BuildForm): { errors: BuildErrors } | { values: BuildValues } {
+export type BuildBasics = Omit<BuildValues, 'shape'>
+
+export function validateBuild(form: BuildForm): { errors: BuildErrors } | { values: BuildBasics } {
   const errors: BuildErrors = {}
   const region = form.region.trim()
   const limit = form.limit.trim()
@@ -25,4 +31,5 @@ export const toBuildRequest = (values: BuildValues): Schemas.BuildDataPlaneReque
   blueprint: 'launch',
   region: values.region,
   max_deployments: values.maxDeployments,
+  shape: values.shape,
 })
