@@ -7,7 +7,9 @@ import {
   useCutover,
   useDeployment,
   useDeploymentDetail,
+  useDumps,
   useRecoveries,
+  useRestoreDump,
   useSnapshotRequests,
   useTakeSnapshot,
 } from '@/api/deployment.api'
@@ -21,8 +23,17 @@ import {
   scheduleOf,
   snapshotRows,
 } from '../../adapters/backups'
+import {
+  dumpDateLabel,
+  dumpRestoreConfirm,
+  dumpRows,
+  restoreBlockedReason,
+  restoreStatusLine,
+  sectionsOf,
+} from '../../adapters/dumps'
 import { omitDefault, type BackupsSearch } from '../../search'
 import { BackupsView } from '../ui/backups-view'
+import { DumpsView } from '../ui/dumps-view'
 import { DeploymentHeaderFeature } from './deployment-header-feature'
 import { cutoverConfirm } from './lifecycle'
 import { firstProblem } from './first-problem'
@@ -44,6 +55,9 @@ export function BackupsFeature({ orgId, deploymentId, search, onSearch }: Props)
   const recoveryList = useRecoveries(orgId)
   const takeSnapshot = useTakeSnapshot(deploymentId)
   const cutover = useCutover(deploymentId)
+  const freeDump = sectionsOf(detail.data?.view.offer) === 'dumps'
+  const dumps = useDumps(deploymentId, freeDump)
+  const restoreDump = useRestoreDump(deploymentId)
   const [recovery, setRecovery] = useState<string | null>(null)
   useSheetFromUrl(search.sheet)
 
@@ -54,6 +68,41 @@ export function BackupsFeature({ orgId, deploymentId, search, onSearch }: Props)
       onUpgrade={() => onSearch({ sheet: 'upgrade' })}
     />
   )
+  if (freeDump) {
+    const dumpProblem = firstProblem(detail, dumps)
+    if (dumpProblem || !detail.data || !dumps.data) {
+      return (
+        <>
+          {header}
+          {dumpProblem}
+        </>
+      )
+    }
+    const name = deployment?.name ?? detail.data.view.name
+    const latest = dumps.data.restore ?? null
+    const blockedReason = restoreBlockedReason(detail.data.view.status, latest)
+    return (
+      <DumpsView
+        header={header}
+        rows={dumpRows(dumps.data.data)}
+        status={restoreStatusLine(latest, Date.now())}
+        blockedReason={blockedReason}
+        onRestore={(dump) =>
+          confirmDialog(
+            dumpRestoreConfirm(name, dump.name, () =>
+              restoreDump.mutate(
+                { dump: dump.name },
+                {
+                  onSuccess: () => toast(`Restoring the dump of ${dumpDateLabel(dump.name)}`),
+                  onError: (error) => toast(apiMessage(error)),
+                }
+              )
+            )
+          )
+        }
+      />
+    )
+  }
   const problem = firstProblem(detail, schedule, backups, recoveryList)
   if (problem || !detail.data || !schedule.data || !backups.data) {
     return (
