@@ -254,7 +254,11 @@ export namespace Schemas {
     | { IdentityProviderUnavailable: { reason: string } }
     | { ServiceUnavailable: { reason: string } }
     | { PayloadTooLarge: { reason: string } }
-    | { UnsupportedMediaType: { reason: string } };
+    | { UnsupportedMediaType: { reason: string } }
+    | { InvalidShape: { reason: string } }
+    | { FleetCapReached: { reason: string } }
+    | { ReshapeRefused: { reason: string } }
+    | { ShapeTooSmall: { reason: string } };
   export type ApiTokenCreator = { id: string; name: string };
   export type ApiTokenId = string;
   export type ApiTokenView = {
@@ -424,7 +428,13 @@ export namespace Schemas {
   export type BrandingInput = Partial<{ colors: BrandingColorsInput; radius: number | null }>;
   export type BrandingRealmsResponse = { data: Array<string> };
   export type BreakingRisk = "none" | "config" | "breaking";
-  export type BuildDataPlaneRequest = { blueprint: string; max_deployments: number; region: string };
+  export type ClusterShape = { max_nodes: number; min_nodes: number; node_type: string; volume_gib: number };
+  export type BuildDataPlaneRequest = {
+    blueprint: string;
+    max_deployments: number;
+    region: string;
+    shape?: (null | ClusterShape) | undefined;
+  };
   export type Capacity = {
     cpu_millis: number;
     max_deployments?: (number | null) | undefined;
@@ -744,7 +754,10 @@ export namespace Schemas {
     id: DataPlaneId;
     last_seen_at?: (string | null) | undefined;
     operator_version?: (null | Version) | undefined;
+    pending_shape?: (null | ClusterShape) | undefined;
     region: Region;
+    reshape_failure?: (string | null) | undefined;
+    shape?: (null | ClusterShape) | undefined;
     status: DataPlaneStatus;
   };
   export type DataPlaneResponse = { data: DataPlane };
@@ -857,6 +870,7 @@ export namespace Schemas {
   export type FleetAuditAction =
     | "dataplane.registered"
     | "dataplane.build_requested"
+    | "dataplane.reshape_requested"
     | "dataplane.drained"
     | "dataplane.disabled"
     | "dataplane.returned_to_service"
@@ -1250,6 +1264,7 @@ export namespace Schemas {
   export type MyRightsResponse = { data: PlatformRights };
   export type NetworkAccessResponse = { data: NetworkAccess };
   export type NodeOffer = { monthly_price: Money; node_type: NodeType };
+  export type NodeTypeOffer = { cpu_millis: number; memory_mib: number; monthly_price: Money; name: string };
   export type OfferDefaultView = { offer: Offer; quota: Quota };
   export type OfferView = {
     availability: OfferVisibility;
@@ -1453,6 +1468,21 @@ export namespace Schemas {
     auto_upgrade: AutoUpgradePolicy;
     maintenance_window?: (null | MaintenanceWindowRequest) | undefined;
   };
+  export type ShapeLimits = {
+    fleet_max_nodes: number;
+    max_nodes: number;
+    max_volume_gib: number;
+    min_nodes: number;
+    node_types: Array<string>;
+  };
+  export type ShapeOptions = {
+    launch: ClusterShape;
+    limits: ShapeLimits;
+    node_types: Array<NodeTypeOffer>;
+    nodes_in_use: number;
+    starter: ClusterShape;
+  };
+  export type ShapeOptionsResponse = { data: ShapeOptions };
   export type SmtpEncryption = "tls" | "starttls" | "none";
   export type SmtpHost = string;
   export type SmtpPort = number;
@@ -3321,6 +3351,15 @@ export namespace Endpoints {
     };
     response: Schemas.GetDataPlaneResponse;
   };
+  export type get_Shape_options_handler = {
+    method: "GET";
+    path: "/platform/dataplanes/shape-options";
+    requestFormat: "json";
+    parameters: {
+      query: { region: string };
+    };
+    response: Schemas.ShapeOptionsResponse;
+  };
   export type post_Upgrade_dataplanes_handler = {
     method: "POST";
     path: "/platform/dataplanes/upgrade";
@@ -3343,6 +3382,17 @@ export namespace Endpoints {
     requestFormat: "json";
     parameters: never;
     response: Schemas.DataplaneVersionsResponse;
+  };
+  export type put_Reshape_dataplane_handler = {
+    method: "PUT";
+    path: "/platform/dataplanes/{dataplane_id}/shape";
+    requestFormat: "json";
+    parameters: {
+      path: { dataplane_id: string };
+
+      body: Schemas.ClusterShape;
+    };
+    response: Schemas.GetDataPlaneResponse;
   };
   export type get_List_estate_deployments_handler = {
     method: "GET";
@@ -3761,6 +3811,7 @@ export type EndpointByMethod = {
     "/organisations/{organisation_id}/traces/{trace_id}": Endpoints.get_Get_trace_handler;
     "/platform/announcements": Endpoints.get_List_platform_announcements_handler;
     "/platform/audit-log": Endpoints.get_List_fleet_audit_log_handler;
+    "/platform/dataplanes/shape-options": Endpoints.get_Shape_options_handler;
     "/platform/dataplanes/upgrades": Endpoints.get_List_dataplane_upgrades_handler;
     "/platform/dataplanes/versions": Endpoints.get_List_dataplane_versions_handler;
     "/platform/deployments": Endpoints.get_List_estate_deployments_handler;
@@ -3809,6 +3860,7 @@ export type EndpointByMethod = {
     "/organisations/{organisation_id}/members/{user_id}/roles": Endpoints.put_Set_member_roles_handler;
     "/platform/announcements/{announcement_id}/image": Endpoints.put_Set_announcement_image_handler;
     "/platform/announcements/{announcement_id}/publication": Endpoints.put_Publish_announcement_handler;
+    "/platform/dataplanes/{dataplane_id}/shape": Endpoints.put_Reshape_dataplane_handler;
     "/platform/features/{key}": Endpoints.put_Set_feature_default_handler;
     "/platform/offers/{code}": Endpoints.put_Update_offer_handler;
     "/platform/organisations/{organisation_id}/features/{key}": Endpoints.put_Set_tenant_feature_handler;

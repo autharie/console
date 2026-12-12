@@ -35,6 +35,11 @@ const ownerOf = (allocation: Schemas.DataPlaneAllocation) => {
   return 'dedicated' in allocation ? 'Dedicated' : 'Customer'
 }
 
+export const canReshape = (plane: Schemas.DataPlane): boolean =>
+  Boolean(plane.shape) &&
+  !plane.pending_shape &&
+  (plane.status === 'active' || plane.status === 'draining')
+
 export function toDataPlane(plane: Schemas.DataPlane, now: number): DataPlane {
   const tone = toneOf(plane, now)
   return {
@@ -51,5 +56,9 @@ export function toDataPlane(plane: Schemas.DataPlane, now: number): DataPlane {
     owner: ownerOf(plane.allocation),
     lastSeen: formatAgo(plane.last_seen_at, now),
     version: plane.operator_version ?? '—',
+    shape: plane.shape ?? null,
+    pendingShape: plane.pending_shape ?? null,
+    reshapeFailure: plane.reshape_failure ?? null,
+    reshapable: canReshape(plane),
   }
 }

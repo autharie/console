@@ -109,6 +109,20 @@ describe('data plane adapter', () => {
     )
   })
 
+  it('offers a reshape to a shaped plane that is active or draining with nothing pending', () => {
+    const shape = { node_type: 'DEV1-M', min_nodes: 1, max_nodes: 3, volume_gib: 100 }
+    const shaped = { ...plane, shape }
+    expect(toDataPlane(shaped, now)).toMatchObject({ reshapable: true, shape })
+    expect(toDataPlane({ ...shaped, status: 'draining' }, now).reshapable).toBe(true)
+    expect(toDataPlane({ ...shaped, status: 'disabled' }, now).reshapable).toBe(false)
+    expect(toDataPlane({ ...shaped, status: 'provisioning' }, now).reshapable).toBe(false)
+    expect(toDataPlane({ ...shaped, pending_shape: shape }, now)).toMatchObject({
+      reshapable: false,
+      pendingShape: shape,
+    })
+    expect(toDataPlane(plane, now)).toMatchObject({ reshapable: false, shape: null })
+  })
+
   it('derives name and capacity', () => {
     expect(toDataPlane(plane, now)).toMatchObject({
       name: 'fr-par-abcd',

@@ -16,6 +16,10 @@ export const DATA_PLANES: DataPlane[] = [
     owner: 'Autharie',
     lastSeen: '12 s ago',
     version: '1.4.2',
+    shape: null,
+    pendingShape: null,
+    reshapeFailure: null,
+    reshapable: false,
   },
   {
     id: ID.dataPlane.nlAms1,
@@ -31,6 +35,10 @@ export const DATA_PLANES: DataPlane[] = [
     owner: 'Autharie',
     lastSeen: '8 s ago',
     version: '1.4.2',
+    shape: null,
+    pendingShape: null,
+    reshapeFailure: null,
+    reshapable: false,
   },
   {
     id: ID.dataPlane.deFra1,
@@ -46,6 +54,10 @@ export const DATA_PLANES: DataPlane[] = [
     owner: 'Autharie',
     lastSeen: '21 s ago',
     version: '1.4.1',
+    shape: null,
+    pendingShape: null,
+    reshapeFailure: null,
+    reshapable: false,
   },
   {
     id: ID.dataPlane.cliniqueSudK3s,
@@ -61,5 +73,9 @@ export const DATA_PLANES: DataPlane[] = [
     owner: 'Clinique Sud',
     lastSeen: '30 s ago',
     version: '1.4.2',
+    shape: null,
+    pendingShape: null,
+    reshapeFailure: null,
+    reshapable: false,
   },
 ]

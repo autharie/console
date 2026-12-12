@@ -2,6 +2,7 @@ import { Box, DataTable, Icon, PageHeader, Pagination, type Column } from '@/com
 import { Button } from '@/components/ui/button'
 import type { DataPlane } from '@/domain/shared/types'
 import { cn } from '@/lib/utils'
+import { planeShapeText } from '../../adapters/shape'
 import { EmptyRow, Muted, NameCell, Status } from './cells'
 
 type Props = {
@@ -37,7 +38,13 @@ const columns: Column<DataPlane>[] = [
   {
     key: 'name',
     header: 'Name',
-    cell: (d) => <NameCell name={d.name} mono sub={`${d.region} · operator ${d.version}`} />,
+    cell: (d) => (
+      <NameCell
+        name={d.name}
+        mono
+        sub={[d.region, `operator ${d.version}`, planeShapeText(d)].filter(Boolean).join(' · ')}
+      />
+    ),
   },
   { key: 'provider', header: 'Provider', hideOnMobile: true, cell: (d) => d.provider },
   { key: 'status', header: 'Status', cell: (d) => <Status code={d.status} label={d.label} /> },

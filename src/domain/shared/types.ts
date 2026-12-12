@@ -1,3 +1,5 @@
+import type { Schemas } from '@/api/api.client'
+
 export type StatusCode = 'ok' | 'in' | 'er' | 'wa'
 
 export type Organisation = {
@@ -118,6 +120,10 @@ export type DataPlane = {
   owner: string
   lastSeen: string
   version: string
+  shape: Schemas.ClusterShape | null
+  pendingShape: Schemas.ClusterShape | null
+  reshapeFailure: string | null
+  reshapable: boolean
 }
 
 export type Tenant = {

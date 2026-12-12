@@ -57,6 +57,8 @@ export const platformKeys = {
   dataPlanes: ['platform', 'data-planes'] as const,
   dataPlaneDetails: ['platform', 'data-plane'] as const,
   dataPlane: (id: string) => ['platform', 'data-plane', id] as const,
+  shapeOptionsAll: ['platform', 'shape-options'] as const,
+  shapeOptions: (region: string) => ['platform', 'shape-options', region] as const,
   dataPlaneDeployments: (id: string) => ['platform', 'data-plane', id, 'deployments'] as const,
   releases: (kind: Schemas.DeploymentKind) => ['platform', 'releases', kind] as const,
   upgrades: ['platform', 'upgrades'] as const,
@@ -287,6 +289,16 @@ export function usePlatformDataPlanes() {
     refetch: () => Promise.all([planes.refetch(), estate.refetch()]),
   }
 }
+
+export const useShapeOptions = (region: string) =>
+  useQuery({
+    queryKey: platformKeys.shapeOptions(region),
+    enabled: region !== '',
+    retry: false,
+    queryFn: async ({ signal }) =>
+      (await createApi(signal).get('/platform/dataplanes/shape-options', { query: { region } }))
+        .data,
+  })
 
 export function usePlatformDataPlane(dataPlaneId: string) {
   const planes = usePlanes()
@@ -712,6 +724,7 @@ const refreshPlanes = () =>
   refresh(
     platformKeys.dataPlanes,
     platformKeys.dataPlaneDetails,
+    platformKeys.shapeOptionsAll,
     platformKeys.estate,
     platformKeys.trail,
     platformKeys.staffActions,
@@ -785,6 +798,13 @@ export const platformActions = {
   },
   buildDataPlane: async (values: BuildValues): Promise<void> => {
     await createApi().post('/platform/dataplanes', { body: toBuildRequest(values) })
+    await refreshPlanes()
+  },
+  reshapeDataPlane: async (id: string, shape: Schemas.ClusterShape): Promise<void> => {
+    await createApi().put('/platform/dataplanes/{dataplane_id}/shape', {
+      path: { dataplane_id: id },
+      body: shape,
+    })
     await refreshPlanes()
   },
   reissueCredential: async (id: string): Promise<RegisteredCredential> => {
