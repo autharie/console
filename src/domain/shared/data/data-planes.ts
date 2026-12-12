@@ -20,6 +20,7 @@ export const DATA_PLANES: DataPlane[] = [
     pendingShape: null,
     reshapeFailure: null,
     reshapable: false,
+    shared: true,
   },
   {
     id: ID.dataPlane.nlAms1,
@@ -39,6 +40,7 @@ export const DATA_PLANES: DataPlane[] = [
     pendingShape: null,
     reshapeFailure: null,
     reshapable: false,
+    shared: true,
   },
   {
     id: ID.dataPlane.deFra1,
@@ -58,6 +60,7 @@ export const DATA_PLANES: DataPlane[] = [
     pendingShape: null,
     reshapeFailure: null,
     reshapable: false,
+    shared: true,
   },
   {
     id: ID.dataPlane.cliniqueSudK3s,
@@ -77,5 +80,6 @@ export const DATA_PLANES: DataPlane[] = [
     pendingShape: null,
     reshapeFailure: null,
     reshapable: false,
+    shared: false,
   },
 ]

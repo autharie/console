@@ -8,9 +8,10 @@ export type BuildValues = {
   region: string
   maxDeployments: number
   shape: Schemas.ClusterShape
+  organisationIds?: ReadonlyArray<string>
 }
 
-export type BuildBasics = Omit<BuildValues, 'shape'>
+export type BuildBasics = Omit<BuildValues, 'shape' | 'organisationIds'>
 
 export function validateBuild(form: BuildForm): { errors: BuildErrors } | { values: BuildBasics } {
   const errors: BuildErrors = {}
@@ -32,4 +33,5 @@ export const toBuildRequest = (values: BuildValues): Schemas.BuildDataPlaneReque
   region: values.region,
   max_deployments: values.maxDeployments,
   shape: values.shape,
+  ...(values.organisationIds?.length ? { organisation_ids: [...values.organisationIds] } : {}),
 })

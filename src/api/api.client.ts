@@ -258,7 +258,10 @@ export namespace Schemas {
     | { InvalidShape: { reason: string } }
     | { FleetCapReached: { reason: string } }
     | { ReshapeRefused: { reason: string } }
-    | { ShapeTooSmall: { reason: string } };
+    | { ShapeTooSmall: { reason: string } }
+    | { InvalidAccess: { reason: string } }
+    | { AccessNotShared: { reason: string } }
+    | { NoDataPlaneForOrganisation: { reason: string } };
   export type ApiTokenCreator = { id: string; name: string };
   export type ApiTokenId = string;
   export type ApiTokenView = {
@@ -432,6 +435,7 @@ export namespace Schemas {
   export type BuildDataPlaneRequest = {
     blueprint: string;
     max_deployments: number;
+    organisation_ids?: (Array<string> | null) | undefined;
     region: string;
     shape?: (null | ClusterShape) | undefined;
   };
@@ -760,6 +764,12 @@ export namespace Schemas {
     shape?: (null | ClusterShape) | undefined;
     status: DataPlaneStatus;
   };
+  export type OrganisationSummary = { id: OrganisationId; name: string; slug: string };
+  export type HostedOrganisation = { deployments: number; id: OrganisationId; name: string; slug: string };
+  export type DataPlaneAccessResponse = {
+    allowed: Array<OrganisationSummary>;
+    hosted_outside: Array<HostedOrganisation>;
+  };
   export type DataPlaneResponse = { data: DataPlane };
   export type DataplaneSelection = Every | Array<DataPlaneId>;
   export type DataplaneUpgradeActions = { actions: Array<Action>; dataplane_id: DataPlaneId };
@@ -871,6 +881,7 @@ export namespace Schemas {
     | "dataplane.registered"
     | "dataplane.build_requested"
     | "dataplane.reshape_requested"
+    | "dataplane.organisations_changed"
     | "dataplane.drained"
     | "dataplane.disabled"
     | "dataplane.returned_to_service"
@@ -1444,6 +1455,7 @@ export namespace Schemas {
   };
   export type RotateAutonomousRequest = { sealing_key: SealingJwk };
   export type ServiceIntent = "draining" | "disabled" | "in_service";
+  export type SetAllowedOrganisationsRequest = { organisation_ids: Array<string> };
   export type SetBackupScheduleRequest = {
     at: string;
     day?: (string | null) | undefined;
@@ -3383,6 +3395,26 @@ export namespace Endpoints {
     parameters: never;
     response: Schemas.DataplaneVersionsResponse;
   };
+  export type get_Get_dataplane_access_handler = {
+    method: "GET";
+    path: "/platform/dataplanes/{dataplane_id}/organisations";
+    requestFormat: "json";
+    parameters: {
+      path: { dataplane_id: string };
+    };
+    response: Schemas.DataPlaneAccessResponse;
+  };
+  export type put_Set_dataplane_access_handler = {
+    method: "PUT";
+    path: "/platform/dataplanes/{dataplane_id}/organisations";
+    requestFormat: "json";
+    parameters: {
+      path: { dataplane_id: string };
+
+      body: Schemas.SetAllowedOrganisationsRequest;
+    };
+    response: Schemas.DataPlaneAccessResponse;
+  };
   export type put_Reshape_dataplane_handler = {
     method: "PUT";
     path: "/platform/dataplanes/{dataplane_id}/shape";
@@ -3814,6 +3846,7 @@ export type EndpointByMethod = {
     "/platform/dataplanes/shape-options": Endpoints.get_Shape_options_handler;
     "/platform/dataplanes/upgrades": Endpoints.get_List_dataplane_upgrades_handler;
     "/platform/dataplanes/versions": Endpoints.get_List_dataplane_versions_handler;
+    "/platform/dataplanes/{dataplane_id}/organisations": Endpoints.get_Get_dataplane_access_handler;
     "/platform/deployments": Endpoints.get_List_estate_deployments_handler;
     "/platform/deployments/{deployment_id}/downtime": Endpoints.get_Get_deployment_downtime_handler;
     "/platform/deployments/{deployment_id}/uptime": Endpoints.get_Get_deployment_uptime_handler;
@@ -3860,6 +3893,7 @@ export type EndpointByMethod = {
     "/organisations/{organisation_id}/members/{user_id}/roles": Endpoints.put_Set_member_roles_handler;
     "/platform/announcements/{announcement_id}/image": Endpoints.put_Set_announcement_image_handler;
     "/platform/announcements/{announcement_id}/publication": Endpoints.put_Publish_announcement_handler;
+    "/platform/dataplanes/{dataplane_id}/organisations": Endpoints.put_Set_dataplane_access_handler;
     "/platform/dataplanes/{dataplane_id}/shape": Endpoints.put_Reshape_dataplane_handler;
     "/platform/features/{key}": Endpoints.put_Set_feature_default_handler;
     "/platform/offers/{code}": Endpoints.put_Update_offer_handler;

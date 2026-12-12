@@ -15,6 +15,7 @@ import {
   toFleetVersions,
   toPlatformDeployments,
 } from '@/domain/platform/adapters/deployment'
+import { countByOrganisation } from '@/domain/platform/adapters/access'
 import { toBuildRequest, type BuildValues } from '@/domain/platform/adapters/build'
 import { canRemovePlane, refinePlane } from '@/domain/platform/adapters/dataplane'
 import {
@@ -36,6 +37,7 @@ import { toSignal } from '@/domain/platform/adapters/signal'
 import { toStaffAction, toTrailEntry } from '@/domain/platform/adapters/trail'
 import { toTenant, toTenants } from '@/domain/platform/adapters/tenant'
 import { allAlreadyRequested, toUpgradeRequests } from '@/domain/platform/adapters/upgrade'
+import { toPlacedDeployment } from '@/domain/platform/adapters/deployment'
 import { toDataPlane } from '@/domain/shared/adapters/dataplane'
 import type { Flag, FlagValue, NewDataPlane, RegisteredCredential } from '@/domain/platform/types'
 import type { DataPlane, Tenant } from '@/domain/shared/types'
@@ -59,6 +61,7 @@ export const platformKeys = {
   dataPlane: (id: string) => ['platform', 'data-plane', id] as const,
   shapeOptionsAll: ['platform', 'shape-options'] as const,
   shapeOptions: (region: string) => ['platform', 'shape-options', region] as const,
+  dataPlaneAccess: (id: string) => ['platform', 'data-plane', id, 'access'] as const,
   dataPlaneDeployments: (id: string) => ['platform', 'data-plane', id, 'deployments'] as const,
   releases: (kind: Schemas.DeploymentKind) => ['platform', 'releases', kind] as const,
   upgrades: ['platform', 'upgrades'] as const,
@@ -298,6 +301,31 @@ export const useShapeOptions = (region: string) =>
     queryFn: async ({ signal }) =>
       (await createApi(signal).get('/platform/dataplanes/shape-options', { query: { region } }))
         .data,
+  })
+
+export const useDataPlaneAccess = (id: string, enabled: boolean) =>
+  useQuery({
+    queryKey: platformKeys.dataPlaneAccess(id),
+    enabled: enabled && id !== '',
+    queryFn: ({ signal }) =>
+      createApi(signal).get('/platform/dataplanes/{dataplane_id}/organisations', {
+        path: { dataplane_id: id },
+      }),
+  })
+
+export const useHostedCounts = (id: string) =>
+  useQuery({
+    queryKey: platformKeys.dataPlaneDeployments(id),
+    enabled: id !== '',
+    queryFn: async ({ signal }) =>
+      (
+        await createApi(signal).get('/dataplanes/{dataplane_id}/deployments', {
+          path: { dataplane_id: id },
+          query: { limit: PLACED_LIMIT },
+        })
+      ).data,
+    select: (deployments) =>
+      countByOrganisation(deployments, (deployment) => toPlacedDeployment(deployment, '') !== null),
   })
 
 export function usePlatformDataPlane(dataPlaneId: string) {
@@ -806,6 +834,21 @@ export const platformActions = {
       body: shape,
     })
     await refreshPlanes()
+  },
+  setAllowedOrganisations: async (
+    id: string,
+    organisationIds: ReadonlyArray<string>
+  ): Promise<void> => {
+    await createApi().put('/platform/dataplanes/{dataplane_id}/organisations', {
+      path: { dataplane_id: id },
+      body: { organisation_ids: [...organisationIds] },
+    })
+    await refresh(
+      platformKeys.dataPlaneAccess(id),
+      platformKeys.dataPlane(id),
+      platformKeys.dataPlanes,
+      platformKeys.trail
+    )
   },
   reissueCredential: async (id: string): Promise<RegisteredCredential> => {
     const response = await createApi().post('/dataplanes/{dataplane_id}/credential', {

@@ -3,6 +3,7 @@ import { useParams } from '@tanstack/react-router'
 import {
   platformActions,
   usePlacedDeployments,
+  useDataPlaneAccess,
   usePlatformDataPlane,
   usePlatformDataPlanes,
 } from '@/api/platform.api'
@@ -49,6 +50,7 @@ export function DataPlaneContainer() {
   const query = usePlatformDataPlane(dataplaneId ?? '')
   const plane = query.data?.plane
   const placedQuery = usePlacedDeployments(dataplaneId ?? '')
+  const access = useDataPlaneAccess(dataplaneId ?? '', Boolean(plane?.shared))
   const placed = placedQuery.data ?? []
   const state = gate(query, placedQuery)
   if (state) return state
@@ -61,7 +63,9 @@ export function DataPlaneContainer() {
       onBack={() => go(platformPath('dataplanes'))}
       onReissue={() => confirmByKey(`reissue:${plane.id}`)}
       onDrain={() => confirmByKey(`drain:${plane.id}`)}
+      access={plane.shared ? (access.data ?? null) : undefined}
       onReshape={() => openSheet(`shape:${plane.id}`)}
+      onEditOrganisations={() => openSheet(`organisations:${plane.id}`)}
       onRemove={() => confirmByKey(`rmplane:${plane.id}`)}
       onUndrain={() =>
         void attempt(async () => {

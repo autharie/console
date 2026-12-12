@@ -1,14 +1,16 @@
 import { useState } from 'react'
 
-import { platformActions, useShapeOptions } from '@/api/platform.api'
+import { platformActions, usePlatformTenants, useShapeOptions } from '@/api/platform.api'
 import { Callout, Field } from '@/components/mockup'
 import { SheetFrame, closeLayer, toast } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useDebounced } from '@/lib/use-debounced'
+import { OPEN_HINT } from '../../adapters/access'
 import { validateBuild, type BuildErrors } from '../../adapters/build'
 import { checkShape, shapeForm, type ShapeForm } from '../../adapters/shape'
 import { attempt, messageOf } from '../../notify'
+import { OrganisationPicker } from '../ui/organisation-picker'
 import { ShapeFields } from '../ui/shape-fields'
 import { SheetScope } from './sheet-scope'
 
@@ -18,6 +20,8 @@ export function BuildSheet() {
   const [errors, setErrors] = useState<BuildErrors>({})
   const [edits, setEdits] = useState<Partial<ShapeForm>>({})
   const [pending, setPending] = useState(false)
+  const [organisationIds, setOrganisationIds] = useState<string[]>([])
+  const tenants = usePlatformTenants()
   const settled = useDebounced(region.trim(), 400)
   const query = useShapeOptions(settled)
   const options = settled === region.trim() ? query.data : undefined
@@ -40,7 +44,7 @@ export function BuildSheet() {
     setErrors({})
     setPending(true)
     await attempt(async () => {
-      await platformActions.buildDataPlane({ ...result.values, shape })
+      await platformActions.buildDataPlane({ ...result.values, shape, organisationIds })
       closeLayer()
       toast('The data plane is being built')
     })
@@ -94,6 +98,15 @@ export function BuildSheet() {
             value={limit}
             aria-invalid={errors.limit ? true : undefined}
             onChange={(e) => setLimit(e.target.value)}
+          />
+        </Field>
+        <Field label='Organisations' hint={OPEN_HINT}>
+          <OrganisationPicker
+            organisations={tenants.data ?? []}
+            loading={tenants.isLoading}
+            selected={organisationIds}
+            error={undefined}
+            onChange={setOrganisationIds}
           />
         </Field>
         {options && form && check ? (

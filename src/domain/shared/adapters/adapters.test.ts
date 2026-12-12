@@ -123,6 +123,13 @@ describe('data plane adapter', () => {
     expect(toDataPlane(plane, now)).toMatchObject({ reshapable: false, shape: null })
   })
 
+  it('flags a shared plane', () => {
+    expect(toDataPlane({ ...plane, allocation: 'shared' }, now).shared).toBe(true)
+    expect(toDataPlane({ ...plane, allocation: { dedicated: 'x' } as never }, now).shared).toBe(
+      false
+    )
+  })
+
   it('derives name and capacity', () => {
     expect(toDataPlane(plane, now)).toMatchObject({
       name: 'fr-par-abcd',

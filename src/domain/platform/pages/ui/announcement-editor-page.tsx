@@ -26,10 +26,7 @@ import {
 } from '@/domain/announcements/form'
 import { AnnouncementCard } from '@/domain/announcements/pages/ui/announcement-card'
 import { ANNOUNCEMENT_STATE } from '../../adapters/announcement'
-import {
-  AnnouncementAudiencePicker,
-  type AudienceOrganisation,
-} from './announcement-audience-picker'
+import { OrganisationPicker, type PickerOrganisation } from './organisation-picker'
 import { AnnouncementPointsEditor } from './announcement-points-editor'
 import { BackLink, DetailHeader, DetailTitle } from './cells'
 
@@ -39,7 +36,7 @@ type Props = {
   errors: FieldErrors
   imageUrl: string | null
   preview: CardContent
-  organisations: ReadonlyArray<AudienceOrganisation>
+  organisations: ReadonlyArray<PickerOrganisation>
   organisationsLoading: boolean
   publicationOptions: ReadonlyArray<{ value: PublicationMode; label: string }>
   publicationHint: string
@@ -300,7 +297,7 @@ export function AnnouncementEditorPage(p: Props) {
               />
             </div>
             {form.audienceKind === 'organisations' ? (
-              <AnnouncementAudiencePicker
+              <OrganisationPicker
                 organisations={p.organisations}
                 loading={p.organisationsLoading}
                 selected={form.organisationIds}

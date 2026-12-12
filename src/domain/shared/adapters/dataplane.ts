@@ -60,5 +60,6 @@ export function toDataPlane(plane: Schemas.DataPlane, now: number): DataPlane {
     pendingShape: plane.pending_shape ?? null,
     reshapeFailure: plane.reshape_failure ?? null,
     reshapable: canReshape(plane),
+    shared: plane.allocation === 'shared',
   }
 }
