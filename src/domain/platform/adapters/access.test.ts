@@ -35,29 +35,36 @@ describe('hosted after the edit', () => {
   const counts = new Map([
     ['a', 2],
     ['b', 0],
-    ['c', 3],
   ])
 
   it('warns for a removed organisation that hosts deployments', () => {
-    expect(hostedAfter(access([acme, bolt]), ['b'], counts)).toEqual([{ ...acme, deployments: 2 }])
+    expect(hostedAfter(access([acme, bolt]), ['b'], counts, [])).toEqual([
+      { ...acme, deployments: 2 },
+    ])
   })
 
   it('keeps the organisations already outside that stay outside', () => {
     const current = access([acme], [{ ...crux, deployments: 3 }])
-    expect(hostedAfter(current, ['a'], counts)).toEqual([{ ...crux, deployments: 3 }])
-    expect(hostedAfter(current, ['a', 'c'], counts)).toEqual([])
+    expect(hostedAfter(current, ['a'], counts, [])).toEqual([{ ...crux, deployments: 3 }])
+    expect(hostedAfter(current, ['a', 'c'], counts, [])).toEqual([])
   })
 
   it('sorts by name', () => {
     const current = access([bolt, acme], [{ ...crux, deployments: 3 }])
-    expect(hostedAfter(current, ['b'], new Map([['a', 1]])).map((o) => o.name)).toEqual([
+    expect(hostedAfter(current, ['b'], new Map([['a', 1]]), []).map((o) => o.name)).toEqual([
       'Acme',
       'Crux',
     ])
   })
 
   it('says nothing when the plane becomes open', () => {
-    expect(hostedAfter(access([acme]), [], counts)).toEqual([])
+    expect(hostedAfter(access([acme]), [], counts, [])).toEqual([])
+  })
+
+  it('warns for an organisation that hosts deployments when an open plane becomes restricted', () => {
+    expect(hostedAfter(access([]), ['b'], counts, [acme, bolt, crux])).toEqual([
+      { ...acme, deployments: 2 },
+    ])
   })
 })
 

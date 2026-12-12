@@ -18,16 +18,25 @@ export const sameIds = (a: ReadonlyArray<string>, b: ReadonlyArray<string>) =>
 export function hostedAfter(
   access: Schemas.DataPlaneAccessResponse,
   selected: ReadonlyArray<string>,
-  counts: ReadonlyMap<string, number>
+  counts: ReadonlyMap<string, number>,
+  organisations: ReadonlyArray<Schemas.OrganisationSummary>
 ): HostedOrganisation[] {
   if (selected.length === 0) return []
   const kept = new Set(selected)
-  const staying = access.hosted_outside.filter((organisation) => !kept.has(organisation.id))
-  const removed = access.allowed.flatMap((organisation) => {
-    const deployments = counts.get(organisation.id) ?? 0
-    return kept.has(organisation.id) || deployments === 0 ? [] : [{ ...organisation, deployments }]
-  })
-  return [...staying, ...removed].sort((a, b) => a.name.localeCompare(b.name))
+  const known = new Map(
+    [...organisations, ...access.allowed].map((organisation) => [organisation.id, organisation])
+  )
+  const staying = new Map(
+    access.hosted_outside
+      .filter((organisation) => !kept.has(organisation.id))
+      .map((organisation) => [organisation.id, organisation])
+  )
+  for (const [id, deployments] of counts) {
+    if (kept.has(id) || staying.has(id) || deployments === 0) continue
+    const organisation = known.get(id) ?? { id, name: id, slug: id }
+    staying.set(id, { ...organisation, deployments })
+  }
+  return [...staying.values()].sort((a, b) => a.name.localeCompare(b.name))
 }
 
 export const countByOrganisation = (

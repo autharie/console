@@ -28,7 +28,12 @@ export function OrganisationsSheet({ id }: { id: string }) {
   const selected = edited ?? current
   const unchanged = sameIds(selected, current)
   const staying = access.data
-    ? hostedAfter(access.data, selected, hosted.data ?? new Map<string, number>())
+    ? hostedAfter(
+        access.data,
+        selected,
+        hosted.data ?? new Map<string, number>(),
+        tenants.data ?? []
+      )
     : []
 
   const submit = async () => {
