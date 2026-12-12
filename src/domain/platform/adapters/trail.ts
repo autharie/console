@@ -7,6 +7,7 @@ const VERBS: Record<Schemas.FleetAuditAction, string> = {
   'dataplane.registered': 'registered',
   'dataplane.build_requested': 'requested the build of',
   'dataplane.reshape_requested': 'requested a new shape for',
+  'dataplane.organisations_changed': 'changed the organisations of',
   'dataplane.drained': 'drained',
   'dataplane.disabled': 'disabled',
   'dataplane.returned_to_service': 'returned to service',

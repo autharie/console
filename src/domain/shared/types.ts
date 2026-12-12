@@ -124,6 +124,7 @@ export type DataPlane = {
   pendingShape: Schemas.ClusterShape | null
   reshapeFailure: string | null
   reshapable: boolean
+  shared: boolean
 }
 
 export type Tenant = {

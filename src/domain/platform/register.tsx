@@ -19,6 +19,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { go, orgPath, platformPath } from '@/lib/nav'
 import { BuildSheet } from './pages/feature/build-sheet'
+import { OrganisationsSheet } from './pages/feature/organisations-sheet'
 import { ShapeSheet } from './pages/feature/shape-sheet'
 import { RegisterSheet } from './pages/feature/register-sheet'
 import { OfferSheet } from './pages/feature/offer-sheet'
@@ -194,6 +195,7 @@ const offerConfirm = (arg: string): ConfirmOptions | null => {
 registerSheet('register', () => <RegisterSheet />)
 registerSheet('build', () => <BuildSheet />)
 registerSheet('shape', (id) => <ShapeSheet id={id} />)
+registerSheet('organisations', (id) => <OrganisationsSheet id={id} />)
 registerSheet('release', (kind) => <PublishReleaseSheet kind={toKind(kind) ?? 'ferriskey'} />)
 registerSheet('offer', (arg) => <OfferSheet arg={arg} />)
 registerSheet('uptime', (id) => <UptimeSheet deploymentId={id} />)

@@ -3,20 +3,20 @@ import { useState } from 'react'
 import { SearchInput } from '@/components/mockup'
 import { Checkbox } from '@/components/ui/checkbox'
 
-export type AudienceOrganisation = { id: string; name: string; slug: string }
+export type PickerOrganisation = { id: string; name: string; slug: string }
 
 type Props = {
-  organisations: ReadonlyArray<AudienceOrganisation>
+  organisations: ReadonlyArray<PickerOrganisation>
   loading: boolean
   selected: string[]
   error: string | undefined
   onChange: (selected: string[]) => void
 }
 
-const matches = (organisation: AudienceOrganisation, query: string) =>
+const matches = (organisation: PickerOrganisation, query: string) =>
   organisation.name.toLowerCase().includes(query) || organisation.slug.toLowerCase().includes(query)
 
-export function AnnouncementAudiencePicker(p: Props) {
+export function OrganisationPicker(p: Props) {
   const [search, setSearch] = useState('')
   const query = search.trim().toLowerCase()
   const known = new Set(p.organisations.map((organisation) => organisation.id))
