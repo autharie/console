@@ -54,13 +54,9 @@ export const PROFILE_OPTIONS: ReadonlyArray<{
   title: string
   detail: string
 }> = [
-  { value: 'free', title: 'Free', detail: 'Shared cluster, free size.' },
+  { value: 'free', title: 'Free', detail: 'Shared, free size.' },
   { value: 'launch', title: 'Launch', detail: 'Shared cluster.' },
-  {
-    value: 'starter',
-    title: 'Starter',
-    detail: 'A dedicated cluster is built for each deployment.',
-  },
+  { value: 'starter', title: 'Starter', detail: 'Dedicated cluster.' },
 ]
 
 const PROFILE_LABELS: Record<Schemas.Offer, string> = {

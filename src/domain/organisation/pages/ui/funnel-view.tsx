@@ -160,7 +160,11 @@ export function FunnelView(props: FunnelViewProps) {
             <StepIndicator steps={STEP_LIST} current={step - 1} />
           </div>
           <h2 className='m-0 mb-1 text-xl/7 font-medium'>{copy.title}</h2>
-          <p className='m-0 mb-6 text-muted-foreground'>{copy.description}</p>
+          <p className='m-0 mb-6 text-muted-foreground'>
+            {step === 3 && props.offer && buildsItsCluster(props.offer.profile)
+              ? 'Check the deployment before it is created.'
+              : copy.description}
+          </p>
           {BODY[step](props)}
         </div>
       </div>

@@ -48,7 +48,7 @@ export function BuildSheet() {
           </>
         }
       >
-        <p className='mt-0 text-[13.5px] text-muted-foreground'>
+        <p className='mt-0 mb-4 text-[13.5px] text-muted-foreground'>
           The platform creates a Launch cluster in its own cloud account and installs the data plane
           on it. It appears in the list while it is being built.
         </p>
