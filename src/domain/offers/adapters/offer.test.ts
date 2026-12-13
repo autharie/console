@@ -12,8 +12,6 @@ const wire = (patch: Partial<Schemas.OfferView> = {}): Schemas.OfferView => ({
   name: 'Pro',
   price_minor: 4900,
   vat_rate_bp: 2000,
-  data_plane_ids: ['plane-1'],
-  valid: true,
   price_including_tax_minor: 5880,
   monthly_price_including_tax_minor: 5880,
   profile: 'standard',
@@ -32,22 +30,29 @@ describe('offer view model', () => {
       vatRateBp: 2000,
       priceIncludingTaxMinor: 5880,
       unit: 'per_deployment_month',
-      dataPlaneIds: ['plane-1'],
-      valid: true,
       limits: { deployments: null, users: 10, mcp_servers: null, policies: null, webhooks: null },
       profile: 'standard',
       availability: 'available',
       legacy: false,
       subscriptions: 0,
+      inStock: true,
     })
   })
 
-  it('reads an offer from an API that does not send data planes yet', () => {
-    const old = wire() as Partial<Schemas.OfferView>
-    delete old.data_plane_ids
-    delete old.valid
+  it('treats a missing in_stock as in stock', () => {
+    expect(toOffer(wire())).toMatchObject({ inStock: true })
+  })
 
-    expect(toOffer(old as Schemas.OfferView)).toMatchObject({ dataPlaneIds: [], valid: true })
+  it('reads in_stock from the organisation catalogue', () => {
+    expect(toOffer({ ...wire(), in_stock: false })).toMatchObject({ inStock: false })
+    expect(toOffer({ ...wire(), in_stock: true })).toMatchObject({ inStock: true })
+  })
+
+  it('ignores data_plane_ids and valid from an older API', () => {
+    const old = { ...wire(), data_plane_ids: ['plane-1'], valid: false }
+    const offer = toOffer(old)
+    expect(offer).not.toHaveProperty('dataPlaneIds')
+    expect(offer).not.toHaveProperty('valid')
   })
 
   it('keeps description and subscriptions when present', () => {
