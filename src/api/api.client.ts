@@ -261,7 +261,8 @@ export namespace Schemas {
     | { ShapeTooSmall: { reason: string } }
     | { InvalidAccess: { reason: string } }
     | { AccessNotShared: { reason: string } }
-    | { NoDataPlaneForOrganisation: { reason: string } };
+    | { NoDataPlaneForOrganisation: { reason: string } }
+    | { OfferOutOfStock: { reason: string } };
   export type ApiTokenCreator = { id: string; name: string };
   export type ApiTokenId = string;
   export type ApiTokenView = {
@@ -619,7 +620,6 @@ export namespace Schemas {
   export type CreateOfferRequest = {
     availability?: (null | OfferVisibility) | undefined;
     code: string;
-    data_plane_ids?: (Array<string> | null) | undefined;
     description?: (string | null) | undefined;
     limits?: (null | TierLimits) | undefined;
     name: string;
@@ -1281,7 +1281,6 @@ export namespace Schemas {
     availability: OfferVisibility;
     code: string;
     currency: string;
-    data_plane_ids: Array<string>;
     description?: (string | null) | undefined;
     legacy: boolean;
     limits: TierLimits;
@@ -1292,7 +1291,6 @@ export namespace Schemas {
     profile: Offer;
     subscriptions?: (number | null) | undefined;
     unit: BillingUnit;
-    valid: boolean;
     vat_rate_bp: number;
   };
   export type OfferResponse = { data: OfferView };
@@ -1306,6 +1304,8 @@ export namespace Schemas {
     tier_code: string;
   };
   export type OffersResponse = { data: Array<OfferView> };
+  export type StockedOfferView = OfferView & { in_stock: boolean };
+  export type OrganisationOffersResponse = { data: Array<StockedOfferView> };
   export type OrganisationQuotaKind = "deployments" | "members";
   export type OrganisationResponse = { data: Organisation };
   export type OutcomeItemReport = { message?: (string | null) | undefined; phase: string };
@@ -1648,7 +1648,6 @@ export namespace Schemas {
   export type UpdateDeploymentResponse = { data: Deployment };
   export type UpdateOfferRequest = Partial<{
     availability: null | OfferVisibility;
-    data_plane_ids: Array<string> | null;
     description: string | null;
     limits: null | TierLimits;
     name: string | null;
@@ -2093,7 +2092,7 @@ export namespace Endpoints {
     parameters: {
       path: { organisation_id: string };
     };
-    response: Schemas.OffersResponse;
+    response: Schemas.OrganisationOffersResponse;
   };
   export type post_Payment_method_session_handler = {
     method: "POST";
