@@ -23,13 +23,12 @@ const offer: CatalogueOffer = {
   vatRateBp: 2000,
   priceIncludingTaxMinor: 5880,
   unit: 'per_deployment_month',
-  dataPlaneIds: ['plane-1'],
-  valid: true,
   limits: { ...noLimits(), users: 10 },
   profile: 'standard',
   availability: 'hidden',
   legacy: false,
   subscriptions: 2,
+  inStock: true,
 }
 
 const filled = (patch: Partial<OfferForm> = {}): OfferForm => ({
@@ -37,7 +36,6 @@ const filled = (patch: Partial<OfferForm> = {}): OfferForm => ({
   code: 'pro',
   name: 'Pro',
   price: '49',
-  dataPlaneIds: ['plane-1'],
   ...patch,
 })
 
@@ -55,7 +53,6 @@ describe('offer form', () => {
         priceMinor: 4900,
         vatRateBp: 2000,
         unit: 'per_deployment_month',
-        dataPlaneIds: ['plane-1'],
         limits: offer.limits,
         availability: 'hidden',
         profile: 'standard',
@@ -72,7 +69,6 @@ describe('offer form', () => {
     const result = validateForm(emptyForm(), 'create')
     expect('errors' in result && Object.keys(result.errors).sort()).toEqual([
       'code',
-      'data_planes',
       'name',
       'price',
     ])
@@ -120,7 +116,6 @@ describe('offer form', () => {
       price_minor: 4900,
       vat_rate_bp: 2000,
       unit: 'per_deployment_month',
-      data_plane_ids: ['plane-1'],
       limits: noLimits(),
       availability: 'available',
       profile: 'free',
@@ -142,19 +137,16 @@ describe('offer form', () => {
       description: null,
       price_minor: 4900,
       vat_rate_bp: 2000,
-      data_plane_ids: ['plane-1'],
       limits: noLimits(),
       availability: 'available',
     })
     for (const key of ['code', 'profile', 'unit']) expect(Object.keys(request)).not.toContain(key)
   })
 
-  it('refuses an available offer without a data plane, and lets a hidden one wait', () => {
-    const available = validateForm(filled({ dataPlaneIds: [] }), 'create')
-    expect('errors' in available && available.errors.data_planes).toMatch(/data plane/)
-
-    const hidden = validateForm(filled({ dataPlaneIds: [], availability: 'hidden' }), 'create')
-    expect(hidden).toMatchObject({ values: { dataPlaneIds: [], availability: 'hidden' } })
+  it('accepts an available offer without naming any data plane', () => {
+    const result = validateForm(filled(), 'create')
+    expect(result).toMatchObject({ values: { availability: 'available' } })
+    expect(result).not.toHaveProperty('values.dataPlaneIds')
   })
 
   it('detects a price change', () => {
@@ -193,34 +185,12 @@ describe('offer profile', () => {
     expect(formFromOffer(offer).profile).toBe('standard')
   })
 
-  it('accepts an available starter form with no data plane and sends an empty list', () => {
-    const result = validateForm(filled({ profile: 'starter', dataPlaneIds: [] }), 'create')
-    if (!('values' in result)) throw new Error('invalid')
-    expect(toCreateRequest(result.values)).toMatchObject({
-      profile: 'starter',
-      data_plane_ids: [],
-    })
-  })
-
-  it('drops the data planes a starter form held', () => {
-    const result = validateForm(filled({ profile: 'starter', dataPlaneIds: ['plane-1'] }), 'edit')
-    expect(result).toMatchObject({ values: { dataPlaneIds: [] } })
-  })
-
-  it.each(['free', 'launch'] as const)(
-    'refuses an available %s form with no data plane',
+  it.each(['free', 'launch', 'starter'] as const)(
+    'sends no data plane for an available %s form',
     (profile) => {
-      const result = validateForm(filled({ profile, dataPlaneIds: [] }), 'create')
-      expect('errors' in result && Object.keys(result.errors)).toEqual(['data_planes'])
+      const result = validateForm(filled({ profile }), 'create')
+      if (!('values' in result)) throw new Error('invalid')
+      expect(Object.keys(toCreateRequest(result.values))).not.toContain('data_plane_ids')
     }
   )
-
-  it('accepts a hidden launch form with no data plane', () => {
-    expect(
-      validateForm(
-        filled({ profile: 'launch', dataPlaneIds: [], availability: 'hidden' }),
-        'create'
-      )
-    ).toHaveProperty('values')
-  })
 })

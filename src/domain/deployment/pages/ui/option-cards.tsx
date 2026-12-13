@@ -11,14 +11,6 @@ type OptionCardsProps = {
   onChange: (value: string) => void
 }
 
-type MultiOptionCardsProps = {
-  label: string
-  hint?: string
-  values: ReadonlyArray<string>
-  options: OptionCard[]
-  onChange: (values: string[]) => void
-}
-
 function Cards({
   label,
   hint,
@@ -77,27 +69,6 @@ export function OptionCards({ label, hint, value, options, onChange }: OptionCar
       options={options}
       isOn={(candidate) => candidate === value}
       onPick={onChange}
-    />
-  )
-}
-
-/** The same cards, for a choice of several: each one toggles on its own. */
-export function MultiOptionCards({
-  label,
-  hint,
-  values,
-  options,
-  onChange,
-}: MultiOptionCardsProps) {
-  return (
-    <Cards
-      label={label}
-      hint={hint}
-      options={options}
-      isOn={(candidate) => values.includes(candidate)}
-      onPick={(picked) =>
-        onChange(values.includes(picked) ? values.filter((v) => v !== picked) : [...values, picked])
-      }
     />
   )
 }

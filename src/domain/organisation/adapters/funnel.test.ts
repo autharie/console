@@ -5,7 +5,11 @@ import type { CatalogueOffer } from '@/domain/offers/types'
 
 import { chosenOffer, deploymentRequest, sanitizeName } from './funnel'
 
-const offer = (code: string, profile: CatalogueOffer['profile']): CatalogueOffer => ({
+const offer = (
+  code: string,
+  profile: CatalogueOffer['profile'],
+  inStock = true
+): CatalogueOffer => ({
   code,
   name: code,
   description: null,
@@ -13,13 +17,12 @@ const offer = (code: string, profile: CatalogueOffer['profile']): CatalogueOffer
   vatRateBp: 2000,
   priceIncludingTaxMinor: 0,
   unit: 'per_deployment_month',
-  dataPlaneIds: ['plane-1'],
-  valid: true,
   limits: noLimits(),
   profile,
   availability: 'available',
   legacy: false,
   subscriptions: 0,
+  inStock,
 })
 
 describe('deployment request', () => {
@@ -70,5 +73,16 @@ describe('chosen offer', () => {
     expect(chosenOffer(offers, '')?.code).toBe('a')
     expect(chosenOffer(offers, 'gone')?.code).toBe('a')
     expect(chosenOffer([], 'a')).toBeUndefined()
+  })
+
+  it('spec-oplace-12 never picks an out of stock offer, even the one asked for', () => {
+    const mixed = [offer('a', 'free', false), offer('b', 'standard'), offer('c', 'launch')]
+    expect(chosenOffer(mixed, 'a')?.code).toBe('b')
+    expect(chosenOffer(mixed, '')?.code).toBe('b')
+    expect(chosenOffer(mixed, 'c')?.code).toBe('c')
+  })
+
+  it('spec-oplace-12 picks nothing when every offer is out of stock', () => {
+    expect(chosenOffer([offer('a', 'free', false)], 'a')).toBeUndefined()
   })
 })

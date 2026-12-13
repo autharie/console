@@ -108,6 +108,21 @@ describe('request', () => {
     })
   })
 
+  it('shows the out of stock text for E_OFFER_OUT_OF_STOCK', async () => {
+    fetchMock.mockResolvedValue(
+      json(
+        { code: 'E_OFFER_OUT_OF_STOCK', status: 409, message: 'offer free is out of stock' },
+        409
+      )
+    )
+    const error = await request('post', '/x').catch((e: unknown) => e)
+    expect(error).toMatchObject({
+      status: 409,
+      code: 'E_OFFER_OUT_OF_STOCK',
+      message: 'This offer is out of stock. Try again later or choose another offer.',
+    })
+  })
+
   it('falls back when the error body is not JSON', async () => {
     fetchMock.mockResolvedValue(new Response('boom', { status: 502 }))
     const error = await request('get', '/x').catch((e: unknown) => e)

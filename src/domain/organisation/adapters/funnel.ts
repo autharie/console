@@ -11,7 +11,10 @@ export type DeploymentRequest = {
 export const chosenOffer = (
   offers: ReadonlyArray<CatalogueOffer>,
   code: string
-): CatalogueOffer | undefined => offers.find((offer) => offer.code === code) ?? offers[0]
+): CatalogueOffer | undefined => {
+  const inStock = offers.filter((offer) => offer.inStock)
+  return inStock.find((offer) => offer.code === code) ?? inStock[0]
+}
 
 export const deploymentRequest = (
   orgId: string,

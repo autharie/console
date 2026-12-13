@@ -81,16 +81,18 @@ export function PlanColumns({ offers, value, onValueChange }: PlanColumnsProps) 
       </div>
       {offers.map((offer) => {
         const selected = offer.code === value
+        const soldOut = !offer.inStock
         return (
           <button
             key={offer.code}
             type='button'
             role='radio'
             aria-checked={selected}
+            disabled={soldOut}
             onClick={() => onValueChange(offer.code)}
             style={{ gridRow: `span ${SPAN}` }}
             className={cn(
-              'relative grid cursor-pointer grid-rows-subgrid border-0 border-l border-border bg-background p-0 text-left transition-colors outline-none',
+              'relative grid cursor-pointer grid-rows-subgrid disabled:cursor-not-allowed disabled:opacity-50 border-0 border-l border-border bg-background p-0 text-left transition-colors outline-none',
               'max-[720px]:border-t max-[720px]:border-l-0',
               'focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-inset',
               selected ? 'bg-brand-soft' : 'hover:bg-surface'
@@ -105,7 +107,11 @@ export function PlanColumns({ offers, value, onValueChange }: PlanColumnsProps) 
             />
             <span className='flex items-center justify-between gap-2 px-4 pt-4 pb-1'>
               <b className='text-[15px] font-medium'>{offer.name}</b>
-              <Indicator selected={selected} />
+              {soldOut ? (
+                <span className='text-[12px] text-subtle'>Out of stock</span>
+              ) : (
+                <Indicator selected={selected} />
+              )}
             </span>
             <span className='grid content-start gap-0.5 border-t border-transparent px-4 pb-4'>
               <Price offer={offer} />
