@@ -376,6 +376,12 @@ export const useOrganisationOffers = (orgId: string) =>
     enabled: Boolean(orgId),
   })
 
+export const useProviders = () =>
+  useQuery({
+    queryKey: ['providers'] as const,
+    queryFn: async ({ signal }) => (await createApi(signal).get('/providers')).data,
+  })
+
 export function useOrgMembers(orgId: string) {
   const members = useMembers(orgId)
   return {

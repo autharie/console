@@ -262,7 +262,8 @@ export namespace Schemas {
     | { InvalidAccess: { reason: string } }
     | { AccessNotShared: { reason: string } }
     | { NoDataPlaneForOrganisation: { reason: string } }
-    | { OfferOutOfStock: { reason: string } };
+    | { OfferOutOfStock: { reason: string } }
+    | { RegionNotBuildable: { reason: string } };
   export type ApiTokenCreator = { id: string; name: string };
   export type ApiTokenId = string;
   export type ApiTokenView = {
@@ -523,6 +524,7 @@ export namespace Schemas {
     capacity: Capacity;
     mode: DataPlaneMode;
     organisation_id?: (null | OrganisationId) | undefined;
+    provider?: (null | Provider) | undefined;
     region: Region;
   };
   export type DistributionRequest =
@@ -535,6 +537,7 @@ export namespace Schemas {
     kind: string;
     name: string;
     offer: string;
+    provider?: (string | null) | undefined;
     region?: (string | null) | undefined;
     tier?: (string | null) | undefined;
     version: string;
@@ -759,6 +762,7 @@ export namespace Schemas {
     last_seen_at?: (string | null) | undefined;
     operator_version?: (null | Version) | undefined;
     pending_shape?: (null | ClusterShape) | undefined;
+    provider: Provider;
     region: Region;
     reshape_failure?: (string | null) | undefined;
     shape?: (null | ClusterShape) | undefined;
@@ -1277,6 +1281,7 @@ export namespace Schemas {
   export type NodeOffer = { monthly_price: Money; node_type: NodeType };
   export type NodeTypeOffer = { cpu_millis: number; memory_mib: number; monthly_price: Money; name: string };
   export type OfferDefaultView = { offer: Offer; quota: Quota };
+  export type OfferLocation = { in_stock: boolean; provider: Provider; region: string };
   export type OfferView = {
     availability: OfferVisibility;
     code: string;
@@ -1304,7 +1309,7 @@ export namespace Schemas {
     tier_code: string;
   };
   export type OffersResponse = { data: Array<OfferView> };
-  export type StockedOfferView = OfferView & { in_stock: boolean };
+  export type StockedOfferView = OfferView & { in_stock: boolean; locations: Array<OfferLocation> };
   export type OrganisationOffersResponse = { data: Array<StockedOfferView> };
   export type OrganisationQuotaKind = "deployments" | "members";
   export type OrganisationResponse = { data: Organisation };
@@ -1313,6 +1318,8 @@ export namespace Schemas {
   export type PlatformAnnouncementResponse = { data: PlatformAnnouncementView };
   export type ProviderEventsResponse = { received: boolean };
   export type ProviderOffers = { control_planes: Array<ControlPlaneOffer>; node_types: Array<NodeOffer> };
+  export type ProviderView = { id: Provider; name: string };
+  export type ProvidersResponse = { data: Array<ProviderView> };
   export type PublishAnnouncementRequest = Partial<{ at: string | null }>;
   export type PublishReleaseRequest = {
     minimum_operator_version?: (string | null) | undefined;
@@ -3655,6 +3662,13 @@ export namespace Endpoints {
     };
     response: Schemas.ListSignalsResponse;
   };
+  export type get_List_providers_handler = {
+    method: "GET";
+    path: "/providers";
+    requestFormat: "json";
+    parameters: never;
+    response: Schemas.ProvidersResponse;
+  };
   export type get_List_regions_handler = {
     method: "GET";
     path: "/regions";
@@ -3861,6 +3875,7 @@ export type EndpointByMethod = {
     "/platform/revenue": Endpoints.get_Platform_revenue_handler;
     "/platform/rights": Endpoints.get_My_rights_handler;
     "/platform/signals": Endpoints.get_List_signals_handler;
+    "/providers": Endpoints.get_List_providers_handler;
     "/regions": Endpoints.get_List_regions_handler;
     "/releases/deployments/{organisation_id}/{deployment_id}": Endpoints.get_Release_availability_handler;
     "/releases/operator/{kind}": Endpoints.get_List_releases_for_operator_handler;

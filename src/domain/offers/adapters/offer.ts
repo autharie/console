@@ -3,7 +3,10 @@ import type { Schemas } from '@/api/api.client'
 import type { CatalogueOffer } from '../types'
 import { toLimits } from './limits'
 
-type StockedWire = Schemas.OfferView & { in_stock?: boolean }
+type StockedWire = Schemas.OfferView & {
+  in_stock?: boolean
+  locations?: Schemas.OfferLocation[]
+}
 
 export const toOffer = (wire: StockedWire): CatalogueOffer => ({
   code: wire.code,
@@ -19,6 +22,7 @@ export const toOffer = (wire: StockedWire): CatalogueOffer => ({
   legacy: wire.legacy,
   subscriptions: wire.subscriptions ?? 0,
   inStock: wire.in_stock !== false,
+  locations: wire.locations ?? [],
 })
 
 export const toOffers = (wire: ReadonlyArray<StockedWire>): CatalogueOffer[] => wire.map(toOffer)

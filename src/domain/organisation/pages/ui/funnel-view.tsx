@@ -6,9 +6,16 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { buildsItsCluster, hostingLabel } from '@/domain/offers/adapters/hosting'
 import { formatEuros, unitLabel } from '@/domain/offers/adapters/price'
-import { PlanColumns } from '@/domain/offers/ui/plan-columns'
 import type { CatalogueOffer } from '@/domain/offers/types'
 import { orgPath } from '@/lib/nav'
+
+import {
+  regionLabel,
+  type Picks,
+  type Placement,
+  type ProviderChoice,
+} from '../../adapters/placement'
+import { PlacementPanel } from './placement-panel'
 
 import { StepIndicator } from './step-indicator'
 
@@ -20,12 +27,15 @@ type FunnelViewProps = {
   name: string
   offers: ReadonlyArray<CatalogueOffer>
   offer: CatalogueOffer | undefined
+  providers: ReadonlyArray<ProviderChoice>
+  picks: Picks
+  placement: Placement
   version: string | null
   submitting?: boolean
   canCreate?: boolean
   blockedReason?: string
   onName: (name: string) => void
-  onOffer: (code: string) => void
+  onPick: (patch: Partial<Picks>) => void
   onNext: () => void
   onBack: () => void
 }
@@ -41,7 +51,7 @@ const STEPS: Record<FunnelStep, StepCopy> = {
   2: {
     label: 'Plan',
     title: 'Plan',
-    description: 'Choose the offer for this deployment.',
+    description: 'Choose the offer, the provider and the region of this deployment.',
   },
   3: {
     label: 'Summary',
@@ -76,10 +86,16 @@ function GeneralStep({ name, onName }: FunnelViewProps) {
   )
 }
 
-function PlanStep({ offers, offer, onOffer }: FunnelViewProps) {
+function PlanStep({ offers, offer, providers, picks, placement, onPick }: FunnelViewProps) {
   return (
     <div className='relative grid gap-6'>
-      <PlanColumns offers={offers} value={offer?.code ?? ''} onValueChange={onOffer} />
+      <PlacementPanel
+        offers={offers}
+        providers={providers}
+        picks={picks}
+        placement={placement}
+        onPick={onPick}
+      />
       {offer ? (
         <aside
           aria-label='Price'
@@ -111,7 +127,15 @@ function PlanStep({ offers, offer, onOffer }: FunnelViewProps) {
   )
 }
 
-function SummaryStep({ name, offer, version, canCreate, blockedReason }: FunnelViewProps) {
+function SummaryStep({
+  name,
+  offer,
+  placement,
+  providers,
+  version,
+  canCreate,
+  blockedReason,
+}: FunnelViewProps) {
   return (
     <>
       <Box>
@@ -124,6 +148,11 @@ function SummaryStep({ name, offer, version, canCreate, blockedReason }: FunnelV
               label: 'Price',
               value: offer ? `${priceOf(offer)} / month · ${unitLabel(offer.unit)}` : '',
             },
+            {
+              label: 'Provider',
+              value: providers.find((p) => p.id === placement.provider)?.name ?? '',
+            },
+            { label: 'Region', value: placement.region ? regionLabel(placement.region) : '' },
             { label: 'Version', value: version ? `FerrisKey ${version}` : 'Latest available' },
           ]}
         />
@@ -183,7 +212,11 @@ export function FunnelView(props: FunnelViewProps) {
           <span className='flex-1' />
           <Button
             variant='pri'
-            disabled={props.submitting || (step === 3 && props.canCreate === false)}
+            disabled={
+              props.submitting ||
+              (step === 3 && props.canCreate === false) ||
+              (step === 2 && !props.placement.ready)
+            }
             onClick={props.onNext}
           >
             {step < 3 ? 'Continue' : 'Create deployment'}

@@ -230,7 +230,13 @@ export const useAddOrganisation = () => {
 }
 
 type NewDeployment = Pick<Deployment, 'orgId' | 'name'> &
-  Partial<Deployment> & { tier?: string; offer?: string; environment?: string }
+  Partial<Deployment> & {
+    tier?: string
+    offer?: string
+    environment?: string
+    provider?: string
+    region?: string
+  }
 
 export const useAddDeployment = () => {
   const client = useQueryClient()
@@ -247,6 +253,7 @@ export const useAddDeployment = () => {
           environment: v.environment ?? 'production',
           offer: v.offer ?? 'free',
           tier: v.tier ?? null,
+          ...(v.provider && v.region ? { provider: v.provider, region: v.region } : {}),
         },
       })
       return toDeployment(response.data)

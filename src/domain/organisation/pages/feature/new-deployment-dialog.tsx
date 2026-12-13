@@ -5,15 +5,17 @@ import { closeDialog, DialogFrame, DialogText } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 
-import { chosenOffer, sanitizeName } from '../../adapters/funnel'
+import { sanitizeName } from '../../adapters/funnel'
+import { PlacementPanel } from '../ui/placement-panel'
 import { useCreateDeployment } from './use-create-deployment'
+import { usePlacement } from './use-placement'
 
 export function NewDeploymentDialog({ orgId }: { orgId: string }) {
-  const { offers, offersQuery, blocked, pending, create } = useCreateDeployment(orgId)
+  const { offersQuery, blocked, pending, create } = useCreateDeployment(orgId)
+  const { offers, providers, picks, placement, onPick } = usePlacement(orgId)
   const [name, setName] = useState('')
-  const offer = chosenOffer(offers, '')
 
-  const submit = () => create(name, offer, closeDialog)
+  const submit = () => create(name, placement, closeDialog)
 
   return (
     <DialogFrame
@@ -26,7 +28,7 @@ export function NewDeploymentDialog({ orgId }: { orgId: string }) {
           <Button
             variant='pri'
             onClick={submit}
-            disabled={pending || Boolean(blocked) || !name || !offer}
+            disabled={pending || Boolean(blocked) || !name || !placement.ready}
           >
             Create deployment
           </Button>
@@ -44,6 +46,13 @@ export function NewDeploymentDialog({ orgId }: { orgId: string }) {
           onKeyDown={(e) => e.key === 'Enter' && submit()}
         />
       </Field>
+      <PlacementPanel
+        offers={offers}
+        providers={providers}
+        picks={picks}
+        placement={placement}
+        onPick={onPick}
+      />
       {offersQuery.isError ? (
         <Callout tone='er' icon='info'>
           The offers could not be loaded. Close this dialog and try again.

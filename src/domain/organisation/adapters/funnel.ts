@@ -6,25 +6,28 @@ export type DeploymentRequest = {
   version: string
   offer: string
   tier: string
-}
-
-export const chosenOffer = (
-  offers: ReadonlyArray<CatalogueOffer>,
-  code: string
-): CatalogueOffer | undefined => {
-  const inStock = offers.filter((offer) => offer.inStock)
-  return inStock.find((offer) => offer.code === code) ?? inStock[0]
+  provider?: string
+  region?: string
 }
 
 export const deploymentRequest = (
   orgId: string,
   name: string,
   latest: string | null,
-  offer: CatalogueOffer | undefined
+  offer: CatalogueOffer | undefined,
+  placement: { provider?: string; region?: string } = {}
 ): DeploymentRequest | null => {
   const version = latest?.trim()
   if (!version || !offer) return null
-  return { orgId, name, version, offer: offer.profile, tier: offer.code }
+  const { provider, region } = placement
+  return {
+    orgId,
+    name,
+    version,
+    offer: offer.profile,
+    tier: offer.code,
+    ...(provider && region ? { provider, region } : {}),
+  }
 }
 
 export const sanitizeName = (value: string) => value.toLowerCase().replace(/[^a-z0-9-]/g, '')
