@@ -14,6 +14,10 @@ type ErrorBody = { code?: unknown; message?: unknown }
 
 const MAX_MESSAGE = 300
 
+const CODE_MESSAGES: Readonly<Record<string, string>> = {
+  E_OFFER_OUT_OF_STOCK: 'This offer is out of stock. Try again later or choose another offer.',
+}
+
 function parseBody(text: string): ErrorBody {
   try {
     const value: unknown = JSON.parse(text)
@@ -28,9 +32,10 @@ export async function parseApiError(response: Response): Promise<ApiError> {
   const body = parseBody(text)
   const code = typeof body.code === 'string' ? body.code.slice(0, 100) : `E_HTTP_${response.status}`
   const message =
-    typeof body.message === 'string' && body.message
+    CODE_MESSAGES[code] ??
+    (typeof body.message === 'string' && body.message
       ? body.message.slice(0, MAX_MESSAGE)
-      : `Request failed (${response.status})`
+      : `Request failed (${response.status})`)
   return new ApiError(response.status, code, message)
 }
 
