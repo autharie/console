@@ -10,6 +10,8 @@ export type Availability = Schemas.OfferVisibility
 
 export type BillingUnit = Schemas.BillingUnit
 
+export type OfferLocation = Schemas.OfferLocation
+
 export type CatalogueOffer = {
   code: string
   name: string
@@ -27,4 +29,5 @@ export type CatalogueOffer = {
   legacy: boolean
   subscriptions: number
   inStock: boolean
+  locations: OfferLocation[]
 }

@@ -29,6 +29,7 @@ const offer: CatalogueOffer = {
   legacy: false,
   subscriptions: 2,
   inStock: true,
+  locations: [],
 }
 
 const filled = (patch: Partial<OfferForm> = {}): OfferForm => ({

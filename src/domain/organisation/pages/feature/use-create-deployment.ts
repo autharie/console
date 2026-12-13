@@ -2,9 +2,9 @@ import { useCan, useLatestRelease, useOrganisationOffers } from '@/api/organisat
 import { useAddDeployment } from '@/api/shared.api'
 import { toast } from '@/components/mockup/layer'
 import { rememberCreated } from '@/domain/deployment/logic/admin-account'
-import type { CatalogueOffer } from '@/domain/offers/types'
 import { deploymentPath, go, orgPath } from '@/lib/nav'
 
+import type { Placement } from '../../adapters/placement'
 import { deploymentRequest } from '../../adapters/funnel'
 import { PERM, missingPermissionMessage } from '../../adapters/permissions'
 import { toastError } from './toast-error'
@@ -30,10 +30,10 @@ export function useCreateDeployment(orgId: string) {
         ? NO_OFFER
         : undefined
 
-  const create = (name: string, offer: CatalogueOffer | undefined, done: () => void) => {
-    if (addDeployment.isPending || blocked) return
+  const create = (name: string, placement: Placement, done: () => void) => {
+    if (addDeployment.isPending || blocked || !placement.ready) return
     if (!name) return toast('Name is required')
-    const request = deploymentRequest(orgId, name, latest, offer)
+    const request = deploymentRequest(orgId, name, latest, placement.offer, placement)
     if (!request) return toast('The latest release is still loading, try again in a moment')
     addDeployment.mutate(request, {
       onSuccess: (created) => {

@@ -1,6 +1,7 @@
 import { Icon } from '@/components/mockup/icons'
 import { cn } from '@/lib/utils'
 
+import { offerAvailability } from '../adapters/availability'
 import { hostingLabel } from '../adapters/hosting'
 import { LIMIT_LABELS, formatCount } from '../adapters/limits'
 import { formatEuros } from '../adapters/price'
@@ -9,6 +10,7 @@ import { LIMIT_KEYS, type CatalogueOffer } from '../types'
 type PlanColumnsProps = {
   offers: ReadonlyArray<CatalogueOffer>
   value: string
+  users: number | null
   onValueChange: (code: string) => void
 }
 
@@ -50,7 +52,7 @@ function Indicator({ selected }: { selected: boolean }) {
   )
 }
 
-export function PlanColumns({ offers, value, onValueChange }: PlanColumnsProps) {
+export function PlanColumns({ offers, value, users, onValueChange }: PlanColumnsProps) {
   return (
     <div
       role='radiogroup'
@@ -81,7 +83,8 @@ export function PlanColumns({ offers, value, onValueChange }: PlanColumnsProps) 
       </div>
       {offers.map((offer) => {
         const selected = offer.code === value
-        const soldOut = !offer.inStock
+        const availability = offerAvailability(offer, users)
+        const soldOut = !availability.selectable
         return (
           <button
             key={offer.code}
@@ -108,7 +111,9 @@ export function PlanColumns({ offers, value, onValueChange }: PlanColumnsProps) 
             <span className='flex items-center justify-between gap-2 px-4 pt-4 pb-1'>
               <b className='text-[15px] font-medium'>{offer.name}</b>
               {soldOut ? (
-                <span className='text-[12px] text-subtle'>Out of stock</span>
+                <span className='text-[12px] text-subtle'>
+                  {availability.selectable ? null : availability.label}
+                </span>
               ) : (
                 <Indicator selected={selected} />
               )}

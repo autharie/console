@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { noLimits } from '@/domain/offers/adapters/limits'
 import type { CatalogueOffer } from '@/domain/offers/types'
 
-import { chosenOffer, deploymentRequest, sanitizeName } from './funnel'
+import { deploymentRequest, sanitizeName } from './funnel'
 
 const offer = (
   code: string,
@@ -23,6 +23,7 @@ const offer = (
   legacy: false,
   subscriptions: 0,
   inStock,
+  locations: [],
 })
 
 describe('deployment request', () => {
@@ -48,6 +49,22 @@ describe('deployment request', () => {
     })
   })
 
+  it('spec-oplace-22 sends the provider and the region with the request', () => {
+    const request = deploymentRequest('o1', 'acme', '0.9.2', offer('a', 'free'), {
+      provider: 'scaleway',
+      region: 'nl-ams',
+    })
+    expect(request).toMatchObject({ provider: 'scaleway', region: 'nl-ams' })
+  })
+
+  it('sends neither provider nor region unless both are named', () => {
+    const request = deploymentRequest('o1', 'acme', '0.9.2', offer('a', 'free'), {
+      region: 'nl-ams',
+    })
+    expect(request && 'region' in request).toBe(false)
+    expect(request && 'provider' in request).toBe(false)
+  })
+
   it('refuses to build a request without a loaded version', () => {
     expect(deploymentRequest('o1', 'x', null, offer('a', 'free'))).toBeNull()
     expect(deploymentRequest('o1', 'x', '  ', offer('a', 'free'))).toBeNull()
@@ -59,30 +76,5 @@ describe('deployment request', () => {
 
   it('keeps lowercase letters, digits and dashes in a name', () => {
     expect(sanitizeName('Acme EU_2!')).toBe('acmeeu2')
-  })
-})
-
-describe('chosen offer', () => {
-  const offers = [offer('a', 'free'), offer('b', 'standard')]
-
-  it('is the one picked', () => {
-    expect(chosenOffer(offers, 'b')?.code).toBe('b')
-  })
-
-  it('falls back to the first, and to nothing when there is none', () => {
-    expect(chosenOffer(offers, '')?.code).toBe('a')
-    expect(chosenOffer(offers, 'gone')?.code).toBe('a')
-    expect(chosenOffer([], 'a')).toBeUndefined()
-  })
-
-  it('spec-oplace-12 never picks an out of stock offer, even the one asked for', () => {
-    const mixed = [offer('a', 'free', false), offer('b', 'standard'), offer('c', 'launch')]
-    expect(chosenOffer(mixed, 'a')?.code).toBe('b')
-    expect(chosenOffer(mixed, '')?.code).toBe('b')
-    expect(chosenOffer(mixed, 'c')?.code).toBe('c')
-  })
-
-  it('spec-oplace-12 picks nothing when every offer is out of stock', () => {
-    expect(chosenOffer([offer('a', 'free', false)], 'a')).toBeUndefined()
   })
 })

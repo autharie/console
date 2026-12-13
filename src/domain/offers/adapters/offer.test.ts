@@ -36,7 +36,14 @@ describe('offer view model', () => {
       legacy: false,
       subscriptions: 0,
       inStock: true,
+      locations: [],
     })
+  })
+
+  it('reads the locations of an offer, and none from an older API', () => {
+    const locations = [{ provider: 'scaleway' as const, region: 'fr-par', in_stock: true }]
+    expect(toOffer({ ...wire(), locations })).toMatchObject({ locations })
+    expect(toOffer(wire()).locations).toEqual([])
   })
 
   it('treats a missing in_stock as in stock', () => {
