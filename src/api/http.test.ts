@@ -123,6 +123,15 @@ describe('request', () => {
     })
   })
 
+  it('shows the region text for E_REGION_NOT_BUILDABLE', async () => {
+    fetchMock.mockResolvedValue(json({ code: 'E_REGION_NOT_BUILDABLE', message: 'nope' }, 422))
+    const error = await request('post', '/x').catch((e: unknown) => e)
+    expect(error).toMatchObject({
+      code: 'E_REGION_NOT_BUILDABLE',
+      message: 'The platform cannot build a cluster in this region yet. Choose another region.',
+    })
+  })
+
   it('falls back when the error body is not JSON', async () => {
     fetchMock.mockResolvedValue(new Response('boom', { status: 502 }))
     const error = await request('get', '/x').catch((e: unknown) => e)

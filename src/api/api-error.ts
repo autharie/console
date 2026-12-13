@@ -15,6 +15,8 @@ type ErrorBody = { code?: unknown; message?: unknown }
 const MAX_MESSAGE = 300
 
 const CODE_MESSAGES: Readonly<Record<string, string>> = {
+  E_REGION_NOT_BUILDABLE:
+    'The platform cannot build a cluster in this region yet. Choose another region.',
   E_OFFER_OUT_OF_STOCK: 'This offer is out of stock. Try again later or choose another offer.',
 }
 
