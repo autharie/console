@@ -38,6 +38,7 @@ export type ThemeOperation =
   | { type: 'portal_themes.delete'; theme_id: string }
   | ActivateOperation
   | { type: 'portal_themes.deactivate' }
+  | { type: 'portal_themes.get'; theme_id: string }
   | { type: 'portal_pages.get'; theme_id: string; page_type: PageTypeId }
   | { type: 'portal_pages.put'; theme_id: string; page_type: PageTypeId; tree: FerriskeyNode[] }
 
@@ -72,6 +73,11 @@ export const activateOperation = (themeId: string): ActivateOperation & { fill: 
 })
 
 export const deactivateOperation = (): ThemeOperation => ({ type: 'portal_themes.deactivate' })
+
+export const themeGetOperation = (themeId: string): ThemeOperation => ({
+  type: 'portal_themes.get',
+  theme_id: themeId,
+})
 
 export const pageGetOperation = (themeId: string, pageType: PageTypeId): ThemeOperation => ({
   type: 'portal_pages.get',

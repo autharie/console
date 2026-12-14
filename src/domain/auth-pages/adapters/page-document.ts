@@ -22,12 +22,15 @@ const record = (value: unknown, field: string): Record<string, unknown> =>
 const pageTypeOf = (value: unknown, field: string): PageTypeId =>
   PAGE_TYPE_IDS.find((id) => id === value) ?? fail(field)
 
+export function loadedPageOf(pageType: PageTypeId, tree: unknown): LoadedPage {
+  if (!Array.isArray(tree)) return fail('tree')
+  if (tree.length === 0) return { pageType, document: seedDoc(pageType), customised: false }
+  return { pageType, document: { tree: fromFerriskey(tree) }, customised: true }
+}
+
 export function parseLoadedPage(raw: unknown): LoadedPage {
   const body = record(raw, 'body')
-  const pageType = pageTypeOf(body.page_type, 'page_type')
-  if (!Array.isArray(body.tree)) return fail('tree')
-  if (body.tree.length === 0) return { pageType, document: seedDoc(pageType), customised: false }
-  return { pageType, document: { tree: fromFerriskey(body.tree) }, customised: true }
+  return loadedPageOf(pageTypeOf(body.page_type, 'page_type'), body.tree)
 }
 
 export function parseSavedPage(raw: unknown): PageTypeId {
