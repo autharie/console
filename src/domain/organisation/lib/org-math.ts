@@ -1,6 +1,7 @@
 import { fmt } from '@/lib/seeded'
 import type { Deployment } from '@/domain/shared/types'
 
+import { formatDayTime } from '../adapters/format'
 import { isBehind } from '../adapters/release'
 
 import type { AttentionItem, AttentionKind } from '../types'
@@ -52,6 +53,16 @@ export function buildAttention(
         action: { type: 'retry', deploymentId: d.id },
       })
     )
+  deployments.forEach((d) => {
+    if (!d.unreachableSince) return
+    items.push({
+      key: `unreachable-${d.id}`,
+      kind: 'er',
+      title: `${d.name} is not answering health checks`,
+      detail: `No answer since ${formatDayTime(d.unreachableSince)} UTC.`,
+      action: { type: 'none' },
+    })
+  })
   deployments.filter(isOverQuota).forEach((d) => {
     const over = forecastOf(d) - d.maxMau
     const starter =

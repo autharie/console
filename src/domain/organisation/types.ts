@@ -130,4 +130,5 @@ export type AttentionItem = {
     | { type: 'plan' }
     | { type: 'upgrade'; deploymentId: string }
     | { type: 'pilot' }
+    | { type: 'none' }
 }

@@ -22,6 +22,7 @@ const ICON: Record<AttentionItem['action']['type'], IconName> = {
   plan: 'tri',
   upgrade: 'up',
   pilot: 'info',
+  none: 'alert',
 }
 
 const TONE = { er: 'text-er', wa: 'text-wa', in: 'text-info' }
@@ -46,6 +47,7 @@ function Actions({
       </>
     )
   }
+  if (action.type === 'none') return null
   if (action.type === 'upgrade') {
     return (
       <Button size='sm' onClick={() => onUpgrade(action.deploymentId)}>

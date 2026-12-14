@@ -801,7 +801,7 @@ export namespace Schemas {
   export type DeploymentFeature = { feature: IamFeature; open: boolean };
   export type TierCode = string;
   export type DeploymentFeaturesResponse = { features: Array<DeploymentFeature>; tier: TierCode };
-  export type DeploymentView = Deployment & Partial<{ hostname: string | null }>;
+  export type DeploymentView = Deployment & Partial<{ hostname: string | null; unreachable_since: string | null }>;
   export type DeploymentPowerResponse = { data: DeploymentView };
   export type QuotaKind = "users" | "mcp_servers" | "policies" | "webhooks";
   export type Quota = { max: number; type: "limited" } | { type: "unlimited" };
