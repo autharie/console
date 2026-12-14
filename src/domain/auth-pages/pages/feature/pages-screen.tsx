@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { QueryError } from '@/domain/branding/pages/feature/query-error'
 import { realmPath } from '@/lib/nav'
 
+import { paletteView } from '../../adapters/theme'
 import { PAGE_TYPES } from '../../data/page-types'
 import { seedTree } from '../../model/seed'
 import { allPagesReady, isCustomised, pageStatus } from '../../model/status'
@@ -44,13 +45,14 @@ export function AuthPagesScreen() {
     saved: isCustomised(pages, p.id),
     dest: realmPath(ids.orgId, ids.deploymentId, ids.realmId, `branding/pages/${p.id}/edit`),
   }))
+  const theme = paletteView(data.theme)
   return (
     <PagesList
-      theme={data.theme}
+      theme={theme}
       live={data.live}
       cards={cards}
       allReady={allPagesReady(pages)}
-      renderSaved={(id) => <SavedThumb pageType={id} theme={data.theme} />}
+      renderSaved={(id) => <SavedThumb pageType={id} theme={theme} />}
       onPublish={() => publishTheme(publish.mutateAsync)}
     />
   )

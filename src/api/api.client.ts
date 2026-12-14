@@ -708,6 +708,7 @@ export namespace Schemas {
   export type ThemeTokens = Partial<{
     borders: null | ThemeBorders;
     colors: null | ThemeColors;
+    darkColors: null | ThemeColors;
     fonts: null | ThemeFonts;
     spacing: null | ThemeSpacing;
   }>;

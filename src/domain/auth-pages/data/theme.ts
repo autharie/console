@@ -1,4 +1,4 @@
-import type { AuthTheme, FontKey, ThemeMode } from '../types'
+import type { AuthTheme, FontKey, Palette, ThemeMode } from '../types'
 
 export const DEFAULT_THEME: AuthTheme = {
   c: '#5B3CE6',
@@ -8,9 +8,10 @@ export const DEFAULT_THEME: AuthTheme = {
   radius: 12,
   font: 'roboto',
   mode: 'light',
+  dark: null,
 }
 
-export const MODE_SURFACES: Record<ThemeMode, Pick<AuthTheme, 'bg' | 'card' | 'text'>> = {
+export const MODE_SURFACES: Record<ThemeMode, Omit<Palette, 'c'>> = {
   light: { bg: '#F4F2F5', card: '#FFFFFF', text: '#221F27' },
   dark: { bg: '#0F0E15', card: '#1A1820', text: '#F4F2F7' },
 }
@@ -31,6 +32,11 @@ export const PRIMARY_SWATCHES = ['#5B3CE6', '#0E7C66', '#1D4ED8', '#C2410C', '#1
 export const BACKGROUND_SWATCHES: Record<ThemeMode, ReadonlyArray<string>> = {
   light: ['#F4F2F5', '#FFFFFF', '#EEF6F3', '#EEF2FF'],
   dark: ['#0F0E15', '#14121C', '#0B1220', '#111827'],
+}
+
+export const SURFACE_SWATCHES: Record<ThemeMode, ReadonlyArray<string>> = {
+  light: ['#FFFFFF', '#F4F2F5', '#221F27'],
+  dark: ['#1A1820', '#0F0E15', '#F4F2F7'],
 }
 
 export const RADIUS_OPTIONS: ReadonlyArray<readonly [number, string]> = [
