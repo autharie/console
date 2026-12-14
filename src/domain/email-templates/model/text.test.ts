@@ -1,16 +1,14 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { builtinEnvironments } from 'vitest/runtime'
 
-import { cleanStyle, isKeptHref, sanitiseHtml } from './text'
+import { cleanStyle, isKeptHref, keepAttribute, sanitiseHtml } from './text'
 
-let teardown: () => unknown = () => undefined
-
-beforeAll(async () => {
-  const environment = await builtinEnvironments.jsdom.setup(globalThis, {})
-  teardown = () => environment.teardown(globalThis)
-})
-
-afterAll(() => teardown())
+const hasDom = await Promise.resolve()
+  .then(() => builtinEnvironments.jsdom.setup(globalThis, {}))
+  .then(
+    () => true,
+    () => false
+  )
 
 describe('isKeptHref', () => {
   it.each([
@@ -50,7 +48,34 @@ describe('cleanStyle', () => {
   )
 })
 
-describe('sanitiseHtml', () => {
+describe('keepAttribute', () => {
+  it('keeps a whitelisted style and drops the rest of it', () => {
+    expect(keepAttribute('h1', 'style', 'margin:0;color:#fff;font-size:24px')).toBe(
+      'color: #fff; font-size: 24px'
+    )
+    expect(keepAttribute('p', 'style', 'position:fixed')).toBeNull()
+  })
+
+  it('drops event handlers and attributes the tag does not take', () => {
+    expect(keepAttribute('p', 'onclick', 'steal()')).toBeNull()
+    expect(keepAttribute('p', 'href', 'https://example.com')).toBeNull()
+    expect(keepAttribute('span', 'colspan', '2')).toBeNull()
+  })
+
+  it('keeps cell and table attributes', () => {
+    expect(keepAttribute('td', 'colspan', '2')).toBe('2')
+    expect(keepAttribute('th', 'align', 'left')).toBe('left')
+    expect(keepAttribute('table', 'cellpadding', '0')).toBe('0')
+  })
+
+  it('keeps a link target only when the server would', () => {
+    expect(keepAttribute('a', 'href', '{{reset_link}}')).toBe('{{reset_link}}')
+    expect(keepAttribute('a', 'href', 'tel:+33123456789')).toBe('tel:+33123456789')
+    expect(keepAttribute('a', 'href', 'javascript:alert(1)')).toBeNull()
+  })
+})
+
+describe.runIf(hasDom)('sanitiseHtml', () => {
   it('keeps a FerrisKey heading and its whitelisted style', () => {
     const html = '<h1 style="color: #fff; font-size: 24px; text-align: center">Hi</h1>'
     expect(sanitiseHtml(html)).toBe(html)

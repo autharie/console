@@ -108,7 +108,7 @@ export function cleanStyle(style: string) {
     .join('; ')
 }
 
-function keepAttribute(tag: string, name: string, value: string): string | null {
+export function keepAttribute(tag: string, name: string, value: string): string | null {
   if (name === 'style') return cleanStyle(value) || null
   if (!TAG_ATTRIBUTES[tag]?.includes(name)) return null
   if (name === 'href') return isKeptHref(value) ? value : null
