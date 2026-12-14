@@ -7,8 +7,8 @@ import {
   useUpdateEmailTemplate,
 } from '@/api/email-template.api'
 import { EmptyState } from '@/components/mockup'
+import { BuilderSkeleton } from '@/components/mockup/builder-skeleton'
 import { confirmDialog, openNotes, toast } from '@/components/mockup/layer'
-import { Spinner } from '@/components/ui/spinner'
 import { QueryError } from '@/domain/branding/pages/feature/query-error'
 import { messageOf } from '@/domain/identity/lib/errors'
 import { go, realmPath, withSearch } from '@/lib/nav'
@@ -369,11 +369,7 @@ export function EmailBuilderPage() {
         </div>
       )
     }
-    return (
-      <div className='grid h-full place-items-center'>
-        <Spinner />
-      </div>
-    )
+    return <BuilderSkeleton canvas='email' hint='Asking the data plane for the template…' />
   }
   if ('error' in opened) {
     return (

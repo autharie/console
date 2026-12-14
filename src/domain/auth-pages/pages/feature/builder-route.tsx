@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 
 import { useAuthPageDoc, useAuthTheme } from '@/api/auth-pages.api'
 import { go, realmPath } from '@/lib/nav'
-import { Skeleton } from '@/components/ui/skeleton'
+import { BuilderSkeleton } from '@/components/mockup/builder-skeleton'
 import { QueryError } from '@/domain/branding/pages/feature/query-error'
 
 import { PAGE_TYPE_IDS } from '../../types'
@@ -37,7 +37,9 @@ export function BuilderRoute() {
       />
     )
   }
-  if (!theme.data || !page.data) return <Skeleton className='h-96 w-full' />
+  if (!theme.data || !page.data) {
+    return <BuilderSkeleton canvas='page' hint='Asking the data plane for the page…' />
+  }
   return (
     <BuilderScreen
       key={type}
