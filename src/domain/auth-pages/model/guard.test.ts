@@ -90,7 +90,7 @@ describe('checkDocument', () => {
     const doc = (p: BlockNode['p']): PageDoc => ({ tree: [leaf({ p })] })
     expect(checkDocument(doc({ gap: 12, bg: '#fff' }))).toBeNull()
     expect(checkDocument(doc({ bg: 'red;' }))).toBe(
-      'tree[0].props.backgroundColor is not a plain CSS value'
+      'tree[0].children[0].props.backgroundColor is not a plain CSS value'
     )
   })
 

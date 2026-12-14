@@ -5,7 +5,7 @@ import { createNode } from '../model/create-node'
 import { seedTree } from '../model/seed'
 import { PAGE_TYPE_IDS } from '../types'
 import type { BlockNode } from '../types'
-import { fromFerriskey, toFerriskey, type FerriskeyNode } from './ferriskey-tree'
+import { FRAME_ID, fromFerriskey, toFerriskey, type FerriskeyNode } from './ferriskey-tree'
 
 const node = (over: Partial<BlockNode> & Pick<BlockNode, 'type'>): BlockNode => ({
   id: 'n',
@@ -21,7 +21,9 @@ const fk = (over: Partial<FerriskeyNode> & Pick<FerriskeyNode, 'type'>): Ferrisk
   ...over,
 })
 
-const one = (input: BlockNode): FerriskeyNode => toFerriskey([input])[0]
+const unframed = (tree: BlockNode[]): FerriskeyNode[] => toFerriskey(tree)[0]?.children ?? []
+
+const one = (input: BlockNode): FerriskeyNode => unframed([input])[0]
 
 describe('round trip from the console', () => {
   it.each(PAGE_TYPE_IDS.map((t) => [t] as const))('seed of %s', (type) => {
@@ -94,7 +96,7 @@ describe('round trip from FerrisKey', () => {
   ]
 
   it('writes back what it read', () => {
-    expect(toFerriskey(fromFerriskey(tree))).toEqual(tree)
+    expect(unframed(fromFerriskey(tree))).toEqual(tree)
   })
 
   it('turns unknown types into foreign nodes holding the original', () => {
@@ -371,6 +373,75 @@ describe('malformed input', () => {
   it('keeps a known type with a broken shape as foreign', () => {
     const odd = { id: 'a', type: 'text', props: 'no' }
     expect(fromFerriskey([odd])[0]).toEqual({ id: 'a', type: 'foreign', p: {}, raw: odd })
-    expect(toFerriskey(fromFerriskey([odd]))).toEqual([odd])
+    expect(unframed(fromFerriskey([odd]))).toEqual([odd])
+  })
+})
+
+const FRAME_PROPS = {
+  display: 'flex',
+  direction: 'column',
+  justifyContent: 'center',
+  minHeight: '100vh',
+}
+
+const framed = (children: FerriskeyNode[]): FerriskeyNode =>
+  fk({ id: FRAME_ID, type: 'div', props: FRAME_PROPS, children })
+
+describe('page frame', () => {
+  it('wraps the nodes in the frame', () => {
+    const tree = [node({ id: 'a', type: 'spacer', p: { h: 8 } })]
+    expect(toFerriskey(tree)).toEqual([framed(unframed(tree))])
+    expect(toFerriskey(tree)[0].styles).toEqual({})
+  })
+
+  it('never wraps an empty tree', () => {
+    expect(toFerriskey([])).toEqual([])
+  })
+
+  it('reads a framed tree as its children', () => {
+    const child = fk({ id: 'a', type: 'spacer', props: { height: '8px' } })
+    expect(fromFerriskey([framed([child])])).toEqual([{ id: 'a', type: 'spacer', p: { h: 8 } }])
+  })
+
+  it('reads an unframed tree as it is', () => {
+    const child = fk({ id: 'a', type: 'spacer', props: { height: '8px' } })
+    expect(fromFerriskey([child])).toEqual([{ id: 'a', type: 'spacer', p: { h: 8 } }])
+  })
+
+  it('keeps a lone div of another id as a foreign block', () => {
+    const lone = fk({ id: 'other', type: 'div', children: [] })
+    expect(fromFerriskey([lone])).toEqual([{ id: 'other', type: 'foreign', p: {}, raw: lone }])
+  })
+
+  it('does not unwrap a frame with a sibling', () => {
+    const sibling = fk({ id: 'a', type: 'spacer', props: { height: '8px' } })
+    const read = fromFerriskey([framed([]), sibling])
+    expect(read.map((n) => n.id)).toEqual([FRAME_ID, 'a'])
+    expect(read[0].type).toBe('foreign')
+  })
+
+  it('does not unwrap a frame that is not a div', () => {
+    const odd = fk({ id: FRAME_ID, type: 'container' })
+    expect(fromFerriskey([odd])[0].id).toBe(FRAME_ID)
+    expect(fromFerriskey([odd])[0].type).toBe('container')
+  })
+})
+
+describe('heading size', () => {
+  it('sends the size of a new heading', () => {
+    const heading = createNode('heading', { p: { level: 1, fs: 30 } })
+    expect(one(heading).props).toMatchObject({ level: '1', fontSize: '30px' })
+    expect(one(createNode('heading')).props.fontSize).toBe('24px')
+  })
+
+  it('sends no fontSize for a heading without fs', () => {
+    expect(one(node({ type: 'heading', p: { level: 2 } })).props).not.toHaveProperty('fontSize')
+  })
+
+  it('reads fontSize back into fs', () => {
+    const read = fromFerriskey([
+      fk({ id: 'h', type: 'heading', props: { level: '3', fontSize: '20px' }, content: 'x' }),
+    ])
+    expect(read[0].p).toEqual({ level: 3, fs: 20 })
   })
 })

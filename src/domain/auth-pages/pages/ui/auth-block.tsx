@@ -36,7 +36,7 @@ const emptyZone =
   'm-0 grid min-h-14 place-items-center rounded-md border border-dashed border-neutral-300 font-sans text-[12.5px] text-neutral-500'
 
 const HEADING_TAGS = ['h1', 'h2', 'h3', 'h4'] as const
-const HEADING_SIZES = [28, 22, 18, 16] as const
+const UNSIZED_HEADING = 16
 
 const SAMPLE_PROVIDERS = ['Google', 'GitHub']
 
@@ -131,11 +131,13 @@ function Button({ label, variant, full, lead }: ButtonProps) {
 const flexAlignOf = (ta: string | undefined): CSSProperties['alignItems'] =>
   ta === 'center' ? 'center' : ta === 'right' ? 'flex-end' : 'flex-start'
 
-const flexColumn = (gap: number, padding: string, extra?: CSSProperties): CSSProperties => ({
+const CARD_PADDING = 24
+const CARD_GAP = 20
+
+const flexColumn = (gap: number, extra?: CSSProperties): CSSProperties => ({
   display: 'flex',
   flexDirection: 'column',
   gap,
-  padding,
   ...extra,
 })
 
@@ -203,6 +205,7 @@ export function AuthBlock({ node, hideErrors }: Props) {
           dir='column'
           className='w-full rounded-[var(--pr)] border border-[rgb(128_128_128/0.28)] bg-[var(--pcard)] text-[var(--ptx)] shadow-[0_8px_24px_rgba(0,0,0,0.07)]'
           style={{
+            ...flexColumn(CARD_GAP, { padding: CARD_PADDING }),
             maxWidth: clampNumber(p.maxw, 440, 260, 720),
             margin: p.align === 'left' ? '0 auto 0 0' : '0 auto',
           }}
@@ -215,7 +218,7 @@ export function AuthBlock({ node, hideErrors }: Props) {
         <Shell
           node={node}
           dir='column'
-          style={flexColumn(clampNumber(p.gap, 6, 0, 40), '24px 24px 0', {
+          style={flexColumn(clampNumber(p.gap, 6, 0, 40), {
             textAlign: textAlignOf(p.ta),
             alignItems: flexAlignOf(p.ta),
           })}
@@ -225,7 +228,7 @@ export function AuthBlock({ node, hideErrors }: Props) {
       )
     case 'card-content':
       return (
-        <Shell node={node} dir='column' style={flexColumn(clampNumber(p.gap, 12, 0, 40), '24px')}>
+        <Shell node={node} dir='column' style={flexColumn(clampNumber(p.gap, 12, 0, 40))}>
           {body}
         </Shell>
       )
@@ -234,11 +237,10 @@ export function AuthBlock({ node, hideErrors }: Props) {
         <Shell
           node={node}
           dir='column'
-          style={flexColumn(
-            clampNumber(p.gap, 8, 0, 40),
-            `0 24px ${kids.length ? 24 : editor ? 12 : 0}px`,
-            { textAlign: textAlignOf(p.ta), alignItems: flexAlignOf(p.ta) }
-          )}
+          style={flexColumn(clampNumber(p.gap, 8, 0, 40), {
+            textAlign: textAlignOf(p.ta),
+            alignItems: flexAlignOf(p.ta),
+          })}
         >
           {body}
         </Shell>
@@ -248,7 +250,8 @@ export function AuthBlock({ node, hideErrors }: Props) {
       return (
         <Shell node={node}>
           {text(HEADING_TAGS[level - 1], 'm-0 leading-tight text-[var(--ptx)]', {
-            fontSize: HEADING_SIZES[level - 1],
+            fontSize:
+              p.fs === undefined ? UNSIZED_HEADING : clampNumber(p.fs, UNSIZED_HEADING, 8, 96),
             fontWeight: clampNumber(p.fw, 500, 300, 800),
             color: p.color ? colourOr(p.color, 'inherit') : undefined,
             textAlign: textAlignOf(p.ta),

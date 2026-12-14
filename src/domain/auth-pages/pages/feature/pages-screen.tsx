@@ -10,6 +10,7 @@ import { PAGE_TYPES } from '../../data/page-types'
 import { seedTree } from '../../model/seed'
 import { allPagesReady, isCustomised, pageStatus } from '../../model/status'
 import { PagesList } from '../ui/pages-list'
+import { SavedThumb } from './saved-thumb'
 import { publishTheme } from './publish'
 import { useRealmIds } from './use-realm-ids'
 
@@ -49,6 +50,7 @@ export function AuthPagesScreen() {
       live={data.live}
       cards={cards}
       allReady={allPagesReady(pages)}
+      renderSaved={(id) => <SavedThumb pageType={id} theme={data.theme} />}
       onPublish={() => publishTheme(publish.mutateAsync)}
     />
   )
