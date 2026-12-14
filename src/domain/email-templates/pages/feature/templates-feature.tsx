@@ -7,11 +7,13 @@ import { useSearchState, useSheetFromUrl } from '@/domain/identity/pages/feature
 
 import { TemplatesPage } from '../ui/templates-page'
 import { parseTemplates } from './search'
+import { useOpenBuilder } from './use-open-builder'
 
 const SLOW_AFTER_MS = 20_000
 
 export function TemplatesFeature() {
   const [search, update] = useSearchState(parseTemplates)
+  const openBuilder = useOpenBuilder()
   useSheetFromUrl(search.sheet)
   const pageSize = search.pageSize ?? DEFAULT_PAGE_SIZE
   const page = search.page ?? 1
@@ -44,6 +46,7 @@ export function TemplatesFeature() {
             update({ pageSize: size === DEFAULT_PAGE_SIZE ? undefined : size, page: undefined })
           }
           onOpen={(t) => update({ sheet: `template:${t.id}` })}
+          onEdit={(t) => openBuilder(t.id)}
           onNew={() => update({ sheet: 'newtemplate' })}
         />
       ) : null}

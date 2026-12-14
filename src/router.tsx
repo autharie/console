@@ -18,6 +18,7 @@ import { bindNavigator, targetHref } from '@/lib/nav'
 import { brandingRoutes } from '@/routes/branding'
 import { identityRoutes } from '@/routes/identity'
 import { infraRoutes } from '@/routes/infra'
+import { mailBuilderRoutes } from '@/routes/mail-builder'
 import { themeRoutes } from '@/routes/theme'
 import { orgRoutes } from '@/routes/org'
 import { pageBuilderRoutes } from '@/routes/page-builder'
@@ -121,6 +122,7 @@ const routeTree = rootRoute.addChildren([
   ...infraRoutes,
   ...identityRoutes,
   ...brandingRoutes,
+  ...mailBuilderRoutes,
   ...themeRoutes,
   ...pageBuilderRoutes,
   ...supportRoutes,

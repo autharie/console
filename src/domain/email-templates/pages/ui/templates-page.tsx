@@ -31,6 +31,7 @@ type TemplatesPageProps = {
   onPage: (page: number) => void
   onPageSize: (size: number) => void
   onOpen: (template: TemplateSummary) => void
+  onEdit: (template: TemplateSummary) => void
   onNew: () => void
 }
 
@@ -49,6 +50,7 @@ export function TemplatesPage({
   onPage,
   onPageSize,
   onOpen,
+  onEdit,
   onNew,
 }: TemplatesPageProps) {
   return (
@@ -105,6 +107,24 @@ export function TemplatesPage({
                 key: 'updated',
                 header: 'Updated',
                 cell: (t) => <Muted>{formatDay(t.updatedAt)}</Muted>,
+              },
+              {
+                key: 'actions',
+                header: <span className='sr-only'>Actions</span>,
+                align: 'right',
+                shrink: true,
+                cell: (t) => (
+                  <Button
+                    size='sm'
+                    aria-label={`Edit ${t.name}`}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      onEdit(t)
+                    }}
+                  >
+                    Edit
+                  </Button>
+                ),
               },
             ]}
             footer={

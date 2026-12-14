@@ -1076,7 +1076,13 @@ export namespace Schemas {
     | { id: string; type: "email_templates.delete" }
     | { type: "portal_pages.list" }
     | { page_type: string; type: "portal_pages.get" }
-    | { page_type: string; tree: unknown[]; type: "portal_pages.put" };
+    | { page_type: string; tree: unknown[]; type: "portal_pages.put" }
+    | {
+        id: string;
+        name?: (string | null) | undefined;
+        structure: Record<string, unknown>;
+        type: "email_templates.update";
+      };
   export type IamPending = { status: string };
   export type IamRequestData = { request_id: string };
   export type IamRequestAccepted = { data: IamRequestData };

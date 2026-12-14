@@ -48,6 +48,27 @@ export const NOTES: NotesGroup[] = [
     ],
   },
   {
+    title: 'Éditeur d’emails',
+    items: [
+      {
+        title: 'Éditeur visuel par blocs',
+        why: 'Identity › Branding › Email templates : une ligne ouvre l’éditeur plein écran. À gauche les blocs, les modèles et l’arbre ; au centre l’email (desktop, tablette, mobile) ; à droite les réglages du bloc sélectionné.',
+      },
+      {
+        title: 'Format FerrisKey',
+        why: 'L’éditeur lit et écrit la structure du modèle telle que FerrisKey la stocke (mj-section, mj-column, mj-text…). Enregistrer l’envoie à FerrisKey ; un bloc que l’éditeur ne connaît pas (hero, wrapper, raw…) reste intact, verrouillé, et peut être déplacé ou supprimé.',
+      },
+      {
+        title: 'Glisser-déposer',
+        why: 'Un bloc se glisse depuis la liste, ou se déplace par sa poignée ou depuis l’arbre. Structure : Section › Colonne › Contenu. Un bloc lâché entre deux sections crée sa propre section.',
+      },
+      {
+        title: 'Variables et aperçu',
+        why: 'Les variables du type d’email viennent de FerrisKey et s’insèrent depuis le panneau de droite. Preview les remplace par des valeurs d’exemple. Il n’y a ni objet ni preheader dans la structure, et pas d’envoi de test.',
+      },
+    ],
+  },
+  {
     title: 'Authentication',
     items: [
       {
