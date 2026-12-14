@@ -33,14 +33,13 @@ import { toFerriskey } from '../../../adapters/ferriskey-structure'
 import { presetDoc } from '../../../model/presets'
 import { downloadFile } from '../../../lib/download'
 import { FieldFrame, NewTemplateFields } from '../../ui/template-fields'
-import { useOpenBuilder } from '../use-open-builder'
+import { openBuilderAfterSheet } from '../use-open-builder'
 
 export function NewTemplateSheet() {
   const create = useCreateEmailTemplate()
   const [draft, setDraft] = useState<TemplateDraft>(emptyTemplateDraft)
   const [checked, setChecked] = useState(false)
   const errors = checked ? templateDraftErrors(draft) : {}
-  const openBuilder = useOpenBuilder()
 
   const submit = async () => {
     setChecked(true)
@@ -69,8 +68,7 @@ export function NewTemplateSheet() {
         emailType: draft.emailType,
         structure: toFerriskey(presetDoc(draft.emailType)),
       })
-      closeLayer()
-      openBuilder(created.id)
+      openBuilderAfterSheet(created.id)
     } catch (error) {
       toast(messageOf(error))
     }
@@ -129,7 +127,6 @@ function TemplateDetailView({ template }: { template: TemplateDetail }) {
   const rename = useRenameEmailTemplate()
   const remove = useDeleteEmailTemplate()
   const exported = useExportEmailTemplate()
-  const openBuilder = useOpenBuilder()
   const [name, setName] = useState(template.name)
   const [checked, setChecked] = useState(false)
   const error = checked ? nameError(name) : undefined
@@ -195,13 +192,7 @@ function TemplateDetailView({ template }: { template: TemplateDetail }) {
               <Button variant='outlineDanger' disabled={busy} onClick={confirmDelete}>
                 Delete…
               </Button>
-              <Button
-                variant='pri'
-                onClick={() => {
-                  closeLayer()
-                  openBuilder(template.id)
-                }}
-              >
+              <Button variant='pri' onClick={() => openBuilderAfterSheet(template.id)}>
                 Edit in the builder
               </Button>
             </>
