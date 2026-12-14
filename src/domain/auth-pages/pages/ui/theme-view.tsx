@@ -71,13 +71,19 @@ export function ThemeView({
       <div className='mb-5 flex flex-wrap items-center gap-2'>
         <p className='m-0 mr-auto flex items-center gap-2 text-13 text-muted-foreground'>
           Colours, corners and font of every page of this theme.
-          {dirty ? <Tag tone='wa'>Unsaved</Tag> : <Tag tone='ok'>Saved</Tag>}
+          {saving ? (
+            <Tag tone='br'>Saving…</Tag>
+          ) : dirty ? (
+            <Tag tone='wa'>Unsaved</Tag>
+          ) : (
+            <Tag tone='ok'>Saved</Tag>
+          )}
         </p>
         <Button variant='ghost' disabled={!dirty || saving} onClick={onDiscard}>
           Discard
         </Button>
         <Button variant='pri' disabled={!dirty || saving} onClick={onSave}>
-          Save
+          {saving ? 'Saving…' : 'Save'}
         </Button>
       </div>
       <div className='grid grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] items-start gap-6 max-md:grid-cols-1'>

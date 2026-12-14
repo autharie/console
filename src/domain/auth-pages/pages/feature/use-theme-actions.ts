@@ -24,13 +24,14 @@ export function useThemeActions() {
 
   const duplicate = (themes: ReadonlyArray<ThemeSummary>, source: ThemeSummary) => {
     const copy = duplicateOf(themes, source)
-    create.mutate(copy, {
-      onSuccess: (id) => {
+    toast(`Creating ${copy.name}…`)
+    create
+      .mutateAsync(copy)
+      .then((id) => {
         toast(`${copy.name} created`)
         go(themePath(ids, id))
-      },
-      onError: rejected,
-    })
+      })
+      .catch(rejected)
   }
 
   const activateTheme = (theme: ThemeSummary) =>
@@ -38,11 +39,13 @@ export function useThemeActions() {
       title: `Activate ${theme.name}?`,
       body: 'Your users see it on their next page load.',
       confirmLabel: 'Activate',
-      onConfirm: () =>
-        activate.mutate(theme.id, {
-          onSuccess: () => toast(`${theme.name} is live`),
-          onError: rejected,
-        }),
+      onConfirm: () => {
+        toast(`Activating ${theme.name}…`)
+        activate
+          .mutateAsync(theme.id)
+          .then(() => toast(`${theme.name} is live`))
+          .catch(rejected)
+      },
     })
 
   const goBackToDefault = () =>
@@ -50,11 +53,13 @@ export function useThemeActions() {
       title: `Go back to the ${DEFAULT_THEME_LABEL}?`,
       body: 'Your users see the built-in pages on their next page load.',
       confirmLabel: 'Activate',
-      onConfirm: () =>
-        activateDefault.mutate(undefined, {
-          onSuccess: () => toast(`${DEFAULT_THEME_LABEL} is live`),
-          onError: rejected,
-        }),
+      onConfirm: () => {
+        toast(`Activating the ${DEFAULT_THEME_LABEL}…`)
+        activateDefault
+          .mutateAsync()
+          .then(() => toast(`${DEFAULT_THEME_LABEL} is live`))
+          .catch(rejected)
+      },
     })
 
   const deleteTheme = (theme: ThemeSummary, after?: () => void) =>
@@ -63,14 +68,16 @@ export function useThemeActions() {
       body: 'Its appearance and its pages are deleted. This cannot be undone.',
       confirmLabel: 'Delete theme',
       danger: true,
-      onConfirm: () =>
-        remove.mutate(theme.id, {
-          onSuccess: () => {
+      onConfirm: () => {
+        toast(`Deleting ${theme.name}…`)
+        remove
+          .mutateAsync(theme.id)
+          .then(() => {
             toast(`${theme.name} deleted`)
             after?.()
-          },
-          onError: rejected,
-        }),
+          })
+          .catch(rejected)
+      },
     })
 
   return {

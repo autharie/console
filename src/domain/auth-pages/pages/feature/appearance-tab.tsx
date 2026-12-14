@@ -44,18 +44,16 @@ export function AppearanceTab({ theme, look }: AppearanceTabProps) {
         clearDraft(key)
         toast('Changes discarded')
       }}
-      onSave={() =>
-        save.mutate(
-          { themeId: theme.id, patch },
-          {
-            onSuccess: () => {
-              clearDraft(key)
-              toast('Appearance saved')
-            },
-            onError: (error) => toast(messageOf(error)),
-          }
-        )
-      }
+      onSave={() => {
+        toast('Saving the appearance…')
+        save
+          .mutateAsync({ themeId: theme.id, patch })
+          .then(() => {
+            clearDraft(key)
+            toast('Appearance saved')
+          })
+          .catch((error: unknown) => toast(messageOf(error)))
+      }}
     />
   )
 }

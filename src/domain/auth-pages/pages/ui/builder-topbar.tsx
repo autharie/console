@@ -32,7 +32,13 @@ export function BuilderTopbar(props: TopbarProps) {
       </Button>
       <div className='flex min-w-0 items-center gap-2 text-sm'>
         <b className='font-medium'>{props.title}</b>
-        {props.dirty ? <Tag tone='wa'>Unsaved</Tag> : <Tag tone='ok'>Saved</Tag>}
+        {props.saving ? (
+          <Tag tone='br'>Saving…</Tag>
+        ) : props.dirty ? (
+          <Tag tone='wa'>Unsaved</Tag>
+        ) : (
+          <Tag tone='ok'>Saved</Tag>
+        )}
         {props.missing ? <Tag tone='er'>{props.missing} required missing</Tag> : null}
       </div>
       <span className='flex-1' />
@@ -73,7 +79,7 @@ export function BuilderTopbar(props: TopbarProps) {
         Notes
       </button>
       <Button size='sm' variant='pri' disabled={props.saving} onClick={props.onSave}>
-        Save
+        {props.saving ? 'Saving…' : 'Save'}
       </Button>
     </div>
   )
