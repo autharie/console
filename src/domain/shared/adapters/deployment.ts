@@ -27,8 +27,10 @@ const regionOf = (distribution: Schemas.Distribution) =>
   typeof distribution === 'object' && 'customer_cloud' in distribution ? 'Customer cloud' : '—'
 
 export function toDeployment(dto: Schemas.DeploymentView): Deployment | null {
-  const tone = TONES[dto.status]
-  if (!tone) return null
+  const base = TONES[dto.status]
+  if (!base) return null
+  const unreachableSince = dto.unreachable_since ?? undefined
+  const tone: Tone = unreachableSince ? { status: 'er', label: 'Unreachable' } : base
   const failure = dto.status === 'failed' ? (dto.failure_reason ?? undefined) : undefined
   return {
     id: dto.id,
@@ -46,6 +48,7 @@ export function toDeployment(dto: Schemas.DeploymentView): Deployment | null {
     updated: formatShortDate(dto.updated_at),
     updatedBy: '—',
     ...(failure ? { failure } : {}),
+    ...(unreachableSince ? { unreachableSince } : {}),
   }
 }
 

@@ -19,7 +19,9 @@ export function SpaceTabs({ route }: { route: SpaceRoute }) {
 
   const orgId = route.orgId || organisations[0]?.id || ''
   const waiting = useSupportWaiting(orgId).data ?? 0
-  const failed = deployments.filter((d) => d.orgId === orgId && d.status === 'er').length
+  const failed = deployments.filter(
+    (d) => d.orgId === orgId && d.status === 'er' && !d.unreachableSince
+  ).length
 
   const depId = route.deploymentId || deployments.find((d) => d.orgId === orgId)?.id || ''
   const realmId = route.realmId || realms.find((r) => r.deploymentId === depId)?.id || ''

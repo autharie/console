@@ -21,7 +21,13 @@ export function PendingFeature() {
   if (!deployments.data || realm) return <EmptyState>Loading…</EmptyState>
 
   const kind: PendingKind =
-    deployment?.status === 'in' ? 'provisioning' : deployment?.status === 'er' ? 'failed' : 'none'
+    deployment?.status === 'in'
+      ? 'provisioning'
+      : deployment?.unreachableSince
+        ? 'unreachable'
+        : deployment?.status === 'er'
+          ? 'failed'
+          : 'none'
 
   return <PendingPage kind={kind} name={deployment?.name ?? ''} />
 }

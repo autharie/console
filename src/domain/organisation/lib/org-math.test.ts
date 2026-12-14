@@ -38,6 +38,27 @@ describe('org math', () => {
     expect(needsAttention(deployment({ status: 'wa' }))).toBe(true)
   })
 
+  it('flags an unreachable deployment and lists it without a retry', () => {
+    const down = deployment({
+      id: 'd3',
+      name: 'down',
+      status: 'er',
+      label: 'Unreachable',
+      unreachableSince: '2026-03-02T10:07:00Z',
+    })
+    expect(needsAttention(down)).toBe(true)
+    const items = buildAttention([down], null)
+    expect(items).toEqual([
+      {
+        key: 'unreachable-d3',
+        kind: 'er',
+        title: 'down is not answering health checks',
+        detail: 'No answer since Mar 2 10:07 UTC.',
+        action: { type: 'none' },
+      },
+    ])
+  })
+
   it('compares the version against the latest release', () => {
     expect(isOutdated(deployment({}), '0.9.2')).toBe(true)
     expect(isOutdated(deployment({}), '0.9.1')).toBe(false)

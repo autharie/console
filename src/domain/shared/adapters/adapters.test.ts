@@ -35,6 +35,23 @@ describe('deployment adapter', () => {
     })
   })
 
+  it('shows a running deployment as unreachable only when the API says so', () => {
+    const since = '2026-03-02T10:00:00Z'
+    const unreachable = toDeployment({ ...baseDeployment, unreachable_since: since })
+    expect(unreachable).toMatchObject({
+      status: 'er',
+      label: 'Unreachable',
+      unreachableSince: since,
+    })
+    expect(unreachable?.failure).toBeUndefined()
+    expect(toDeployment({ ...baseDeployment, unreachable_since: null })).toMatchObject({
+      status: 'ok',
+      label: 'Running',
+    })
+    expect(toDeployment(baseDeployment)).toMatchObject({ status: 'ok', label: 'Running' })
+    expect(toDeployment(baseDeployment)?.unreachableSince).toBeUndefined()
+  })
+
   it('keeps the failure reason only for failed rows', () => {
     const failed = { ...baseDeployment, status: 'failed', failure_reason: 'no storage' }
     expect(toDeployment(failed as Schemas.DeploymentView)?.failure).toBe('no storage')

@@ -33,6 +33,7 @@ export type Deployment = {
   updated: string
   updatedBy: string
   failure?: string
+  unreachableSince?: string
   lastArchive?: string
 }
 

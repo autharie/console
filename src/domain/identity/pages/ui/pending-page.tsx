@@ -1,6 +1,6 @@
 import { Box, EmptyState } from '@/components/mockup'
 
-export type PendingKind = 'provisioning' | 'failed' | 'none'
+export type PendingKind = 'provisioning' | 'failed' | 'unreachable' | 'none'
 
 const COPY: Record<PendingKind, { title: string; text: (name: string) => string }> = {
   provisioning: {
@@ -12,6 +12,10 @@ const COPY: Record<PendingKind, { title: string; text: (name: string) => string 
     title: 'Identity is not available',
     text: (name) =>
       `${name} did not finish provisioning, so it has no identity space. Check the deployment first.`,
+  },
+  unreachable: {
+    title: 'Identity is not available',
+    text: (name) => `${name} is not answering, so its identity space cannot be shown.`,
   },
   none: {
     title: 'No realm yet',
