@@ -85,6 +85,7 @@ import {
 
 import type { Schemas } from './api.client'
 import { createApi, isApiError } from './http'
+import { createLimiter, type Limited } from './request-limiter'
 import { sharedKeys, useRealms } from './shared.api'
 
 type Scope = { orgId: string; deploymentId: string; realmId: string }
@@ -170,7 +171,32 @@ export function useRealmName() {
   }
 }
 
-export async function runIam<T>(
+const IAM_REQUESTS_AT_ONCE = 4
+
+const iamLimiters = new Map<string, Limited>()
+
+function iamLimiterOf(deploymentId: string): Limited {
+  const known = iamLimiters.get(deploymentId)
+  if (known) return known
+  const created = createLimiter(IAM_REQUESTS_AT_ONCE)
+  iamLimiters.set(deploymentId, created)
+  return created
+}
+
+export function runIam<T>(
+  scope: ScopeIds,
+  realm: string,
+  operation: Schemas.IamOperationBody,
+  parse: (value: unknown) => T,
+  signal?: AbortSignal
+): Promise<T> {
+  return iamLimiterOf(scope.deploymentId)(
+    () => sendIam(scope, realm, operation, parse, signal),
+    signal
+  )
+}
+
+async function sendIam<T>(
   scope: ScopeIds,
   realm: string,
   operation: Schemas.IamOperationBody,
