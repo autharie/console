@@ -16,11 +16,14 @@ import {
   BACKGROUND_SWATCHES,
   FONTS,
   PREVIEW_URL,
+  MODE_SURFACES,
   PRIMARY_SWATCHES,
   RADIUS_OPTIONS,
+  SURFACE_SWATCHES,
   isFontKey,
 } from '../../data/theme'
-import type { AuthTheme, BlockNode, ThemeMode } from '../../types'
+import { normaliseHex, paletteView } from '../../adapters/theme'
+import type { AuthTheme, BlockNode, Palette, ThemeMode } from '../../types'
 import { AuthPageThumb } from './auth-page'
 import { Swatches } from './swatches'
 
@@ -28,6 +31,7 @@ type ThemeViewProps = {
   theme: AuthTheme
   loginTree: BlockNode[]
   pagesDest: Target
+  darkUnsupportedBy?: string
   onPatch: (patch: Partial<AuthTheme>) => void
   onMode: (mode: ThemeMode) => void
   onDiscard: () => void
@@ -40,11 +44,24 @@ export function ThemeView({
   theme,
   loginTree,
   pagesDest,
+  darkUnsupportedBy,
   onPatch,
   onMode,
   onDiscard,
   onPublish,
 }: ThemeViewProps) {
+  const editsDark = theme.mode === 'dark' && theme.dark !== null
+  const viewed: Palette = editsDark && theme.dark ? theme.dark : theme
+  const hideColours = theme.mode === 'dark' && theme.dark === null
+  const patchColours = (patch: Partial<Palette>) => {
+    const checked: Partial<Palette> = {}
+    for (const key of ['c', 'bg', 'card', 'text'] as const) {
+      const value = patch[key]
+      if (value !== undefined) checked[key] = normaliseHex(value) ?? value
+    }
+    if (editsDark && theme.dark) onPatch({ dark: { ...theme.dark, ...checked } })
+    else onPatch(checked)
+  }
   return (
     <>
       <PageHeader
@@ -63,7 +80,7 @@ export function ThemeView({
       />
       <div className='grid grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] items-start gap-6 max-md:grid-cols-1'>
         <div>
-          <Field label='Mode'>
+          <Field label='Palette'>
             <Segmented
               value={theme.mode}
               onValueChange={onMode}
@@ -73,22 +90,77 @@ export function ThemeView({
               ]}
             />
           </Field>
-          <Field label='Primary colour'>
-            <Swatches
-              label='Primary colour'
-              colours={PRIMARY_SWATCHES}
-              value={theme.c}
-              onPick={(c) => onPatch({ c })}
-            />
-          </Field>
-          <Field label='Page background'>
-            <Swatches
-              label='Page background'
-              colours={BACKGROUND_SWATCHES[theme.mode]}
-              value={theme.bg}
-              onPick={(bg) => onPatch({ bg })}
-            />
-          </Field>
+          {theme.mode === 'dark' && darkUnsupportedBy ? (
+            <Callout tone='wa' icon='tri' className='mb-3'>
+              The dark palette applies from FerrisKey 0.12.0. This deployment runs{' '}
+              {darkUnsupportedBy}.
+            </Callout>
+          ) : null}
+          {hideColours ? (
+            <Callout
+              tone='neutral'
+              icon='info'
+              className='mb-3'
+              actions={
+                <Button
+                  size='sm'
+                  onClick={() => onPatch({ dark: { ...MODE_SURFACES.dark, c: theme.c } })}
+                >
+                  Add dark palette
+                </Button>
+              }
+            >
+              This theme has no dark palette. Visitors whose system is dark see the light colours.
+            </Callout>
+          ) : (
+            <>
+              <Field label='Primary colour'>
+                <Swatches
+                  label='Primary colour'
+                  colours={PRIMARY_SWATCHES}
+                  value={viewed.c}
+                  onPick={(c) => patchColours({ c })}
+                  custom
+                />
+              </Field>
+              <Field label='Page background'>
+                <Swatches
+                  label='Page background'
+                  colours={BACKGROUND_SWATCHES[theme.mode]}
+                  value={viewed.bg}
+                  onPick={(bg) => patchColours({ bg })}
+                  custom
+                />
+              </Field>
+              <Field label='Card background'>
+                <Swatches
+                  label='Card background'
+                  colours={SURFACE_SWATCHES[theme.mode]}
+                  value={viewed.card}
+                  onPick={(card) => patchColours({ card })}
+                  custom
+                />
+              </Field>
+              <Field label='Text colour'>
+                <Swatches
+                  label='Text colour'
+                  colours={SURFACE_SWATCHES[theme.mode]}
+                  value={viewed.text}
+                  onPick={(text) => patchColours({ text })}
+                  custom
+                />
+              </Field>
+              {editsDark ? (
+                <Button
+                  variant='outlineDanger'
+                  className='mb-3'
+                  onClick={() => onPatch({ dark: null })}
+                >
+                  Remove dark palette
+                </Button>
+              ) : null}
+            </>
+          )}
           <Field label='Corner radius'>
             <Segmented
               value={String(theme.radius)}
@@ -138,7 +210,7 @@ export function ThemeView({
             ))}
             <span className='ml-2'>{PREVIEW_URL}</span>
           </div>
-          <AuthPageThumb tree={loginTree} theme={theme} width={1000} height={760} />
+          <AuthPageThumb tree={loginTree} theme={paletteView(theme)} width={1000} height={760} />
         </div>
       </div>
     </>

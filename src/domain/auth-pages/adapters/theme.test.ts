@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest'
 
 import type { Schemas } from '@/api/api.client'
 
-import { DEFAULT_THEME } from '../data/theme'
+import { DEFAULT_THEME, MODE_SURFACES } from '../data/theme'
 import {
   contrastLabel,
   contrastRatio,
   luminanceOf,
   liveOf,
   normaliseHex,
+  paletteView,
   pickThemeFields,
   pickTheme,
   themeFromTokens,
@@ -40,6 +41,27 @@ describe('theme adapter', () => {
       radius: 20,
       font: 'mono',
       mode: 'dark',
+      dark: null,
+    })
+  })
+
+  it('reads the dark palette, falling back on dark surfaces and the light primary', () => {
+    const theme = themeFromTokens(
+      {
+        colors: { primaryButton: '#0e7c66' },
+        darkColors: { pageBackground: '#000011', bodyText: 'nope' },
+      },
+      DEFAULT_THEME
+    )
+    expect(theme.dark).toEqual({
+      c: '#0E7C66',
+      bg: '#000011',
+      card: MODE_SURFACES.dark.card,
+      text: MODE_SURFACES.dark.text,
+    })
+    expect(themeFromTokens({ darkColors: {} }, DEFAULT_THEME).dark).toEqual({
+      c: DEFAULT_THEME.c,
+      ...MODE_SURFACES.dark,
     })
   })
 
@@ -77,6 +99,86 @@ describe('theme adapter', () => {
     expect(next.borders).toBeUndefined()
   })
 
+  it('writes every palette field, links follow the primary colour', () => {
+    const palette = { c: '#0E7C66', bg: '#EEF6F3', card: '#FFFFFF', text: '#221F27' }
+    const next = tokensWithTheme({}, { ...palette, dark: null })
+    expect(next.colors).toEqual({
+      primaryButton: '#0E7C66',
+      primaryButtonLabel: '#FFFFFF',
+      links: '#0E7C66',
+      pageBackground: '#EEF6F3',
+      widgetBackground: '#FFFFFF',
+      bodyText: '#221F27',
+    })
+    expect('darkColors' in next).toBe(false)
+  })
+
+  it('writes the dark palette into darkColors and keeps its other keys', () => {
+    const current: Schemas.ThemeTokens = {
+      colors: { error: '#ff0000' },
+      darkColors: { error: '#aa0000', socialButtonLabel: '#123456' },
+    }
+    const dark = { c: '#FFFF00', bg: '#0F0E15', card: '#1A1820', text: '#F4F2F7' }
+    const next = tokensWithTheme(current, { dark })
+    expect(next.darkColors).toEqual({
+      error: '#aa0000',
+      socialButtonLabel: '#123456',
+      primaryButton: '#FFFF00',
+      primaryButtonLabel: '#000000',
+      links: '#FFFF00',
+      pageBackground: '#0F0E15',
+      widgetBackground: '#1A1820',
+      bodyText: '#F4F2F7',
+    })
+    expect(next.colors).toEqual({ error: '#ff0000' })
+  })
+
+  it('removes darkColors when the dark palette is null, keeps it when untouched', () => {
+    const current: Schemas.ThemeTokens = { darkColors: { error: '#aa0000' } }
+    expect('darkColors' in tokensWithTheme(current, { dark: null })).toBe(false)
+    expect(tokensWithTheme(current, { c: '#000000' }).darkColors).toEqual({ error: '#aa0000' })
+  })
+
+  it('keeps unknown token keys at root and inside the palettes', () => {
+    const current = {
+      extra: { a: 1 },
+      colors: { mystery: '#123456' },
+      darkColors: { mystery: '#654321' },
+      borders: { mystery: 3 },
+    } as Schemas.ThemeTokens
+    const next = tokensWithTheme(current, {
+      c: '#000000',
+      radius: 6,
+      dark: { c: '#FFFFFF', ...MODE_SURFACES.dark },
+    })
+    expect(next).toMatchObject({
+      extra: { a: 1 },
+      colors: { mystery: '#123456', links: '#000000' },
+      darkColors: { mystery: '#654321', links: '#FFFFFF' },
+      borders: { mystery: 3, widgetRadius: 6 },
+    })
+  })
+
+  it('round-trips a theme with and without a dark palette', () => {
+    const dark = { c: '#FFFF00', bg: '#0F0E15', card: '#1A1820', text: '#F4F2F7' }
+    const withDark = { ...DEFAULT_THEME, c: '#0E7C66', radius: 20, dark }
+    const back = themeFromTokens(tokensWithTheme({}, pickThemeFields(withDark)), DEFAULT_THEME)
+    expect(back).toEqual(withDark)
+    const without = { ...withDark, dark: null }
+    expect(themeFromTokens(tokensWithTheme({}, pickThemeFields(without)), DEFAULT_THEME)).toEqual(
+      without
+    )
+  })
+
+  it('shows the viewed palette', () => {
+    const dark = { c: '#FFFF00', bg: '#0F0E15', card: '#1A1820', text: '#F4F2F7' }
+    const theme = { ...DEFAULT_THEME, dark }
+    expect(paletteView(theme)).toBe(theme)
+    expect(paletteView({ ...theme, mode: 'dark' })).toMatchObject({ ...dark, radius: 12 })
+    const bare = { ...DEFAULT_THEME, mode: 'dark' as const }
+    expect(paletteView(bare)).toBe(bare)
+  })
+
   it('derives a readable label colour', () => {
     expect(contrastLabel('#FFFFFF')).toBe('#000000')
     expect(contrastLabel('#5B3CE6')).toBe('#FFFFFF')
@@ -110,9 +212,12 @@ describe('theme adapter', () => {
   })
 
   it('keeps only the API-backed fields of a draft', () => {
-    expect(pickThemeFields({ c: '#111111', font: 'mono', mode: 'dark', radius: 6 })).toEqual({
+    expect(
+      pickThemeFields({ c: '#111111', font: 'mono', mode: 'dark', radius: 6, dark: null })
+    ).toEqual({
       c: '#111111',
       radius: 6,
+      dark: null,
     })
   })
 })

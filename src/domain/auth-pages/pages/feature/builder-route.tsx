@@ -6,6 +6,7 @@ import { go, realmPath } from '@/lib/nav'
 import { BuilderSkeleton } from '@/components/mockup/builder-skeleton'
 import { QueryError } from '@/domain/branding/pages/feature/query-error'
 
+import { paletteView } from '../../adapters/theme'
 import { PAGE_TYPE_IDS } from '../../types'
 import { BuilderScreen } from './builder-screen'
 import { parseBuilderSearch } from './builder-search'
@@ -45,7 +46,7 @@ export function BuilderRoute() {
       key={type}
       pageType={type}
       initial={page.data.document}
-      theme={theme.data.theme}
+      theme={paletteView(theme.data.theme)}
       ids={ids}
       search={search}
     />

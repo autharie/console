@@ -1,10 +1,11 @@
 import type { Schemas } from '@/api/api.client'
 
-import type { AuthTheme, PublishState } from '../types'
+import { MODE_SURFACES } from '../data/theme'
+import type { AuthTheme, Palette, PublishState } from '../types'
 
-export type ThemeFields = Pick<AuthTheme, 'c' | 'bg' | 'card' | 'text' | 'radius'>
+export type ThemeFields = Pick<AuthTheme, 'c' | 'bg' | 'card' | 'text' | 'radius' | 'dark'>
 
-export const THEME_FIELD_KEYS = ['c', 'bg', 'card', 'text', 'radius'] as const
+export const THEME_FIELD_KEYS = ['c', 'bg', 'card', 'text', 'radius', 'dark'] as const
 
 export const DEFAULT_THEME_NAME = 'Default'
 
@@ -36,40 +37,69 @@ export function contrastLabel(hex: string): string {
 
 export function themeFromTokens(tokens: Schemas.ThemeTokens, fallback: AuthTheme): AuthTheme {
   const colors = tokens.colors
-  return {
-    ...fallback,
+  const light: Palette = {
     c: normaliseHex(colors?.primaryButton) ?? fallback.c,
     bg: normaliseHex(colors?.pageBackground) ?? fallback.bg,
     card: normaliseHex(colors?.widgetBackground) ?? fallback.card,
     text: normaliseHex(colors?.bodyText) ?? fallback.text,
+  }
+  const night = tokens.darkColors
+  const dark: Palette | null = night
+    ? {
+        c: normaliseHex(night.primaryButton) ?? light.c,
+        bg: normaliseHex(night.pageBackground) ?? MODE_SURFACES.dark.bg,
+        card: normaliseHex(night.widgetBackground) ?? MODE_SURFACES.dark.card,
+        text: normaliseHex(night.bodyText) ?? MODE_SURFACES.dark.text,
+      }
+    : null
+  return {
+    ...fallback,
+    ...light,
+    dark,
     radius: tokens.borders?.widgetRadius ?? fallback.radius,
   }
+}
+
+function paletteColors(
+  current: Schemas.ThemeColors | null | undefined,
+  patch: Partial<Palette>
+): Schemas.ThemeColors {
+  const colors: Schemas.ThemeColors = { ...current }
+  if (patch.c !== undefined) {
+    colors.primaryButton = patch.c
+    colors.primaryButtonLabel = contrastLabel(patch.c)
+    colors.links = patch.c
+  }
+  if (patch.bg !== undefined) colors.pageBackground = patch.bg
+  if (patch.card !== undefined) colors.widgetBackground = patch.card
+  if (patch.text !== undefined) colors.bodyText = patch.text
+  return colors
 }
 
 export function tokensWithTheme(
   current: Schemas.ThemeTokens,
   patch: Partial<ThemeFields>
 ): Schemas.ThemeTokens {
-  const colors: Schemas.ThemeColors = { ...current.colors }
+  const { darkColors: currentDark, ...rest } = current
+  const colors = paletteColors(current.colors, patch)
   const borders: Schemas.ThemeBorders = { ...current.borders }
-  if (patch.c !== undefined) {
-    colors.primaryButton = patch.c
-    colors.primaryButtonLabel = contrastLabel(patch.c)
-  }
-  if (patch.bg !== undefined) colors.pageBackground = patch.bg
-  if (patch.card !== undefined) colors.widgetBackground = patch.card
-  if (patch.text !== undefined) colors.bodyText = patch.text
   if (patch.radius !== undefined) {
     borders.widgetRadius = patch.radius
     borders.buttonRadius = patch.radius
     borders.inputRadius = patch.radius
   }
+  const darkColors =
+    patch.dark === undefined ? currentDark : patch.dark && paletteColors(currentDark, patch.dark)
   return {
-    ...current,
+    ...rest,
     ...(Object.keys(colors).length ? { colors } : {}),
     ...(Object.keys(borders).length ? { borders } : {}),
+    ...(darkColors ? { darkColors } : {}),
   }
 }
+
+export const paletteView = (theme: AuthTheme): AuthTheme =>
+  theme.mode === 'dark' && theme.dark ? { ...theme, ...theme.dark } : theme
 
 export function pickTheme(themes: ReadonlyArray<Schemas.ThemeView>): Schemas.ThemeView | null {
   const named = themes.find((t) => t.name.toLowerCase() === DEFAULT_THEME_NAME.toLowerCase())

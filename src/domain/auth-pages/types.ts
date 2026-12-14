@@ -127,14 +127,13 @@ export type ThemeMode = 'light' | 'dark'
 
 export type FontKey = 'roboto' | 'arial' | 'georgia' | 'mono'
 
-export type AuthTheme = {
-  c: string
-  bg: string
-  card: string
-  text: string
+export type Palette = { c: string; bg: string; card: string; text: string }
+
+export type AuthTheme = Palette & {
   radius: number
   font: FontKey
   mode: ThemeMode
+  dark: Palette | null
 }
 
 export type PublishState = 'draft' | 'changed' | 'live'
