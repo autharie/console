@@ -6,4 +6,4 @@ export function seedTree(type: PageTypeId): BlockNode[] {
   return DEFAULT_PRESETS[type].flatMap((id) => PRESETS.find((p) => p.id === id)?.build() ?? [])
 }
 
-export const seedDoc = (type: PageTypeId): PageDoc => ({ tree: seedTree(type), va: 'center' })
+export const seedDoc = (type: PageTypeId): PageDoc => ({ tree: seedTree(type) })

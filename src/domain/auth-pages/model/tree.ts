@@ -1,6 +1,6 @@
-import { BLOCK_LIBRARY, isBlockType } from '../data/blocks'
+import { BLOCK_LIBRARY, CONTAINER_TYPES, defOf, isBlockType } from '../data/blocks'
 import { REQUIRED_BLOCKS } from '../data/page-types'
-import type { BlockNode, BlockType, PageTypeId } from '../types'
+import type { BlockNode, BlockType, NodeType, PageTypeId } from '../types'
 
 export const ROOT = 'root'
 
@@ -36,7 +36,7 @@ export function pathTo(tree: BlockNode[], id: string, trail: string[] = []): str
 const isCardPart = (type: string) =>
   type === 'card-header' || type === 'card-content' || type === 'card-footer'
 
-export function accepts(containerType: string, blockType: BlockType): boolean {
+export function accepts(containerType: string, blockType: NodeType): boolean {
   if (isCardPart(blockType)) return containerType === 'card'
   if (blockType === 'card') return containerType === ROOT || containerType === 'container'
   return containerType === ROOT || containerType === 'container' || isCardPart(containerType)
@@ -132,10 +132,34 @@ export function insertionPoint(
   return atRoot
 }
 
+const FERRISKEY_CHILD_RENDERING: ReadonlySet<string> = new Set([
+  'container',
+  'flex',
+  'grid',
+  'div',
+  'card',
+  'card-header',
+  'card-content',
+  'card-footer',
+])
+
+function rawHas(raw: unknown, wanted: ReadonlyArray<string>): boolean {
+  if (Array.isArray(raw)) return raw.some((item) => rawHas(item, wanted))
+  if (typeof raw !== 'object' || raw === null) return false
+  const { type, children } = raw as { type?: unknown; children?: unknown }
+  if (typeof type === 'string' && wanted.includes(type)) return true
+  const renders = typeof type !== 'string' || FERRISKEY_CHILD_RENDERING.has(type)
+  return renders && rawHas(children, wanted)
+}
+
 export function hasBlock(tree: BlockNode[], spec: string): boolean {
   const wanted = spec.split('|')
   const walk = (list: BlockNode[]): boolean =>
-    list.some((n) => wanted.includes(n.type) || (n.c ? walk(n.c) : false))
+    list.some((n) => {
+      if (n.type === 'foreign') return rawHas(n.raw, wanted)
+      if (wanted.includes(n.type)) return true
+      return CONTAINER_TYPES.has(n.type) && n.c ? walk(n.c) : false
+    })
   return walk(tree)
 }
 
@@ -148,8 +172,17 @@ export const specLabel = (spec: string): string =>
     .map((t) => (isBlockType(t) ? BLOCK_LIBRARY[t].label : t))
     .join(' or ')
 
+const foreignName = (raw: unknown): string => {
+  const type = (raw as { type?: unknown } | null)?.type
+  return typeof type === 'string' ? type : 'unknown'
+}
+
+export const typeLabel = (node: BlockNode): string =>
+  node.type === 'foreign' ? foreignName(node.raw) : defOf(node.type).label
+
 export function blockLabel(node: BlockNode): string {
-  const def = BLOCK_LIBRARY[node.type]
+  if (node.type === 'foreign') return foreignName(node.raw)
+  const def = defOf(node.type)
   if (node.type === 'heading' || node.type === 'text') {
     return (node.content ?? '').slice(0, 28) || def.label
   }

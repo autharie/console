@@ -3,15 +3,13 @@ import type { ReactNode } from 'react'
 import { Callout, Field, Icon } from '@/components/mockup'
 import { NavLink } from '@/components/shell/nav-link'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { Segmented } from '@/components/ui/segmented'
 import type { Target } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 
-import { BLOCK_LIBRARY, ICON_PATHS } from '../../data/blocks'
+import { ICON_PATHS } from '../../data/blocks'
 import { REQUIRED_BLOCKS, pageTypeOf } from '../../data/page-types'
-import { PROVIDERS } from '../../data/theme'
-import { hasBlock, pathTo, findNode, specLabel } from '../../model/tree'
-import type { BlockNode, PageTypeId, PropKey, PropValue, VerticalAlign } from '../../types'
+import { hasBlock, pathTo, findNode, specLabel, typeLabel } from '../../model/tree'
+import type { BlockNode, PageTypeId, PropKey, PropValue } from '../../types'
 import { ColourField, RangeField, SegField, TextField } from './property-fields'
 
 type Options = ReadonlyArray<readonly [string | number, string]>
@@ -26,13 +24,12 @@ type PropsPanelProps = {
   node: BlockNode
   onProp: (key: PropKey, value: PropValue) => void
   onContent: (value: string) => void
-  onProvider: (name: string) => void
 }
 
 const num = (value: number | undefined, fallback = 0) => value ?? fallback
 
 function fieldsFor(props: PropsPanelProps): ReactNode {
-  const { node, onProp, onContent, onProvider } = props
+  const { node, onProp, onContent } = props
   const p = node.p
   const type = node.type
   const label = <TextField label='Label' value={node.content ?? ''} onChange={onContent} />
@@ -97,7 +94,6 @@ function fieldsFor(props: PropsPanelProps): ReactNode {
         {range('Gap', 'gap', 0, 48, ' px', p.gap)}
         {range('Padding', 'pad', 0, 64, ' px', p.pad)}
         {range('Width', 'w', 20, 100, ' %', p.w)}
-        {range('Max width (0 = none)', 'maxw', 0, 720, ' px', p.maxw)}
         {colour('Background', 'bg', p.bg, true)}
         {range('Corner radius', 'r', 0, 32, ' px', p.r)}
       </>
@@ -242,32 +238,6 @@ function fieldsFor(props: PropsPanelProps): ReactNode {
       </>
     )
   }
-  if (type === 'identity_providers') {
-    return (
-      <Field label='Providers' hint='Only providers configured on the realm sign in for real.'>
-        <div className='flex flex-wrap gap-1.5'>
-          {PROVIDERS.map(([name]) => {
-            const on = (p.list ?? []).includes(name)
-            return (
-              <button
-                key={name}
-                type='button'
-                aria-pressed={on}
-                onClick={() => onProvider(name)}
-                className={cn(
-                  'focus-ring inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-border bg-background px-2.5 font-mono text-[12.5px] text-muted-foreground transition-colors hover:border-border-strong [&_svg]:size-3.5',
-                  on && 'border-brand-container bg-brand-soft text-brand'
-                )}
-              >
-                {on ? <Icon name='check' /> : null}
-                {name}
-              </button>
-            )
-          })}
-        </div>
-      </Field>
-    )
-  }
   if (type === 'consent_scopes') {
     return (
       <>
@@ -276,9 +246,17 @@ function fieldsFor(props: PropsPanelProps): ReactNode {
       </>
     )
   }
+  if (type === 'foreign') {
+    return (
+      <p className='text-13 text-subtle'>
+        Made in FerrisKey. You can move or delete it here, not edit it.
+      </p>
+    )
+  }
   if (
     type === 'form_error_banner' ||
     type === 'account_list' ||
+    type === 'identity_providers' ||
     type === 'totp_qr_code' ||
     type === 'totp_secret'
   ) {
@@ -312,7 +290,7 @@ function PropertiesPanel(props: RightProps) {
         </button>
         {path.map((id, k) => {
           const last = k === path.length - 1
-          const type = findNode(tree, id)?.node.type
+          const found = findNode(tree, id)?.node
           return (
             <span key={id} className='contents'>
               <span className='text-subtle'>›</span>
@@ -321,14 +299,14 @@ function PropertiesPanel(props: RightProps) {
                 className={cn(crumb, last && 'font-medium text-brand')}
                 onClick={() => onSelect(id)}
               >
-                {type ? BLOCK_LIBRARY[type].label : id}
+                {found ? typeLabel(found) : id}
               </button>
             </span>
           )
         })}
       </div>
       <div className='p-4'>
-        <h2 className='mb-4 text-[15px]/5 font-medium'>{BLOCK_LIBRARY[node.type].label}</h2>
+        <h2 className='mb-4 text-[15px]/5 font-medium'>{typeLabel(node)}</h2>
         {fieldsFor(props)}
         <div className='mt-2 flex gap-2 border-t border-border pt-4'>
           <Button size='sm' onClick={props.onDuplicate}>
@@ -348,20 +326,11 @@ function PropertiesPanel(props: RightProps) {
 type DocPanelProps = {
   pageType: PageTypeId
   tree: BlockNode[]
-  verticalAlign: VerticalAlign
   themeDest: Target
-  onVerticalAlign: (va: VerticalAlign) => void
   onReset: () => void
 }
 
-function DocPanel({
-  pageType,
-  tree,
-  verticalAlign,
-  themeDest,
-  onVerticalAlign,
-  onReset,
-}: DocPanelProps) {
+function DocPanel({ pageType, tree, themeDest, onReset }: DocPanelProps) {
   const page = pageTypeOf(pageType)
   const required = REQUIRED_BLOCKS[pageType]
   const missing = required.filter((spec) => !hasBlock(tree, spec)).length
@@ -369,16 +338,6 @@ function DocPanel({
     <div className='p-4'>
       <h2 className='mb-4 text-[15px]/5 font-medium'>{page.label}</h2>
       <p className='-mt-2 mb-4 text-13 text-muted-foreground'>{page.description}</p>
-      <Field label='Vertical position'>
-        <Segmented
-          value={verticalAlign}
-          onValueChange={onVerticalAlign}
-          options={[
-            { value: 'center', label: 'Centre' },
-            { value: 'top', label: 'Top' },
-          ]}
-        />
-      </Field>
       <div className='mt-2 border-t border-border pt-5'>
         <h2 className='mb-4 text-[15px]/5 font-medium'>Required blocks</h2>
         <p className='mb-4 text-13 text-muted-foreground'>

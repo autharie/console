@@ -1,14 +1,12 @@
 import { useParams, useSearch } from '@tanstack/react-router'
 import { useEffect } from 'react'
 
-import { useAuthPageDocs, useAuthTheme } from '@/api/auth-pages.api'
+import { useAuthPageDoc, useAuthTheme } from '@/api/auth-pages.api'
 import { go, realmPath } from '@/lib/nav'
 import { Skeleton } from '@/components/ui/skeleton'
 import { QueryError } from '@/domain/branding/pages/feature/query-error'
 
 import { PAGE_TYPE_IDS } from '../../types'
-import { seedDoc } from '../../model/seed'
-import { savedOf } from '../../model/status'
 import { BuilderScreen } from './builder-screen'
 import { parseBuilderSearch } from './builder-search'
 import { useRealmIds } from './use-realm-ids'
@@ -25,28 +23,26 @@ export function BuilderRoute() {
     }
   }, [unknownType, ids.orgId, ids.deploymentId, ids.realmId])
   const theme = useAuthTheme()
-  const docs = useAuthPageDocs()
-  const error = theme.error ?? docs.error
+  const page = useAuthPageDoc(type)
+  const error = theme.error ?? page.error
   if (type === undefined) return null
-  if ((!theme.data || !docs.data) && error) {
+  if ((!theme.data || !page.data) && error) {
     return (
       <QueryError
         error={error}
         onRetry={() => {
           void theme.refetch()
-          void docs.refetch()
+          void page.refetch()
         }}
       />
     )
   }
-  if (!theme.data || !docs.data) return <Skeleton className='h-96 w-full' />
-  const saved = savedOf(docs.data, type)
+  if (!theme.data || !page.data) return <Skeleton className='h-96 w-full' />
   return (
     <BuilderScreen
       key={type}
       pageType={type}
-      initial={saved?.document ?? seedDoc(type)}
-      version={saved?.version ?? null}
+      initial={page.data.document}
       theme={theme.data.theme}
       ids={ids}
       search={search}

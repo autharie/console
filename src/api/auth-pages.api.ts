@@ -8,29 +8,44 @@ import {
   type ThemeFields,
 } from '@/domain/auth-pages/adapters/theme'
 import { DEFAULT_THEME } from '@/domain/auth-pages/data/theme'
+import { toFerriskey } from '@/domain/auth-pages/adapters/ferriskey-tree'
 import {
-  parseAuthPages,
-  parseSavedAuthPage,
-  type AuthPage,
+  parseLoadedPage,
+  parsePageList,
+  parseSavedPage,
+  type LoadedPage,
+  type PageSummary,
 } from '@/domain/auth-pages/adapters/page-document'
+import { seedDoc } from '@/domain/auth-pages/model/seed'
 import type { AuthTheme, PageDoc, PageTypeId, ThemeSnapshot } from '@/domain/auth-pages/types'
 
-import { createApi } from './http'
 import * as db from './mock/auth-pages.db'
 import {
   apiScopeOf,
   fetchThemes,
-  pathOf,
   publishThemeFields,
   themeKeys,
   useBrandingScope,
 } from './branding.themes'
+import { requireRealm, runIam, useRealmName, useScope } from './identity.api'
 
-export const authPagesKeys = { all: themeKeys.authPages, docs: ['auth-pages', 'docs'] as const }
+const pagesRoot = ['auth-pages', 'pages'] as const
 
-const PAGES_PATH =
-  '/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/pages'
-const PAGE_PATH = `${PAGES_PATH}/{page_type}`
+export const authPagesKeys = {
+  all: themeKeys.authPages,
+  pages: pagesRoot,
+  list: (deploymentId: string, realm: string) =>
+    [...pagesRoot, 'list', deploymentId, realm] as const,
+  doc: (deploymentId: string, realm: string, pageType: string) =>
+    [...pagesRoot, 'doc', deploymentId, realm, pageType] as const,
+}
+
+const PAGE_READS = {
+  staleTime: 60_000,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+  retry: false,
+} as const
 
 const THEME_POLL_MS = 3000
 
@@ -130,68 +145,108 @@ export const useDiscardTheme = () => {
   })
 }
 
-export const useAuthPageDocs = () => {
-  const scope = useBrandingScope()
-  const api = apiScopeOf(scope)
-  return useQuery({
-    queryKey: [...authPagesKeys.docs, scope.key, scope.realm],
-    enabled: !scope.loading,
-    queryFn: async ({ signal }): Promise<AuthPage[]> => {
-      if (!api) return []
-      return parseAuthPages(await createApi(signal).get(PAGES_PATH, { path: pathOf(api) }))
-    },
+export function useAuthPageList() {
+  const scope = useScope()
+  const realm = useRealmName()
+  const listed = useQuery({
+    queryKey: authPagesKeys.list(scope.deploymentId, realm.name ?? ''),
+    queryFn: ({ signal }) =>
+      runIam(scope, requireRealm(realm.name), { type: 'portal_pages.list' }, parsePageList, signal),
+    enabled: Boolean(scope.orgId && scope.deploymentId && realm.name),
+    ...PAGE_READS,
   })
+  return {
+    data: listed.data,
+    isLoading: realm.isLoading || listed.isLoading,
+    error: realm.error ?? listed.error,
+    refetch: () => listed.refetch(),
+  }
 }
 
-export const useSaveAuthPage = () => {
+export function useAuthPageDoc(pageType: PageTypeId | undefined) {
+  const scope = useScope()
+  const realm = useRealmName()
+  const loaded = useQuery({
+    queryKey: authPagesKeys.doc(scope.deploymentId, realm.name ?? '', pageType ?? ''),
+    queryFn: ({ signal }) =>
+      runIam(
+        scope,
+        requireRealm(realm.name),
+        { type: 'portal_pages.get', page_type: pageType ?? '' },
+        parseLoadedPage,
+        signal
+      ),
+    enabled: Boolean(pageType && scope.orgId && scope.deploymentId && realm.name),
+    ...PAGE_READS,
+  })
+  return {
+    data: loaded.data,
+    isLoading: realm.isLoading || loaded.isLoading,
+    error: realm.error ?? loaded.error,
+    refetch: () => loaded.refetch(),
+  }
+}
+
+const markCustomised = (
+  pages: PageSummary[] | undefined,
+  pageType: PageTypeId,
+  customised: boolean
+): PageSummary[] | undefined =>
+  pages?.map((page) => (page.pageType === pageType ? { ...page, customised } : page))
+
+export function useSaveAuthPage() {
   const client = useQueryClient()
-  const scope = useBrandingScope()
-  const api = apiScopeOf(scope)
-  const key = [...authPagesKeys.docs, scope.key, scope.realm]
+  const scope = useScope()
+  const realm = useRealmName()
   return useMutation({
-    mutationFn: async (vars: {
-      pageType: PageTypeId
-      document: PageDoc
-      version: number | null
-    }): Promise<AuthPage> => {
-      if (!api) throw new Error('The realm is not loaded yet')
-      const body =
-        vars.version === null
-          ? { document: vars.document }
-          : { document: vars.document, version: vars.version }
-      return parseSavedAuthPage(
-        await createApi().put(PAGE_PATH, {
-          path: { ...pathOf(api), page_type: vars.pageType },
-          body,
-        })
+    mutationFn: (vars: { pageType: PageTypeId; document: PageDoc }) =>
+      runIam(
+        scope,
+        requireRealm(realm.name),
+        {
+          type: 'portal_pages.put',
+          page_type: vars.pageType,
+          tree: toFerriskey(vars.document.tree),
+        },
+        parseSavedPage
+      ),
+    onSuccess: (_, vars) => {
+      const customised = vars.document.tree.length > 0
+      client.setQueryData<LoadedPage>(
+        authPagesKeys.doc(scope.deploymentId, realm.name ?? '', vars.pageType),
+        { pageType: vars.pageType, document: vars.document, customised }
+      )
+      client.setQueryData<PageSummary[]>(
+        authPagesKeys.list(scope.deploymentId, realm.name ?? ''),
+        (pages) => markCustomised(pages, vars.pageType, customised)
       )
     },
-    onSuccess: (saved) => {
-      client.setQueryData<AuthPage[]>(key, (pages) => [
-        ...(pages ?? []).filter((page) => page.pageType !== saved.pageType),
-        saved,
-      ])
-    },
   })
 }
 
-export const useResetAuthPage = () => {
+export function useResetAuthPage() {
   const client = useQueryClient()
-  const scope = useBrandingScope()
-  const api = apiScopeOf(scope)
-  const key = [...authPagesKeys.docs, scope.key, scope.realm]
+  const scope = useScope()
+  const realm = useRealmName()
   return useMutation({
-    mutationFn: async (pageType: PageTypeId): Promise<PageTypeId> => {
-      if (!api) throw new Error('The realm is not loaded yet')
-      await createApi().delete(PAGE_PATH, {
-        path: { ...pathOf(api), page_type: pageType },
+    mutationFn: async (pageType: PageTypeId): Promise<LoadedPage> => {
+      const document = seedDoc(pageType)
+      await runIam(
+        scope,
+        requireRealm(realm.name),
+        { type: 'portal_pages.put', page_type: pageType, tree: toFerriskey(document.tree) },
+        parseSavedPage
+      )
+      return { pageType, document, customised: true }
+    },
+    onSuccess: (page) => {
+      client.setQueryData<LoadedPage>(
+        authPagesKeys.doc(scope.deploymentId, realm.name ?? '', page.pageType),
+        page
+      )
+      return client.invalidateQueries({
+        queryKey: authPagesKeys.list(scope.deploymentId, realm.name ?? ''),
       })
-      return pageType
-    },
-    onSuccess: (pageType) => {
-      client.setQueryData<AuthPage[]>(key, (pages) =>
-        (pages ?? []).filter((page) => page.pageType !== pageType)
-      )
     },
   })
 }

@@ -97,24 +97,31 @@ export type BlockProps = {
   helper?: string
   name?: string
   type?: string
-  list?: string[]
-  app?: string
 }
 
 export type PropKey = keyof BlockProps
-export type PropValue = string | number | string[]
+export type PropValue = string | number
+
+export type NodeType = BlockType | 'foreign'
+
+export type NodeExtras = {
+  name?: string
+  breakpoints?: Record<string, unknown>
+  styles?: Record<string, unknown>
+  props?: Record<string, unknown>
+}
 
 export type BlockNode = {
   id: string
-  type: BlockType
+  type: NodeType
   content?: string
   p: BlockProps
   c?: BlockNode[]
+  x?: NodeExtras
+  raw?: unknown
 }
 
-export type VerticalAlign = 'center' | 'top'
-
-export type PageDoc = { tree: BlockNode[]; va: VerticalAlign }
+export type PageDoc = { tree: BlockNode[] }
 
 export type ThemeMode = 'light' | 'dark'
 

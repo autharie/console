@@ -6,10 +6,10 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 
-import type { BlockType, DropTarget } from '../../types'
+import type { DropTarget, NodeType } from '../../types'
 import { computeDrop } from './drop-target'
 
-export type DragSource = { type: BlockType; label: string; id?: string }
+export type DragSource = { type: NodeType; label: string; id?: string }
 
 export type DragView = {
   label: string

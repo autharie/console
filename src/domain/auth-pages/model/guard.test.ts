@@ -1,79 +1,121 @@
 import { describe, expect, it } from 'vitest'
 
+import type { FerriskeyNode } from '../adapters/ferriskey-tree'
 import type { BlockNode, PageDoc } from '../types'
-import { checkDocument, MAX_DEPTH, MAX_NODES } from './guard'
+import { checkDocument, checkTree, MAX_BYTES } from './guard'
 
-const node = (id: string, p: BlockNode['p'] = {}, c?: BlockNode[]): BlockNode => ({
-  id,
-  type: 'container',
-  p,
-  ...(c ? { c } : {}),
-})
+const node = (
+  id: string,
+  props: Record<string, unknown> = {},
+  children: FerriskeyNode[] = []
+): FerriskeyNode => ({ id, type: 'container', props, styles: {}, children })
 
-const doc = (tree: BlockNode[]): PageDoc => ({ va: 'center', tree })
-
-const chain = (levels: number): BlockNode => {
+const chain = (levels: number): FerriskeyNode => {
   let inner = node(`n${levels}`)
   for (let level = levels - 1; level >= 1; level--) inner = node(`n${level}`, {}, [inner])
   return inner
 }
 
-describe('checkDocument', () => {
-  it('accepts a small valid document', () => {
+describe('checkTree', () => {
+  it('accepts a small valid tree', () => {
     expect(
-      checkDocument(doc([node('a', { href: 'https://example.com', src: '/logo.png' })]))
+      checkTree([node('a', { href: 'https://example.com', src: '/logo.png', gap: '12px' })])
     ).toBeNull()
   })
 
-  it('accepts the limits', () => {
-    expect(checkDocument(doc([chain(MAX_DEPTH)]))).toBeNull()
-    const flat = Array.from({ length: MAX_NODES }, (_, i) => node(`n${i}`))
-    expect(checkDocument(doc(flat))).toBeNull()
+  it('sets no limit FerrisKey does not set', () => {
+    expect(checkTree([chain(40)])).toBeNull()
+    expect(checkTree(Array.from({ length: 1000 }, (_, i) => node(`n${i}`)))).toBeNull()
+    expect(checkTree([node('a'), node('a')])).toBeNull()
+    expect(checkTree([node('a', { href: 'mailto:help@example.com', src: 'logo.png' })])).toBeNull()
   })
 
-  it('rejects more than 400 nodes', () => {
-    const flat = Array.from({ length: MAX_NODES + 1 }, (_, i) => node(`n${i}`))
-    expect(checkDocument(doc(flat))).toContain('400')
-  })
-
-  it('rejects a tree deeper than 12 levels and names the path', () => {
-    expect(checkDocument(doc([chain(MAX_DEPTH + 1)]))).toContain('deeper than 12')
+  it('rejects a malformed id', () => {
+    expect(checkTree([node('a b')])).toContain('tree[0].id')
+    expect(checkTree([node('')])).toContain('tree[0].id')
+    expect(checkTree([node('x'.repeat(65))])).toContain('tree[0].id')
   })
 
   it.each([
-    'http://example.com',
-    'javascript:alert(1)',
-    'data:image/png;base64,AA',
-    '//evil.com',
-    'logo.png',
-  ])('rejects href %s', (href) => {
-    expect(checkDocument(doc([node('a', {}, [node('b', { href })])]))).toBe(
-      'tree[0].c[0].p.href is not an https URL or a path'
+    ['a url', 'url(javascript:alert(1))x;'],
+    ['a semicolon', 'red;'],
+    ['a quote', '"red"'],
+    ['a comment', '12px/*x'],
+    ['a brace', '{}'],
+    ['an unbalanced bracket', 'calc(1px'],
+    ['an array', ['a']],
+    ['a boolean', true],
+  ])('rejects %s in a style prop', (_name, value) => {
+    expect(checkTree([node('a', { gap: value })])).toBe(
+      'tree[0].props.gap is not a plain CSS value'
     )
   })
 
-  it('rejects an unsafe src', () => {
-    expect(checkDocument(doc([node('a', { src: 'data:image/png;base64,AA' })]))).toBe(
-      'tree[0].p.src is not an https URL or a path'
+  it('accepts plain CSS with var() and calc()', () => {
+    expect(
+      checkTree([node('a', { color: 'var(--fk-color, #d1d5db)', width: 'calc(100% - 8px)' })])
+    ).toBeNull()
+  })
+
+  it('only restricts the listed style props', () => {
+    expect(checkTree([node('a', { heading: 'Hello; "world"', items: ['a'] })])).toBeNull()
+  })
+
+  it('checks breakpoint overrides', () => {
+    const bad: FerriskeyNode = { ...node('a'), breakpoints: { md: { gap: 'red;' } } }
+    expect(checkTree([bad])).toBe('tree[0].breakpoints.md.gap is not a plain CSS value')
+  })
+
+  it('reaches into foreign subtrees', () => {
+    const foreign = { ...node('a'), type: 'div', children: [node('b', { gap: 'red;' })] }
+    expect(checkTree([foreign])).toContain('tree[0].children[0].props.gap')
+  })
+
+  it('rejects a tree over 128 KiB', () => {
+    const big = node('a', { heading: 'x'.repeat(MAX_BYTES) })
+    expect(checkTree([big])).toContain('128 KiB')
+  })
+})
+
+describe('checkDocument', () => {
+  const leaf = (over: Partial<BlockNode> = {}): BlockNode => ({
+    id: 'a',
+    type: 'container',
+    p: {},
+    c: [],
+    ...over,
+  })
+
+  it('checks the tree as FerrisKey will see it', () => {
+    const doc = (p: BlockNode['p']): PageDoc => ({ tree: [leaf({ p })] })
+    expect(checkDocument(doc({ gap: 12, bg: '#fff' }))).toBeNull()
+    expect(checkDocument(doc({ bg: 'red;' }))).toBe(
+      'tree[0].props.backgroundColor is not a plain CSS value'
     )
   })
 
-  it('rejects a duplicate or malformed id', () => {
-    expect(checkDocument(doc([node('a'), node('a')]))).toContain('used twice')
-    expect(checkDocument(doc([node('a b')]))).toContain('tree[0].id')
-    expect(checkDocument(doc([node('')]))).toContain('tree[0].id')
-  })
+  it.each(['javascript:alert(1)', 'data:image/png;base64,AA', ' JavaScript:alert(1)'])(
+    'rejects the link %s on a block the console edits',
+    (href) => {
+      const button: BlockNode = { id: 'b', type: 'button', p: { href } }
+      expect(checkDocument({ tree: [leaf({ c: [button] })] })).toBe(
+        'tree[0].children[0].href is not a web, mail or phone link'
+      )
+    }
+  )
 
-  it('rejects long or control-character content', () => {
-    expect(checkDocument(doc([{ ...node('a'), content: 'x'.repeat(2001) }]))).toContain('content')
-    expect(checkDocument(doc([{ ...node('a'), content: 'a\u0000b' }]))).toContain('control')
-    expect(checkDocument(doc([{ ...node('a'), content: 'a\nb\tc' }]))).toBeNull()
-  })
+  it.each(['https://example.com', 'http://example.com', 'mailto:a@b.c', 'tel:+33', '/x', '#', 'x'])(
+    'accepts the link %s',
+    (href) => {
+      const button: BlockNode = { id: 'b', type: 'button', p: { href } }
+      expect(checkDocument({ tree: [button] })).toBeNull()
+    }
+  )
 
-  it('rejects oversized props', () => {
-    expect(checkDocument(doc([node('a', { color: 'x'.repeat(501) })]))).toContain('p.color')
-    expect(checkDocument(doc([node('a', { gap: Number.NaN })]))).toContain('p.gap')
-    expect(checkDocument(doc([node('a', { list: Array(51).fill('a') })]))).toContain('p.list')
-    expect(checkDocument(doc([node('a', { list: ['x'.repeat(201)] })]))).toContain('p.list[0]')
+  it('checks a foreign node as written', () => {
+    const raw = { id: 'f', type: 'div', props: { gap: 'red;' }, styles: {}, children: [] }
+    expect(checkDocument({ tree: [{ id: 'f', type: 'foreign', p: {}, raw }] })).toContain(
+      'props.gap'
+    )
   })
 })

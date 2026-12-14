@@ -1073,7 +1073,10 @@ export namespace Schemas {
         type: "email_templates.create";
       }
     | { id: string; name: string; type: "email_templates.rename" }
-    | { id: string; type: "email_templates.delete" };
+    | { id: string; type: "email_templates.delete" }
+    | { type: "portal_pages.list" }
+    | { page_type: string; type: "portal_pages.get" }
+    | { page_type: string; tree: unknown[]; type: "portal_pages.put" };
   export type IamPending = { status: string };
   export type IamRequestData = { request_id: string };
   export type IamRequestAccepted = { data: IamRequestData };
