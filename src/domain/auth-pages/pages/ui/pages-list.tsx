@@ -1,37 +1,25 @@
 import type { ReactNode } from 'react'
 
-import { Button } from '@/components/ui/button'
-import { Callout, PageHeader, SectionTitle, StatusBadge, Tag } from '@/components/mockup'
+import { SectionTitle, Tag } from '@/components/mockup'
 import { NavLink } from '@/components/shell/nav-link'
 import type { Target } from '@/lib/nav'
 
 import { PAGE_GROUPS, PAGE_TYPES } from '../../data/page-types'
-import type { PageStatus } from '../../model/status'
-import type { AuthTheme, BlockNode, PageTypeId, PublishState } from '../../types'
+import type { AuthTheme, BlockNode, PageTypeId } from '../../types'
 import { AuthPageThumb } from './auth-page'
 
-type PageCard = {
+export type PageCard = {
   id: PageTypeId
   tree: BlockNode[] | null
-  status: PageStatus | null
   saved: boolean
   dest: Target
 }
 
 type PagesListProps = {
   theme: AuthTheme
-  live: PublishState
   cards: ReadonlyArray<PageCard>
-  allReady: boolean
   renderSaved: (id: PageTypeId) => ReactNode
-  onPublish: () => void
 }
-
-const LIVE_BADGE = {
-  live: { tone: 'ok', label: 'Live' },
-  changed: { tone: 'in', label: 'Unpublished changes' },
-  draft: { tone: 'neutral', label: 'Draft' },
-} as const
 
 export function SavedNote() {
   return (
@@ -41,36 +29,9 @@ export function SavedNote() {
   )
 }
 
-export function PagesList({
-  theme,
-  live,
-  cards,
-  allReady,
-  renderSaved,
-  onPublish,
-}: PagesListProps) {
-  const badge = LIVE_BADGE[live]
+export function PagesList({ theme, cards, renderSaved }: PagesListProps) {
   return (
     <>
-      <PageHeader
-        title='Authentication pages'
-        description='Every screen a user goes through to sign in, built from blocks. Colours and fonts come from the theme.'
-        actions={
-          <>
-            <span className='mr-1 flex items-start'>
-              <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>
-            </span>
-            <Button variant='pri' disabled={!allReady || live === 'live'} onClick={onPublish}>
-              Publish theme
-            </Button>
-          </>
-        }
-      />
-      {allReady ? null : (
-        <Callout tone='wa' icon='tri' className='mb-5'>
-          Some pages miss required blocks. The theme can go live once every page has them.
-        </Callout>
-      )}
       {PAGE_GROUPS.map((group) => (
         <section key={group}>
           <SectionTitle title={group} />
@@ -99,9 +60,6 @@ export function PagesList({
                       </span>
                     </span>
                     <span className='flex flex-none flex-col items-end gap-1'>
-                      {card.status ? (
-                        <Tag tone={card.status.ready ? 'ok' : 'er'}>{card.status.label}</Tag>
-                      ) : null}
                       <Tag tone={card.saved ? 'br' : undefined}>
                         {card.saved ? 'Saved' : 'Default'}
                       </Tag>

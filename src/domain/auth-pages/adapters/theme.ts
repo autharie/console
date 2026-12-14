@@ -1,13 +1,11 @@
 import type { Schemas } from '@/api/api.client'
 
 import { MODE_SURFACES } from '../data/theme'
-import type { AuthTheme, Palette, PublishState } from '../types'
+import type { AuthTheme, Palette } from '../types'
 
 export type ThemeFields = Pick<AuthTheme, 'c' | 'bg' | 'card' | 'text' | 'radius' | 'dark'>
 
 export const THEME_FIELD_KEYS = ['c', 'bg', 'card', 'text', 'radius', 'dark'] as const
-
-export const DEFAULT_THEME_NAME = 'Default'
 
 const HEX = /^#[0-9a-f]{6}$/i
 const LIGHT_LABEL = '#FFFFFF'
@@ -60,63 +58,8 @@ export function themeFromTokens(tokens: Schemas.ThemeTokens, fallback: AuthTheme
   }
 }
 
-function paletteColors(
-  current: Schemas.ThemeColors | null | undefined,
-  patch: Partial<Palette>
-): Schemas.ThemeColors {
-  const colors: Schemas.ThemeColors = { ...current }
-  if (patch.c !== undefined) {
-    colors.primaryButton = patch.c
-    colors.primaryButtonLabel = contrastLabel(patch.c)
-    colors.links = patch.c
-  }
-  if (patch.bg !== undefined) colors.pageBackground = patch.bg
-  if (patch.card !== undefined) colors.widgetBackground = patch.card
-  if (patch.text !== undefined) colors.bodyText = patch.text
-  return colors
-}
-
-export function tokensWithTheme(
-  current: Schemas.ThemeTokens,
-  patch: Partial<ThemeFields>
-): Schemas.ThemeTokens {
-  const { darkColors: currentDark, ...rest } = current
-  const colors = paletteColors(current.colors, patch)
-  const borders: Schemas.ThemeBorders = { ...current.borders }
-  if (patch.radius !== undefined) {
-    borders.widgetRadius = patch.radius
-    borders.buttonRadius = patch.radius
-    borders.inputRadius = patch.radius
-  }
-  const darkColors =
-    patch.dark === undefined ? currentDark : patch.dark && paletteColors(currentDark, patch.dark)
-  return {
-    ...rest,
-    ...(Object.keys(colors).length ? { colors } : {}),
-    ...(Object.keys(borders).length ? { borders } : {}),
-    ...(darkColors ? { darkColors } : {}),
-  }
-}
-
 export const paletteView = (theme: AuthTheme): AuthTheme =>
   theme.mode === 'dark' && theme.dark ? { ...theme, ...theme.dark } : theme
-
-export function pickTheme(themes: ReadonlyArray<Schemas.ThemeView>): Schemas.ThemeView | null {
-  const named = themes.find((t) => t.name.toLowerCase() === DEFAULT_THEME_NAME.toLowerCase())
-  return named ?? themes.find((t) => t.active) ?? null
-}
-
-export type ThemeLive = { live: PublishState; syncing: boolean; failure: string | null }
-
-export function liveOf(
-  target: Schemas.ThemeView | null,
-  state: Schemas.ThemeSync | null
-): ThemeLive {
-  if (!target?.active) return { live: 'draft', syncing: false, failure: null }
-  if (!state || state.phase === 'Applied') return { live: 'live', syncing: false, failure: null }
-  if (state.phase === 'Pending') return { live: 'changed', syncing: true, failure: null }
-  return { live: 'changed', syncing: false, failure: state.message }
-}
 
 export const pickThemeFields = (draft: Partial<AuthTheme>): Partial<ThemeFields> => {
   const out: Partial<ThemeFields> = {}

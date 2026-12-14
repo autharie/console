@@ -27,7 +27,7 @@ type TopbarProps = {
 export function BuilderTopbar(props: TopbarProps) {
   return (
     <div className='flex flex-wrap items-center gap-2 border-b border-border bg-surface py-2 pr-4 pl-3'>
-      <Button variant='ghost' size='sm-icon' aria-label='Back to pages' onClick={props.onBack}>
+      <Button variant='ghost' size='sm-icon' aria-label='Back to the theme' onClick={props.onBack}>
         <Icon name='back' />
       </Button>
       <div className='flex min-w-0 items-center gap-2 text-sm'>

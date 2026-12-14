@@ -10,8 +10,6 @@ export type AuthPage = {
 
 export type LoadedPage = AuthPage & { customised: boolean }
 
-export type PageSummary = { pageType: PageTypeId; customised: boolean }
-
 const fail = (field: string): never => {
   throw new Error(`Malformed portal page response: ${field}`)
 }
@@ -23,18 +21,6 @@ const record = (value: unknown, field: string): Record<string, unknown> =>
 
 const pageTypeOf = (value: unknown, field: string): PageTypeId =>
   PAGE_TYPE_IDS.find((id) => id === value) ?? fail(field)
-
-export function parsePageList(raw: unknown): PageSummary[] {
-  const body = record(raw, 'body')
-  if (!Array.isArray(body.items)) return fail('items')
-  return body.items.flatMap((item, index): PageSummary[] => {
-    const entry = record(item, `items[${index}]`)
-    const known = PAGE_TYPE_IDS.find((id) => id === entry.page_type)
-    if (!known) return []
-    if (typeof entry.customised !== 'boolean') return fail(`items[${index}].customised`)
-    return [{ pageType: known, customised: entry.customised }]
-  })
-}
 
 export function parseLoadedPage(raw: unknown): LoadedPage {
   const body = record(raw, 'body')

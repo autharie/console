@@ -95,20 +95,8 @@ export const SUB: Record<string, ReadonlyArray<SubGroup>> = {
     ],
   ],
   'i-branding': [
-    [
-      'Login',
-      [
-        ['login', 'Universal login'],
-        ['domains', 'Custom domains'],
-      ],
-    ],
-    [
-      'Authentication',
-      [
-        ['pages', 'Pages'],
-        ['theme', 'Theme'],
-      ],
-    ],
+    ['Login', [['domains', 'Custom domains']]],
+    ['Authentication', [['themes', 'Themes']]],
     [
       'Messages',
       [
@@ -226,6 +214,10 @@ export function targetHref(target: Target): string {
   return query ? `${path}?${query}` : path
 }
 
+const isBuilderPath = (rest: ReadonlyArray<string>): boolean =>
+  (rest[0] === 'templates' && rest[2] === 'edit') ||
+  (rest[0] === 'themes' && rest[2] === 'pages' && rest[4] === 'edit')
+
 export function parsePath(pathname: string): AppRoute {
   const segs = pathname.split('/').filter(Boolean)
   const first = segs[0]
@@ -269,14 +261,7 @@ export function parsePath(pathname: string): AppRoute {
   let screen: Screen = 'page'
   if (lv === 'o' && p === 'deployments' && rest[0] === 'new') screen = 'funnel'
   else if (lv === 'o' && p === 'support' && rest[0] === 'new') screen = 'supportNew'
-  else if (
-    lv === 'i' &&
-    p === 'branding' &&
-    (rest[0] === 'pages' || rest[0] === 'templates') &&
-    rest[2] === 'edit'
-  ) {
-    screen = 'builder'
-  }
+  else if (lv === 'i' && p === 'branding' && isBuilderPath(rest)) screen = 'builder'
   return { lv, orgId, deploymentId, realmId, p, sub, sk, rest, screen }
 }
 

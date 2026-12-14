@@ -1,4 +1,4 @@
-import { asOneOf, dropUndefined, parseListSearch, type ListSearch } from '@/lib/search'
+import { asOneOf, dropUndefined, type ListSearch } from '@/lib/search'
 
 import { DEFAULT_EMAIL_PROVIDER, DEFAULT_PHONE_PROVIDER } from './data/providers'
 import type { EmailProvider, PhoneProvider } from './types'
@@ -17,8 +17,6 @@ export const phoneProviders = [
 export type DomainsSearch = Pick<ListSearch, 'sheet'>
 export type EmailSearch = { provider?: EmailProvider }
 export type PhoneSearch = { provider?: PhoneProvider }
-
-export const parseLoginSearch = parseListSearch
 
 export const parseDomainsSearch = (raw: Record<string, unknown>): DomainsSearch =>
   dropUndefined({ sheet: asOneOf(raw.sheet, ['newdomain'] as const) })
