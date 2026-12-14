@@ -83,11 +83,19 @@ export async function switchAccount() {
   })
 }
 
-export async function handleCallback(): Promise<string> {
+async function completeSignIn(): Promise<string> {
   const user = await userManager.signinCallback()
   if (!user) throw new Error('No session returned by the identity provider')
   publish(user)
   return safeReturnTo(typeof user.state === 'string' ? user.state : null) ?? '/'
+}
+
+let completing: { url: string; returnTo: Promise<string> } | null = null
+
+export function handleCallback(): Promise<string> {
+  const url = window.location.href
+  if (completing?.url !== url) completing = { url, returnTo: completeSignIn() }
+  return completing.returnTo
 }
 
 async function endProviderSession(idToken: string | undefined) {
