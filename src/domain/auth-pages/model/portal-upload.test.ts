@@ -19,7 +19,8 @@ const setup = (count = 3) => {
 
 const MB = 1024 * 1024
 
-const fileOf = (size: number, type: string) => new File([new Uint8Array(size)], 'logo', { type })
+const fileOf = (size: number, type: string, name = 'logo') =>
+  new File([new Uint8Array(size)], name, { type })
 
 describe('uploadPortalImage', () => {
   it('gives a reason and sends nothing for a 3 MB file', async () => {
@@ -30,10 +31,31 @@ describe('uploadPortalImage', () => {
     expect(setSource).not.toHaveBeenCalled()
   })
 
-  it('gives a reason and sends nothing for an SVG file', async () => {
+  it('uploads an SVG file', async () => {
+    const { send, setSource, deps } = setup()
+    const problem = await uploadPortalImage(fileOf(10, 'image/svg+xml', 'logo.svg'), deps)
+    expect(problem).toBeNull()
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(setSource).toHaveBeenCalledWith(stored.url)
+  })
+
+  it('uploads an SVG file whose type is empty', async () => {
     const { send, deps } = setup()
-    const problem = await uploadPortalImage(fileOf(10, 'image/svg+xml'), deps)
-    expect(problem).toBe('Use a PNG, JPEG or WebP image.')
+    expect(await uploadPortalImage(fileOf(10, '', 'LOGO.SVG'), deps)).toBeNull()
+    expect(send).toHaveBeenCalledTimes(1)
+  })
+
+  it('gives a reason that names SVG for a file of another type', async () => {
+    const { send, deps } = setup()
+    const problem = await uploadPortalImage(fileOf(10, 'image/gif', 'logo.gif'), deps)
+    expect(problem).toBe('Use a PNG, JPEG, WebP or SVG image.')
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  it('refuses an SVG file over 2 MB', async () => {
+    const { send, deps } = setup()
+    const problem = await uploadPortalImage(fileOf(3 * MB, 'image/svg+xml', 'logo.svg'), deps)
+    expect(problem).toBe('Use an image of 2 MB or less.')
     expect(send).not.toHaveBeenCalled()
   })
 

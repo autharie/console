@@ -3,7 +3,7 @@ import { useRef } from 'react'
 import { Field } from '@/components/mockup'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { IMAGE_ACCEPT } from '@/domain/shared/logic/image-file'
+import { PORTAL_IMAGE_ACCEPT } from '@/domain/shared/logic/image-file'
 import { cn } from '@/lib/utils'
 
 import { imageInUse, type PortalImage } from '../../adapters/portal-image'
@@ -33,7 +33,7 @@ export function PortalImagePicker(p: PortalImagePickerProps) {
     <>
       <Field
         label='Upload'
-        hint={p.uploadBlockedReason ?? 'PNG, JPEG or WebP, 2 MB at most.'}
+        hint={p.uploadBlockedReason ?? 'PNG, JPEG, WebP or SVG, 2 MB at most.'}
         error={p.problem}
       >
         <div>
@@ -47,7 +47,7 @@ export function PortalImagePicker(p: PortalImagePickerProps) {
           <input
             ref={input}
             type='file'
-            accept={IMAGE_ACCEPT}
+            accept={PORTAL_IMAGE_ACCEPT}
             hidden
             onChange={(event) => {
               const file = event.target.files?.[0]
