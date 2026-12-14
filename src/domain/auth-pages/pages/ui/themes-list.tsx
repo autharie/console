@@ -14,6 +14,7 @@ type ThemesListProps = {
   full: boolean
   busy: boolean
   openDest: (themeId: string) => Target
+  defaultDest: Target
   renderThumb: (card: ThemeCard) => ReactNode
   onNew: () => void
   onDuplicate: (theme: ThemeSummary) => void
@@ -29,6 +30,7 @@ function ThemeCardView({
   full,
   busy,
   openDest,
+  defaultDest,
   renderThumb,
   onDuplicate,
   onActivate,
@@ -41,17 +43,13 @@ function ThemeCardView({
   )
   return (
     <div className='flex flex-col overflow-hidden rounded-lg border border-border bg-background'>
-      {theme ? (
-        <NavLink
-          dest={openDest(theme.id)}
-          aria-label={`Open ${theme.name}`}
-          className='block hover:opacity-90'
-        >
-          {thumb}
-        </NavLink>
-      ) : (
-        thumb
-      )}
+      <NavLink
+        dest={theme ? openDest(theme.id) : defaultDest}
+        aria-label={`Open ${card.name}`}
+        className='block hover:opacity-90'
+      >
+        {thumb}
+      </NavLink>
       <div className='grid gap-1 p-3'>
         <div className='flex flex-wrap items-center gap-1.5'>
           <b className='mr-auto [overflow-wrap:anywhere]'>{card.name}</b>
@@ -66,6 +64,11 @@ function ThemeCardView({
         ) : null}
         {card.actions.length ? (
           <div className='mt-2 flex flex-wrap gap-1.5'>
+            {!theme && card.actions.includes('view') ? (
+              <NavLink dest={defaultDest} className={cn(buttonVariants({ size: 'sm' }))}>
+                View
+              </NavLink>
+            ) : null}
             {theme && card.actions.includes('edit') ? (
               <NavLink dest={openDest(theme.id)} className={cn(buttonVariants({ size: 'sm' }))}>
                 Edit

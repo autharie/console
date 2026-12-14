@@ -8,7 +8,7 @@ import { ThemesList } from '../ui/themes-list'
 import { useLook } from './look-store'
 import { LoginThumb } from './saved-thumb'
 import { NewThemeDialog } from './theme-dialogs'
-import { themePath } from './theme-paths'
+import { defaultThemePath, themePath } from './theme-paths'
 import { useRealmIds } from './use-realm-ids'
 import { useThemeActions } from './use-theme-actions'
 
@@ -28,6 +28,7 @@ export function ThemesScreen() {
       full={isFull(list)}
       busy={actions.busy}
       openDest={(themeId) => themePath(ids, themeId)}
+      defaultDest={defaultThemePath(ids)}
       renderThumb={(card) => <LoginThumb theme={card.theme} look={look} />}
       onNew={() => openDialog(<NewThemeDialog themes={list.themes} />)}
       onDuplicate={(theme) => actions.duplicate(list.themes, theme)}

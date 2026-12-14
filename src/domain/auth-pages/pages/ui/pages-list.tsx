@@ -11,14 +11,14 @@ import { AuthPageThumb } from './auth-page'
 export type PageCard = {
   id: PageTypeId
   tree: BlockNode[] | null
-  saved: boolean
+  saved?: boolean
   dest: Target
 }
 
 type PagesListProps = {
   theme: AuthTheme
   cards: ReadonlyArray<PageCard>
-  renderSaved: (id: PageTypeId) => ReactNode
+  renderSaved?: (id: PageTypeId) => ReactNode
 }
 
 export function SavedNote() {
@@ -49,7 +49,7 @@ export function PagesList({ theme, cards, renderSaved }: PagesListProps) {
                     {card.tree ? (
                       <AuthPageThumb tree={card.tree} theme={theme} width={1000} height={640} />
                     ) : (
-                      renderSaved(card.id)
+                      renderSaved?.(card.id)
                     )}
                   </div>
                   <div className='flex items-start justify-between gap-2 p-3'>
@@ -60,9 +60,11 @@ export function PagesList({ theme, cards, renderSaved }: PagesListProps) {
                       </span>
                     </span>
                     <span className='flex flex-none flex-col items-end gap-1'>
-                      <Tag tone={card.saved ? 'br' : undefined}>
-                        {card.saved ? 'Saved' : 'Default'}
-                      </Tag>
+                      {card.saved === undefined ? null : (
+                        <Tag tone={card.saved ? 'br' : undefined}>
+                          {card.saved ? 'Saved' : 'Default'}
+                        </Tag>
+                      )}
                     </span>
                   </div>
                 </NavLink>

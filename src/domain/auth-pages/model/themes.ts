@@ -14,7 +14,7 @@ export const THEME_TABS = ['pages', 'appearance'] as const
 
 export type ThemeTab = (typeof THEME_TABS)[number]
 
-export type ThemeAction = 'edit' | 'duplicate' | 'activate' | 'delete'
+export type ThemeAction = 'view' | 'edit' | 'duplicate' | 'activate' | 'delete'
 
 export type ThemeTag = 'Built-in' | 'Live'
 
@@ -47,7 +47,7 @@ export function themeCards(list: ThemeList): ThemeCard[] {
     name: DEFAULT_THEME_LABEL,
     tags: list.defaultLive ? ['Built-in', 'Live'] : ['Built-in'],
     summary: null,
-    actions: list.defaultLive ? [] : ['activate'],
+    actions: list.defaultLive ? ['view'] : ['view', 'activate'],
     theme: null,
   }
   const themes = [...list.themes].sort(byName).map((theme): ThemeCard => ({

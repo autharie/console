@@ -216,7 +216,8 @@ export function targetHref(target: Target): string {
 
 const isBuilderPath = (rest: ReadonlyArray<string>): boolean =>
   (rest[0] === 'templates' && rest[2] === 'edit') ||
-  (rest[0] === 'themes' && rest[2] === 'pages' && rest[4] === 'edit')
+  (rest[0] === 'themes' && rest[2] === 'pages' && rest[4] === 'edit') ||
+  (rest[0] === 'themes' && rest[1] === 'default' && rest[2] === 'pages' && rest[3] !== undefined)
 
 export function parsePath(pathname: string): AppRoute {
   const segs = pathname.split('/').filter(Boolean)
