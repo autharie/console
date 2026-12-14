@@ -34,6 +34,7 @@ type PropsPanelProps = {
   node: BlockNode
   onProp: (key: PropKey, value: PropValue) => void
   onContent: (value: string) => void
+  imagePicker?: ReactNode
 }
 
 const num = (value: number | undefined, fallback = 0) => value ?? fallback
@@ -183,6 +184,7 @@ function fieldsFor(props: PropsPanelProps): ReactNode {
           placeholder='https://… (empty shows the realm logo)'
           onChange={(v) => onProp('src', v)}
         />
+        {props.imagePicker}
         <TextField label='Alt text' value={p.alt ?? ''} onChange={(v) => onProp('alt', v)} />
         {range('Width', 'w', 16, 320, ' px', p.w)}
         {seg('Align', 'align', ALIGN, p.align)}

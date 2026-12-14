@@ -39,6 +39,7 @@ import { BuilderTopbar } from '../ui/builder-topbar'
 import type { Device } from '../ui/devices'
 import type { EditorBindings } from '../ui/editor-context'
 import { type BuilderSearch, type Pane, searchParamsOf } from './builder-search'
+import { PortalImageLibrary } from './portal-image-library'
 import { pageEditPath, themePath } from './theme-paths'
 import type { DragSource } from './use-block-drag'
 import { useBlockDrag } from './use-block-drag'
@@ -358,6 +359,13 @@ export function BuilderScreen({
                           (doc) => setContent(doc, selectedNode.id, value),
                           `p${selectedNode.id}content`
                         ),
+                      imagePicker:
+                        selectedNode.type === 'image' ? (
+                          <PortalImageLibrary
+                            source={selectedNode.p.src}
+                            onUse={(url) => onProp(selectedNode.id)('src', url)}
+                          />
+                        ) : undefined,
                       onSelect: select,
                       onDuplicate: () => duplicateBlock(selectedNode.id),
                       onDelete: () => deleteBlock(selectedNode.id),
