@@ -1,5 +1,5 @@
 import { accepts, ROOT } from '../../model/tree'
-import type { BlockType, DropTarget } from '../../types'
+import type { DropTarget, NodeType } from '../../types'
 
 const isElement = (el: Element): el is HTMLElement => el instanceof HTMLElement
 
@@ -36,7 +36,7 @@ const indicatorFor = (
 }
 
 export function computeDrop(
-  type: BlockType,
+  type: NodeType,
   dragId: string | null,
   x: number,
   y: number

@@ -1,16 +1,18 @@
+import { mappedKeys } from '../adapters/ferriskey-tree'
 import { CONTAINER_TYPES } from '../data/blocks'
+import { FERRISKEY_DEFAULTS } from '../data/ferriskey-defaults'
 import type { BlockNode, BlockProps, BlockType } from '../types'
 
 type Seed = Partial<Omit<BlockNode, 'id' | 'type'>>
 
 const field = (label: string, ph: string, name: string, type = 'text'): Seed => ({
   content: label,
-  p: { ph, helper: '', name, type },
+  p: { ...(ph ? { ph } : {}), name, type },
 })
 
 const DEFAULTS: Record<BlockType, () => Seed> = {
   container: () => ({
-    p: { dir: 'column', gap: 12, pad: 16, align: 'stretch', w: 100, maxw: 0, bg: '', r: 0 },
+    p: { dir: 'column', gap: 12, pad: 16, align: 'stretch', w: 100 },
     c: [],
   }),
   card: () => ({
@@ -20,12 +22,12 @@ const DEFAULTS: Record<BlockType, () => Seed> = {
   'card-header': () => ({ p: { ta: 'center', gap: 6 }, c: [] }),
   'card-content': () => ({ p: { gap: 12 }, c: [] }),
   'card-footer': () => ({ p: { gap: 8, ta: 'center' }, c: [] }),
-  heading: () => ({ content: 'Heading', p: { level: 2, ta: 'center', fw: 500, color: '' } }),
+  heading: () => ({ content: 'Heading', p: { level: 2, ta: 'center', fw: 500 } }),
   text: () => ({
     content: 'Some supporting text.',
-    p: { ta: 'center', fs: 14, color: '' },
+    p: { ta: 'center', fs: 14 },
   }),
-  image: () => ({ p: { alt: 'Logo', w: 48, align: 'center', r: 8 } }),
+  image: () => ({ p: { src: '/logo_ferriskey.png', alt: 'Logo', w: 48, align: 'center', r: 8 } }),
   spacer: () => ({ p: { h: 16 } }),
   divider: () => ({ p: { th: 1, w: 100 } }),
   button: () => ({ content: 'Button', p: { href: '/', variant: 'outline', full: 1 } }),
@@ -42,28 +44,52 @@ const DEFAULTS: Record<BlockType, () => Seed> = {
   forgot_password_link: () => ({ content: 'Forgot your password?', p: {} }),
   register_link: () => ({ content: 'No account? Create one', p: {} }),
   back_to_login_link: () => ({ content: 'Back to sign in', p: {} }),
-  passkey_button: () => ({ content: 'Continue with a passkey', p: {} }),
-  magic_link_button: () => ({ content: 'Email me a sign-in link', p: {} }),
-  identity_providers: () => ({ p: { list: ['Google', 'GitHub'] } }),
+  passkey_button: () => ({ content: 'Continue with a passkey', p: { full: 1 } }),
+  magic_link_button: () => ({ content: 'Email me a sign-in link', p: { full: 1 } }),
+  identity_providers: () => ({ p: {} }),
   form_error_banner: () => ({ p: {} }),
-  consent_scopes: () => ({
-    content: 'is requesting access to your account.',
-    p: { app: 'Patient portal' },
-  }),
-  consent_allow_button: () => ({ content: 'Allow', p: {} }),
-  consent_deny_button: () => ({ content: 'Deny', p: {} }),
+  consent_scopes: () => ({ content: 'is requesting access to your account.', p: {} }),
+  consent_allow_button: () => ({ content: 'Allow', p: { full: 1 } }),
+  consent_deny_button: () => ({ content: 'Deny', p: { full: 1 } }),
   device_consent: () => ({ content: 'is asking to sign in as you.', p: {} }),
-  device_approve_button: () => ({ content: 'Approve', p: {} }),
-  device_deny_button: () => ({ content: 'Deny', p: {} }),
+  device_approve_button: () => ({ content: 'Approve', p: { full: 1 } }),
+  device_deny_button: () => ({ content: 'Deny', p: { full: 1 } }),
   account_list: () => ({ p: {} }),
   totp_qr_code: () => ({ p: {} }),
   totp_secret: () => ({ p: {} }),
 }
 
+function extrasOf(type: BlockType): BlockNode['x'] {
+  const mapped = mappedKeys(type)
+  const props = Object.fromEntries(
+    Object.entries(FERRISKEY_DEFAULTS[type]).filter(([key]) => !mapped.has(key))
+  )
+  return Object.keys(props).length ? { props } : undefined
+}
+
 export function createNode(type: BlockType, overrides: Seed = {}): BlockNode {
   const merged: Seed & { p: BlockProps } = { p: {}, ...DEFAULTS[type](), ...overrides }
   const children = merged.c ?? (CONTAINER_TYPES.has(type) ? [] : undefined)
-  return { ...merged, id: crypto.randomUUID(), type, ...(children ? { c: children } : {}) }
+  const x = merged.x ?? extrasOf(type)
+  return {
+    ...merged,
+    id: crypto.randomUUID(),
+    type,
+    ...(children ? { c: children } : {}),
+    ...(x ? { x } : {}),
+  }
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+function withFreshRawIds(raw: unknown): unknown {
+  if (!isRecord(raw)) return raw
+  return {
+    ...raw,
+    ...(typeof raw.id === 'string' ? { id: crypto.randomUUID() } : {}),
+    ...(Array.isArray(raw.children) ? { children: raw.children.map(withFreshRawIds) } : {}),
+  }
 }
 
 export function withFreshIds(node: BlockNode): BlockNode {
@@ -71,5 +97,6 @@ export function withFreshIds(node: BlockNode): BlockNode {
     ...node,
     id: crypto.randomUUID(),
     ...(node.c ? { c: node.c.map(withFreshIds) } : {}),
+    ...(node.type === 'foreign' ? { raw: withFreshRawIds(node.raw) } : {}),
   }
 }

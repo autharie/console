@@ -2,7 +2,7 @@ import type { MouseEvent, Ref } from 'react'
 
 import { cn } from '@/lib/utils'
 
-import type { AuthTheme, BlockNode, VerticalAlign } from '../../types'
+import type { AuthTheme, BlockNode } from '../../types'
 import { AuthPage } from './auth-page'
 import type { Device } from './devices'
 import { EditorContext, type EditorBindings } from './editor-context'
@@ -16,7 +16,6 @@ const FRAME_WIDTH: Record<Device, string> = {
 type CanvasProps = {
   tree: BlockNode[]
   theme: AuthTheme
-  verticalAlign: VerticalAlign
   device: Device
   preview: boolean
   active: boolean
@@ -28,7 +27,6 @@ type CanvasProps = {
 export function BuilderCanvas({
   tree,
   theme,
-  verticalAlign,
   device,
   preview,
   active,
@@ -51,12 +49,7 @@ export function BuilderCanvas({
           )}
         >
           <EditorContext.Provider value={preview ? null : editor}>
-            <AuthPage
-              tree={tree}
-              theme={theme}
-              verticalAlign={verticalAlign}
-              hideErrors={preview}
-            />
+            <AuthPage tree={tree} theme={theme} hideErrors={preview} />
           </EditorContext.Provider>
         </div>
       </div>

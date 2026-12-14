@@ -4,10 +4,10 @@ import { Icon } from '@/components/mockup/icons'
 import { Segmented } from '@/components/ui/segmented'
 import { cn } from '@/lib/utils'
 
-import { BLOCK_GROUPS, BLOCK_LIBRARY, blocksOfGroup, iconPath } from '../../data/blocks'
+import { BLOCK_GROUPS, BLOCK_LIBRARY, blocksOfGroup, defOf, iconPath } from '../../data/blocks'
 import { PRESETS } from '../../data/presets'
 import { blockLabel } from '../../model/tree'
-import type { BlockNode, BlockType, PresetDef } from '../../types'
+import type { BlockNode, BlockType, NodeType, PresetDef } from '../../types'
 
 export type LeftTab = 'blocks' | 'presets' | 'tree'
 
@@ -26,7 +26,7 @@ type LeftProps = {
   onPreset: (preset: PresetDef) => void
   onSelect: (id: string) => void
   onDragStart: (
-    source: { type: BlockType; label: string; id?: string },
+    source: { type: NodeType; label: string; id?: string },
     event: ReactPointerEvent
   ) => void
 }
@@ -132,7 +132,7 @@ function TreeRows({ nodes, depth, selectedId, onSelect, onDragStart }: TreeRowsP
           selectedId === node.id && 'bg-brand-soft text-brand hover:bg-brand-soft'
         )}
       >
-        <Icon d={iconPath(BLOCK_LIBRARY[node.type].icon)} />
+        <Icon d={iconPath(defOf(node.type).icon)} />
         <span className='overflow-hidden text-ellipsis'>{blockLabel(node)}</span>
       </div>
       {node.c ? (

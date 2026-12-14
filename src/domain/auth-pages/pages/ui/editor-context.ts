@@ -5,7 +5,7 @@ import {
   type RefObject,
 } from 'react'
 
-import type { BlockType } from '../../types'
+import type { NodeType } from '../../types'
 
 export type EditorBindings = {
   selectedId: string | null
@@ -14,7 +14,7 @@ export type EditorBindings = {
   onMove: (id: string, delta: number) => void
   onDuplicate: (id: string) => void
   onDelete: (id: string) => void
-  onGripDown: (id: string, type: BlockType, event: ReactPointerEvent) => void
+  onGripDown: (id: string, type: NodeType, event: ReactPointerEvent) => void
 }
 
 export const EditorContext = createContext<EditorBindings | null>(null)

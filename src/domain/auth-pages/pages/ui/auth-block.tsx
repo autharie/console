@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 import { providerAbbreviation } from '../../data/theme'
+import { typeLabel } from '../../model/tree'
 import { clampNumber, colourOr, isImageSource, textAlignOf } from '../../model/values'
 import type { BlockNode } from '../../types'
 import { BlockTools } from './block-tools'
@@ -36,6 +37,10 @@ const emptyZone =
 
 const HEADING_TAGS = ['h1', 'h2', 'h3', 'h4'] as const
 const HEADING_SIZES = [28, 22, 18, 16] as const
+
+const SAMPLE_PROVIDERS = ['Google', 'GitHub']
+
+const SAMPLE_APP = 'Patient portal'
 
 const ACCOUNTS = [
   { name: 'Camille Roux', email: 'camille.roux@gmail.com' },
@@ -123,6 +128,9 @@ function Button({ label, variant, full, lead }: ButtonProps) {
   )
 }
 
+const flexAlignOf = (ta: string | undefined): CSSProperties['alignItems'] =>
+  ta === 'center' ? 'center' : ta === 'right' ? 'flex-end' : 'flex-start'
+
 const flexColumn = (gap: number, padding: string, extra?: CSSProperties): CSSProperties => ({
   display: 'flex',
   flexDirection: 'column',
@@ -180,7 +188,6 @@ export function AuthBlock({ node, hideErrors }: Props) {
             padding: clampNumber(p.pad, 0, 0, 80),
             alignItems: align,
             width: `${clampNumber(p.w, 100, 10, 100)}%`,
-            maxWidth: p.maxw ? clampNumber(p.maxw, 440, 100, 900) : undefined,
             background: p.bg ? colourOr(p.bg, 'transparent') : undefined,
             borderRadius: clampNumber(p.r, 0, 0, 40),
           }}
@@ -210,7 +217,7 @@ export function AuthBlock({ node, hideErrors }: Props) {
           dir='column'
           style={flexColumn(clampNumber(p.gap, 6, 0, 40), '24px 24px 0', {
             textAlign: textAlignOf(p.ta),
-            alignItems: p.ta === 'center' ? 'center' : p.ta === 'right' ? 'flex-end' : 'flex-start',
+            alignItems: flexAlignOf(p.ta),
           })}
         >
           {body}
@@ -230,7 +237,7 @@ export function AuthBlock({ node, hideErrors }: Props) {
           style={flexColumn(
             clampNumber(p.gap, 8, 0, 40),
             `0 24px ${kids.length ? 24 : editor ? 12 : 0}px`,
-            { textAlign: textAlignOf(p.ta) }
+            { textAlign: textAlignOf(p.ta), alignItems: flexAlignOf(p.ta) }
           )}
         >
           {body}
@@ -371,20 +378,16 @@ export function AuthBlock({ node, hideErrors }: Props) {
     case 'identity_providers':
       return (
         <Shell node={node}>
-          {(p.list ?? []).length ? (
-            (p.list ?? []).map((name) => (
-              <div key={name} className='mb-2'>
-                <Button
-                  label={`Continue with ${name}`}
-                  variant='outline'
-                  full
-                  lead={<span className={providerChip}>{providerAbbreviation(name)}</span>}
-                />
-              </div>
-            ))
-          ) : (
-            <div className={emptyZone}>No provider selected</div>
-          )}
+          {SAMPLE_PROVIDERS.map((name) => (
+            <div key={name} className='mb-2'>
+              <Button
+                label={`Continue with ${name}`}
+                variant='outline'
+                full
+                lead={<span className={providerChip}>{providerAbbreviation(name)}</span>}
+              />
+            </div>
+          ))}
         </Shell>
       )
     case 'form_error_banner':
@@ -399,7 +402,7 @@ export function AuthBlock({ node, hideErrors }: Props) {
       return (
         <Shell node={node}>
           <div className='mb-2.5 text-center text-sm'>
-            <b>{p.app ?? 'App'}</b> {content}
+            <b>{SAMPLE_APP}</b> {content}
           </div>
           <ul className='m-0 grid gap-1 rounded-lg border border-[rgb(128_128_128/0.3)] py-3 pr-3 pl-7 text-[13px]'>
             <li>Read your profile</li>
@@ -464,6 +467,15 @@ export function AuthBlock({ node, hideErrors }: Props) {
         <Shell node={node}>
           <div className='rounded-md bg-[rgb(128_128_128/0.14)] p-2 text-center font-mono text-[13px] tracking-[0.08em]'>
             JBSW Y3DP EHPK 3PXP
+          </div>
+        </Shell>
+      )
+    case 'foreign':
+      return (
+        <Shell node={node}>
+          <div className={emptyZone}>
+            <span className='font-mono'>{typeLabel(node)}</span>
+            <span>Made in FerrisKey. Locked here.</span>
           </div>
         </Shell>
       )

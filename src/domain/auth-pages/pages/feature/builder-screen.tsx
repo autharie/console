@@ -1,16 +1,12 @@
 import { useEffect, useReducer, useRef, useState, type MouseEvent } from 'react'
 
-import { useAuthPageDocs, useResetAuthPage, useSaveAuthPage } from '@/api/auth-pages.api'
-import { Callout } from '@/components/mockup'
+import { useResetAuthPage, useSaveAuthPage } from '@/api/auth-pages.api'
 import { confirmDialog, openNotes, toast } from '@/components/mockup/layer'
-import { Button } from '@/components/ui/button'
-import { isApiError } from '@/api/http'
 import { messageOf } from '@/domain/branding/pages/feature/message'
 import { Segmented } from '@/components/ui/segmented'
 import { go, realmPath, withSearch } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 
-import { PROVIDERS } from '../../data/theme'
 import { pageTypeOf } from '../../data/page-types'
 import {
   addNode,
@@ -21,14 +17,10 @@ import {
   moveBy,
   setContent,
   setPropOrClear,
-  setVerticalAlign,
-  toggleProvider,
 } from '../../model/doc-ops'
 import { createNode, withFreshIds } from '../../model/create-node'
 import { historyReducer, initialHistory } from '../../model/history'
 import { checkDocument } from '../../model/guard'
-import { seedDoc, seedTree } from '../../model/seed'
-import { savedOf } from '../../model/status'
 import { blockLabel, findNode, missingBlocks, ROOT } from '../../model/tree'
 import type {
   AuthTheme,
@@ -39,7 +31,6 @@ import type {
   PresetDef,
   PropKey,
   PropValue,
-  VerticalAlign,
 } from '../../types'
 import { BuilderCanvas } from '../ui/builder-canvas'
 import { BuilderLeft } from '../ui/builder-left'
@@ -56,7 +47,6 @@ type Ids = { orgId: string; deploymentId: string; realmId: string }
 type BuilderScreenProps = {
   pageType: PageTypeId
   initial: PageDoc
-  version: number | null
   theme: AuthTheme
   ids: Ids
   search: BuilderSearch
@@ -71,24 +61,14 @@ const PANES: ReadonlyArray<{ value: Pane; label: string }> = [
 
 const uniqueKey = () => crypto.randomUUID()
 
-export function BuilderScreen({
-  pageType,
-  initial,
-  version,
-  theme,
-  ids,
-  search,
-}: BuilderScreenProps) {
+export function BuilderScreen({ pageType, initial, theme, ids, search }: BuilderScreenProps) {
   const page = pageTypeOf(pageType)
   const [state, dispatch] = useReducer(historyReducer, initial, initialHistory)
   const [selection, setSelection] = useState<string | null>(null)
   const caretPoint = useRef<{ x: number; y: number } | null>(null)
   const scroller = useRef<HTMLElement | null>(null)
-  const [conflict, setConflict] = useState(false)
-  const [baseVersion, setBaseVersion] = useState(version)
   const savePage = useSaveAuthPage()
   const resetStored = useResetAuthPage()
-  const stored = useAuthPageDocs()
 
   const tree = state.doc.tree
   const selectedId = selection && findNode(tree, selection) ? selection : null
@@ -130,7 +110,11 @@ export function BuilderScreen({
   const drag = useBlockDrag({
     scroller,
     onDrop: (source: DragSource, drop: DropTarget) => {
-      const node = source.id ? findNode(tree, source.id)?.node : createNode(source.type)
+      const node = source.id
+        ? findNode(tree, source.id)?.node
+        : source.type === 'foreign'
+          ? undefined
+          : createNode(source.type)
       if (!node) return
       commit((doc) => dropNode(doc, node, source.id ?? null, drop.parentId, drop.index))
       setSelection(node.id)
@@ -167,31 +151,18 @@ export function BuilderScreen({
   const resetPage = () =>
     confirmDialog({
       title: 'Reset this page?',
-      body:
-        baseVersion === null
-          ? 'The page goes back to its default layout. You can undo it afterwards.'
-          : 'The saved page is deleted and goes back to its default layout.',
+      body: 'The page goes back to its default layout and is saved right away.',
       confirmLabel: 'Reset page',
       danger: true,
       onConfirm: () => {
-        const applyDefault = () => {
-          const next = { ...state.doc, tree: seedTree(pageType) }
-          commit(() => next)
-          dispatch({ type: 'saved', snap: JSON.stringify(next) })
-          setSelection(null)
-          setConflict(false)
-          setBaseVersion(null)
-          toast('Page reset')
-        }
-        if (baseVersion === null) {
-          const fresh = seedTree(pageType)
-          commit((doc) => ({ ...doc, tree: fresh }))
-          setSelection(null)
-          toast('Page reset')
-          return
-        }
         resetStored.mutate(pageType, {
-          onSuccess: applyDefault,
+          onSuccess: (page) => {
+            const next = page.document
+            commit(() => next)
+            dispatch({ type: 'saved', snap: JSON.stringify(next) })
+            setSelection(null)
+            toast('Page reset')
+          },
           onError: (error) => toast(messageOf(error)),
         })
       },
@@ -206,34 +177,16 @@ export function BuilderScreen({
     }
     const snap = state.snap
     savePage.mutate(
-      { pageType, document: state.doc, version: baseVersion },
+      { pageType, document: state.doc },
       {
-        onSuccess: (saved) => {
-          setBaseVersion(saved.version)
-          setConflict(false)
+        onSuccess: () => {
           dispatch({ type: 'saved', snap })
           toast(`${page.label} saved`)
         },
-        onError: (error) => {
-          if (isApiError(error) && error.status === 409) setConflict(true)
-          else toast(messageOf(error))
-        },
+        onError: (error) => toast(messageOf(error)),
       }
     )
   }
-
-  const reload = () =>
-    void stored.refetch().then((result) => {
-      if (!result.data) {
-        toast('Could not reload the page')
-        return
-      }
-      const fresh = savedOf(result.data, pageType)
-      dispatch({ type: 'load', doc: fresh?.document ?? seedDoc(pageType) })
-      setBaseVersion(fresh?.version ?? null)
-      setSelection(null)
-      setConflict(false)
-    })
 
   const back = () => {
     if (!state.dirty) return go(pagesTarget)
@@ -335,20 +288,6 @@ export function BuilderScreen({
         onNotes={openNotes}
         onSave={save}
       />
-      {conflict ? (
-        <Callout
-          tone='wa'
-          icon='tri'
-          className='m-3'
-          actions={
-            <Button size='sm' onClick={reload}>
-              Reload
-            </Button>
-          }
-        >
-          Someone else saved this page. Reload to get their version; your edits will be replaced.
-        </Callout>
-      ) : null}
       <div className='hidden border-b border-border bg-surface px-4 py-2 max-[900px]:block'>
         <Segmented
           className='flex w-full [&>button]:flex-1 [&>button]:justify-center'
@@ -390,7 +329,6 @@ export function BuilderScreen({
           ref={scroller}
           tree={tree}
           theme={theme}
-          verticalAlign={state.doc.va}
           device={device}
           preview={preview}
           active={pane === 'canvas'}
@@ -416,15 +354,6 @@ export function BuilderScreen({
                           (doc) => setContent(doc, selectedNode.id, value),
                           `p${selectedNode.id}content`
                         ),
-                      onProvider: (name) =>
-                        commit((doc) =>
-                          toggleProvider(
-                            doc,
-                            selectedNode.id,
-                            name,
-                            PROVIDERS.map((p) => p[0])
-                          )
-                        ),
                       onSelect: select,
                       onDuplicate: () => duplicateBlock(selectedNode.id),
                       onDelete: () => deleteBlock(selectedNode.id),
@@ -434,9 +363,7 @@ export function BuilderScreen({
               doc={{
                 pageType,
                 tree,
-                verticalAlign: state.doc.va,
                 themeDest: themeTarget,
-                onVerticalAlign: (va: VerticalAlign) => commit((doc) => setVerticalAlign(doc, va)),
                 onReset: resetPage,
               }}
             />

@@ -1,4 +1,5 @@
-import type { BlockNode, BlockType, PageDoc, PropKey, PropValue, VerticalAlign } from '../types'
+import { consumedKeys } from '../adapters/ferriskey-tree'
+import type { BlockNode, BlockType, NodeExtras, PageDoc, PropKey, PropValue } from '../types'
 import { insertAt, insertionPoint, mapNode, removeNode, swapSiblings, findNode } from './tree'
 
 export const appendNodes = (doc: PageDoc, nodes: BlockNode[]): PageDoc => ({
@@ -44,17 +45,35 @@ export function dropNode(
   return { ...doc, tree: insertAt(base, parentId, index, node) }
 }
 
+function withoutExtraProps(node: BlockNode, keys: string[]): BlockNode {
+  const props = node.x?.props
+  if (!node.x || !props || !keys.some((key) => key in props)) return node
+  const rest = Object.fromEntries(Object.entries(props).filter(([key]) => !keys.includes(key)))
+  const extras: NodeExtras = { ...node.x }
+  if (Object.keys(rest).length) extras.props = rest
+  else delete extras.props
+  const next = { ...node }
+  if (Object.keys(extras).length) next.x = extras
+  else delete next.x
+  return next
+}
+
 export const setContent = (doc: PageDoc, id: string, content: string): PageDoc => ({
   ...doc,
-  tree: mapNode(doc.tree, id, (n) => ({ ...n, content })),
+  tree: mapNode(doc.tree, id, (n) =>
+    withoutExtraProps({ ...n, content }, consumedKeys(n.type, 'content'))
+  ),
 })
 
 export const setProp = (doc: PageDoc, id: string, key: PropKey, value: PropValue): PageDoc => ({
   ...doc,
-  tree: mapNode(doc.tree, id, (n) => ({ ...n, p: Object.assign({}, n.p, { [key]: value }) })),
+  tree: mapNode(doc.tree, id, (n) =>
+    withoutExtraProps(
+      { ...n, p: Object.assign({}, n.p, { [key]: value }) },
+      consumedKeys(n.type, key)
+    )
+  ),
 })
-
-const CLEARABLE: ReadonlyArray<PropKey> = ['href', 'src']
 
 export const setPropOrClear = (
   doc: PageDoc,
@@ -62,28 +81,13 @@ export const setPropOrClear = (
   key: PropKey,
   value: PropValue
 ): PageDoc => {
-  if (value !== '' || !CLEARABLE.includes(key)) return setProp(doc, id, key, value)
+  if (value !== '') return setProp(doc, id, key, value)
   return {
     ...doc,
     tree: mapNode(doc.tree, id, (n) => {
       const rest = { ...n.p }
       delete rest[key]
-      return { ...n, p: rest }
+      return withoutExtraProps({ ...n, p: rest }, consumedKeys(n.type, key))
     }),
   }
-}
-
-export const setVerticalAlign = (doc: PageDoc, va: VerticalAlign): PageDoc => ({ ...doc, va })
-
-export function toggleProvider(
-  doc: PageDoc,
-  id: string,
-  provider: string,
-  order: string[]
-): PageDoc {
-  const current = findNode(doc.tree, id)?.node.p.list ?? []
-  const next = order.filter((name) =>
-    name === provider ? !current.includes(name) : current.includes(name)
-  )
-  return setProp(doc, id, 'list', next)
 }

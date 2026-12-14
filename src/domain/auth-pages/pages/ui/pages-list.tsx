@@ -10,8 +10,8 @@ import { AuthPageThumb } from './auth-page'
 
 type PageCard = {
   id: PageTypeId
-  tree: BlockNode[]
-  status: PageStatus
+  tree: BlockNode[] | null
+  status: PageStatus | null
   saved: boolean
   dest: Target
 }
@@ -67,7 +67,13 @@ export function PagesList({ theme, live, cards, allReady, onPublish }: PagesList
                   className='block overflow-hidden rounded-lg border border-border bg-background p-0 text-left hover:border-brand'
                 >
                   <div className='overflow-hidden border-b border-border bg-muted'>
-                    <AuthPageThumb tree={card.tree} theme={theme} width={1000} height={640} />
+                    {card.tree ? (
+                      <AuthPageThumb tree={card.tree} theme={theme} width={1000} height={640} />
+                    ) : (
+                      <div className='grid aspect-[1000/640] place-items-center px-6 text-center text-[12.5px] text-muted-foreground'>
+                        Your saved layout. Open the page to see and edit it.
+                      </div>
+                    )}
                   </div>
                   <div className='flex items-start justify-between gap-2 p-3'>
                     <span className='grid'>
@@ -77,7 +83,9 @@ export function PagesList({ theme, live, cards, allReady, onPublish }: PagesList
                       </span>
                     </span>
                     <span className='flex flex-none flex-col items-end gap-1'>
-                      <Tag tone={card.status.ready ? 'ok' : 'er'}>{card.status.label}</Tag>
+                      {card.status ? (
+                        <Tag tone={card.status.ready ? 'ok' : 'er'}>{card.status.label}</Tag>
+                      ) : null}
                       <Tag tone={card.saved ? 'br' : undefined}>
                         {card.saved ? 'Saved' : 'Default'}
                       </Tag>

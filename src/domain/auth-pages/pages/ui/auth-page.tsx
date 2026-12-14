@@ -1,6 +1,4 @@
-import { cn } from '@/lib/utils'
-
-import type { AuthTheme, BlockNode, VerticalAlign } from '../../types'
+import type { AuthTheme, BlockNode } from '../../types'
 import { AuthBlock } from './auth-block'
 import { useEditor } from './editor-context'
 import { themeVariables } from './theme-variables'
@@ -8,16 +6,10 @@ import { themeVariables } from './theme-variables'
 type AuthPageProps = {
   tree: BlockNode[]
   theme: AuthTheme
-  verticalAlign?: VerticalAlign
   hideErrors?: boolean
 }
 
-export function AuthPage({
-  tree,
-  theme,
-  verticalAlign = 'center',
-  hideErrors = false,
-}: AuthPageProps) {
+export function AuthPage({ tree, theme, hideErrors = false }: AuthPageProps) {
   const editor = useEditor()
   return (
     <div
@@ -29,10 +21,7 @@ export function AuthPage({
         data-nid={editor ? 'root' : undefined}
         data-ct={editor ? 'root' : undefined}
         data-dir={editor ? 'column' : undefined}
-        className={cn(
-          'relative flex min-w-0 flex-1 flex-col items-center gap-4 px-4 py-10 [&>[data-leaf]]:max-w-[440px]',
-          verticalAlign === 'top' ? 'justify-start' : 'justify-center'
-        )}
+        className='relative flex min-w-0 flex-1 flex-col items-center justify-center gap-4 px-4 py-10 [&>[data-leaf]]:max-w-[440px]'
       >
         {tree.map((node) => (
           <AuthBlock key={node.id} node={node} hideErrors={hideErrors} />

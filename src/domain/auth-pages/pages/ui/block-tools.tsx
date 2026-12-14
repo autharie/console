@@ -1,6 +1,7 @@
 import { Icon } from '@/components/mockup/icons'
 
-import { BLOCK_LIBRARY, ICON_PATHS } from '../../data/blocks'
+import { ICON_PATHS } from '../../data/blocks'
+import { typeLabel } from '../../model/tree'
 import type { BlockNode } from '../../types'
 import { useEditor } from './editor-context'
 
@@ -16,7 +17,7 @@ export function BlockTools({ node }: { node: BlockNode }) {
       onClick={(event) => event.stopPropagation()}
       className='absolute -top-7 right-0 z-[12] flex items-center gap-px rounded-t-md bg-primary px-1 py-0.5 font-mono text-[11px] whitespace-nowrap text-primary-foreground'
     >
-      <span className='pr-1.5 pl-1'>{BLOCK_LIBRARY[node.type].label}</span>
+      <span className='pr-1.5 pl-1'>{typeLabel(node)}</span>
       <button
         type='button'
         aria-label='Drag to move'

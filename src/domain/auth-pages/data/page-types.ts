@@ -91,18 +91,18 @@ export const PAGE_GROUPS: ReadonlyArray<PageGroup> = [
 ]
 
 export const REQUIRED_BLOCKS: Record<PageTypeId, ReadonlyArray<string>> = {
-  login: ['email_input|username_input', 'password_input', 'submit_button'],
+  login: ['email_input', 'password_input', 'submit_button', 'identity_providers'],
   register: ['email_input', 'password_input', 'submit_button'],
   totp: ['totp_input', 'submit_button'],
   forgot_password: ['email_input', 'submit_button'],
-  reset_password: ['password_input', 'password_confirm_input', 'submit_button'],
+  reset_password: ['password_input', 'submit_button'],
   magic_link_request: ['email_input', 'submit_button'],
   magic_link_verify: ['submit_button'],
   verify_email: ['submit_button'],
-  email_verified: ['button'],
+  email_verified: [],
   totp_setup: ['totp_qr_code', 'totp_input', 'submit_button'],
-  device_verify: ['user_code_input', 'submit_button'],
-  device_verified: ['heading'],
+  device_verify: ['user_code_input', 'device_approve_button', 'device_deny_button'],
+  device_verified: [],
   consent: ['consent_scopes', 'consent_allow_button', 'consent_deny_button'],
   account_chooser: ['account_list'],
 }

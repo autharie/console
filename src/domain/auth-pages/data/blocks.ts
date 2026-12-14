@@ -1,6 +1,12 @@
 import { ICON } from '@/components/mockup/icons'
 
-import { BLOCK_TYPES, type BlockDef, type BlockGroup, type BlockType } from '../types'
+import {
+  BLOCK_TYPES,
+  type BlockDef,
+  type BlockGroup,
+  type BlockType,
+  type NodeType,
+} from '../types'
 
 export const ICON_PATHS = {
   section: 'M4 5h16v14H4z',
@@ -82,6 +88,15 @@ export const BLOCK_LIBRARY: Record<BlockType, BlockDef> = {
   totp_qr_code: def('TOTP QR code', 'Page specific', 'qr'),
   totp_secret: def('TOTP secret', 'Page specific', 'key'),
 }
+
+export const FOREIGN_DEF: BlockDef = {
+  label: 'FerrisKey block',
+  group: 'Layout',
+  icon: 'container',
+}
+
+export const defOf = (type: NodeType): BlockDef =>
+  type === 'foreign' ? FOREIGN_DEF : BLOCK_LIBRARY[type]
 
 export const BLOCK_GROUPS: ReadonlyArray<BlockGroup> = [
   'Layout',

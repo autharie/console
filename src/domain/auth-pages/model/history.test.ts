@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import type { PageDoc } from '../types'
 import { historyReducer, initialHistory } from './history'
 
-const a: PageDoc = { va: 'center', tree: [] }
-const b: PageDoc = { va: 'top', tree: [] }
+const a: PageDoc = { tree: [] }
+const b: PageDoc = { tree: [{ id: 'x', type: 'spacer', p: { h: 8 } }] }
 
 describe('historyReducer load', () => {
   it('replaces the document and clears the history', () => {

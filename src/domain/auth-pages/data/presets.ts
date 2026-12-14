@@ -22,7 +22,7 @@ const card = (
 
 const stack = (children: BlockNode[], align: string, gap: number): BlockNode =>
   createNode('container', {
-    p: { dir: 'column', gap, pad: 0, align, w: 100, maxw: 440, bg: '', r: 0 },
+    p: { dir: 'column', gap, pad: 0, align, w: 100 },
     c: children,
   })
 
@@ -159,7 +159,12 @@ export const PRESETS: ReadonlyArray<PresetDef> = [
   preset('device-verify-card', 'Device code card', 'Enter the code shown on the device.', () => [
     card(
       [heading('Connect a device'), text('Enter the code shown on your device.')],
-      [createNode('form_error_banner'), createNode('user_code_input'), submit('Continue')]
+      [
+        createNode('form_error_banner'),
+        createNode('user_code_input'),
+        createNode('device_approve_button'),
+        createNode('device_deny_button'),
+      ]
     ),
   ]),
   preset('device-verify-branded-card', 'Device code, branded', 'Same, with a logo on top.', () => [
@@ -169,7 +174,11 @@ export const PRESETS: ReadonlyArray<PresetDef> = [
         heading('Connect a device'),
         text('Enter the code shown on your device.'),
       ],
-      [createNode('user_code_input'), submit('Continue')]
+      [
+        createNode('user_code_input'),
+        createNode('device_approve_button'),
+        createNode('device_deny_button'),
+      ]
     ),
   ]),
   preset('device-verified-card', 'Device approved card', 'Result of approving a device.', () => [
@@ -207,7 +216,7 @@ export const PRESETS: ReadonlyArray<PresetDef> = [
   preset('social-only-card', 'Social-only card', 'Only the identity providers.', () => [
     card(
       [heading('Sign in'), text('Pick the account you use at work.')],
-      [createNode('identity_providers', { p: { list: ['Google', 'GitHub', 'Microsoft'] } })]
+      [createNode('identity_providers')]
     ),
   ]),
   preset('centered-header', 'Centered header', 'Heading and subtitle. Drop above a form.', () => [
