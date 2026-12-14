@@ -29,8 +29,11 @@ import {
   type TemplateDetail,
   type TemplateDraft,
 } from '../../../adapters/template'
+import { toFerriskey } from '../../../adapters/ferriskey-structure'
+import { presetDoc } from '../../../model/presets'
 import { downloadFile } from '../../../lib/download'
 import { FieldFrame, NewTemplateFields } from '../../ui/template-fields'
+import { openBuilderAfterSheet } from '../use-open-builder'
 
 export function NewTemplateSheet() {
   const create = useCreateEmailTemplate()
@@ -53,12 +56,39 @@ export function NewTemplateSheet() {
     }
   }
 
+  const startInBuilder = async () => {
+    setChecked(true)
+    if (nameError(draft.name)) {
+      toast('Check the highlighted fields')
+      return
+    }
+    try {
+      const created = await create.mutateAsync({
+        name: draft.name,
+        emailType: draft.emailType,
+        structure: toFerriskey(presetDoc(draft.emailType)),
+      })
+      openBuilderAfterSheet(created.id)
+    } catch (error) {
+      toast(messageOf(error))
+    }
+  }
+
   return (
     <SheetShell
       sheetKey='newtemplate'
       title='New template'
       footer={
-        <SubmitFooter label='Create template' onSubmit={submit} disabled={create.isPending} />
+        <SubmitFooter
+          label='Create template'
+          onSubmit={submit}
+          disabled={create.isPending}
+          left={
+            <Button disabled={create.isPending} onClick={() => void startInBuilder()}>
+              Start in the builder
+            </Button>
+          }
+        />
       }
     >
       <NewTemplateFields
@@ -158,9 +188,14 @@ function TemplateDetailView({ template }: { template: TemplateDetail }) {
       footer={
         <CloseFooter
           left={
-            <Button variant='outlineDanger' disabled={busy} onClick={confirmDelete}>
-              Delete…
-            </Button>
+            <>
+              <Button variant='outlineDanger' disabled={busy} onClick={confirmDelete}>
+                Delete…
+              </Button>
+              <Button variant='pri' onClick={() => openBuilderAfterSheet(template.id)}>
+                Edit in the builder
+              </Button>
+            </>
           }
         />
       }

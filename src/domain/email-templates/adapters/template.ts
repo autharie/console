@@ -45,6 +45,12 @@ export type TemplateExport = { format: ExportFormat; content: string }
 
 export type TemplateDraft = { name: string; emailType: EmailType; mjml: string }
 
+export type NewTemplate = Omit<TemplateDraft, 'mjml'> &
+  (
+    | { mjml: string; structure?: undefined }
+    | { structure: Record<string, unknown>; mjml?: undefined }
+  )
+
 export type TemplateDraftErrors = { name?: string; mjml?: string }
 
 export const emptyTemplateDraft = (): TemplateDraft => ({
@@ -100,12 +106,34 @@ export const listOperation = (
   ...(emailType ? { email_type: emailType } : {}),
 })
 
-export const createOperation = (draft: TemplateDraft): Schemas.IamOperationBody => ({
-  type: 'email_templates.create',
-  name: draft.name.trim(),
-  email_type: draft.emailType,
-  mjml: draft.mjml,
-})
+export const createOperation = (draft: NewTemplate): Schemas.IamOperationBody =>
+  draft.structure
+    ? {
+        type: 'email_templates.create',
+        name: draft.name.trim(),
+        email_type: draft.emailType,
+        structure: draft.structure,
+      }
+    : {
+        type: 'email_templates.create',
+        name: draft.name.trim(),
+        email_type: draft.emailType,
+        mjml: draft.mjml,
+      }
+
+export const updateOperation = (
+  id: string,
+  structure: Record<string, unknown>,
+  name: string | undefined
+): Schemas.IamOperationBody => {
+  const trimmed = name?.trim()
+  return {
+    type: 'email_templates.update',
+    id,
+    structure,
+    ...(trimmed ? { name: trimmed } : {}),
+  }
+}
 
 export const renameOperation = (id: string, name: string): Schemas.IamOperationBody => ({
   type: 'email_templates.rename',

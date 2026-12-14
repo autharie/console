@@ -5,9 +5,11 @@ import {
   exportOperation,
   listOperation,
   renameOperation,
+  updateOperation,
   type EmailType,
   type ExportFormat,
-  type TemplateDraft,
+  type NewTemplate,
+  type TemplateDetail,
   type TemplateSummary,
 } from '@/domain/email-templates/adapters/template'
 import {
@@ -81,7 +83,7 @@ export function useEmailTemplates(page: number, limit: number, type: EmailType |
   }
 }
 
-export function useEmailTemplate(id: string) {
+export function useEmailTemplate(id: string, options: { fresh?: boolean } = {}) {
   const scope = useScope()
   const realm = useRealmName()
   return useQuery({
@@ -96,6 +98,7 @@ export function useEmailTemplate(id: string) {
       ),
     enabled: Boolean(id && scope.orgId && scope.deploymentId && realm.name),
     ...reads,
+    ...(options.fresh ? { refetchOnMount: 'always' as const } : {}),
   })
 }
 
@@ -128,7 +131,7 @@ export function useCreateEmailTemplate() {
   const scope = useScope()
   const realm = useRealmName()
   return useMutation({
-    mutationFn: (draft: TemplateDraft) =>
+    mutationFn: (draft: NewTemplate) =>
       runIam(scope, requireRealm(realm.name), createOperation(draft), parseTemplateRef),
     onSuccess: (created, draft) => {
       const now = new Date().toISOString()
@@ -171,6 +174,46 @@ export function useRenameEmailTemplate() {
             ? {
                 ...old,
                 rows: old.rows.map((row) => (row.id === v.id ? { ...row, name, updatedAt } : row)),
+              }
+            : old
+      )
+    },
+    onSettled: () =>
+      client.invalidateQueries({
+        queryKey: emailTemplateKeys.all(scope.deploymentId, realm.name ?? ''),
+      }),
+  })
+}
+
+export function useUpdateEmailTemplate() {
+  const client = useQueryClient()
+  const scope = useScope()
+  const realm = useRealmName()
+  return useMutation({
+    mutationFn: (v: { id: string; structure: Record<string, unknown>; name?: string }) =>
+      runIam(
+        scope,
+        requireRealm(realm.name),
+        updateOperation(v.id, v.structure, v.name),
+        parseTemplateRef
+      ),
+    onSuccess: (_, v) => {
+      const name = v.name?.trim()
+      const updatedAt = new Date().toISOString()
+      client.setQueryData<TemplateDetail>(
+        emailTemplateKeys.detail(scope.deploymentId, realm.name ?? '', v.id),
+        (old) =>
+          old ? { ...old, structure: v.structure, ...(name ? { name } : {}), updatedAt } : old
+      )
+      client.setQueriesData<TemplateRows>(
+        { queryKey: emailTemplateKeys.pages(scope.deploymentId, realm.name ?? '') },
+        (old) =>
+          old
+            ? {
+                ...old,
+                rows: old.rows.map((row) =>
+                  row.id === v.id ? { ...row, ...(name ? { name } : {}), updatedAt } : row
+                ),
               }
             : old
       )

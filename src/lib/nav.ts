@@ -269,7 +269,12 @@ export function parsePath(pathname: string): AppRoute {
   let screen: Screen = 'page'
   if (lv === 'o' && p === 'deployments' && rest[0] === 'new') screen = 'funnel'
   else if (lv === 'o' && p === 'support' && rest[0] === 'new') screen = 'supportNew'
-  else if (lv === 'i' && p === 'branding' && rest[0] === 'pages' && rest[2] === 'edit') {
+  else if (
+    lv === 'i' &&
+    p === 'branding' &&
+    (rest[0] === 'pages' || rest[0] === 'templates') &&
+    rest[2] === 'edit'
+  ) {
     screen = 'builder'
   }
   return { lv, orgId, deploymentId, realmId, p, sub, sk, rest, screen }

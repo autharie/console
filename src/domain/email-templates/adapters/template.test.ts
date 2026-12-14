@@ -16,6 +16,7 @@ import {
   nameError,
   renameOperation,
   templateDraftErrors,
+  updateOperation,
 } from './template'
 import {
   parseExport,
@@ -136,6 +137,14 @@ describe('the template operations', () => {
       email_type: 'magic_link',
       mjml: '<mjml/>',
     })
+    expect(
+      createOperation({ name: ' A ', emailType: 'magic_link', structure: { children: [] } })
+    ).toEqual({
+      type: 'email_templates.create',
+      name: 'A',
+      email_type: 'magic_link',
+      structure: { children: [] },
+    })
     expect(renameOperation('t1', ' B ')).toEqual({
       type: 'email_templates.rename',
       id: 't1',
@@ -145,6 +154,28 @@ describe('the template operations', () => {
       type: 'email_templates.export',
       id: 't1',
       format: 'json',
+    })
+  })
+})
+
+describe('the update operation', () => {
+  it('sends the structure, with the name only when there is one', () => {
+    const structure = { children: [] }
+    expect(updateOperation('t1', structure, undefined)).toEqual({
+      type: 'email_templates.update',
+      id: 't1',
+      structure,
+    })
+    expect(updateOperation('t1', structure, '')).toEqual({
+      type: 'email_templates.update',
+      id: 't1',
+      structure,
+    })
+    expect(updateOperation('t1', structure, ' Welcome ')).toEqual({
+      type: 'email_templates.update',
+      id: 't1',
+      structure,
+      name: 'Welcome',
     })
   })
 })
