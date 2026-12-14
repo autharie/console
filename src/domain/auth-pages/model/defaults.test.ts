@@ -93,7 +93,7 @@ describe('withFreshIds', () => {
       children: [{ id: 'b', type: 'text', props: {}, styles: {}, children: [] }],
     }
     const copy = withFreshIds({ id: 'a', type: 'foreign', p: {}, raw })
-    const [written] = toFerriskey([copy])
+    const [written] = toFerriskey([copy])[0].children
     expect(written.id).toBe(copy.id)
     expect(written.id).not.toBe('a')
     expect(written.children[0].id).not.toBe('b')
@@ -102,7 +102,7 @@ describe('withFreshIds', () => {
   })
 
   it('gives the alternative buttons the full width FerrisKey gives them', () => {
-    const [written] = toFerriskey([createNode('consent_allow_button')])
+    const [written] = toFerriskey([createNode('consent_allow_button')])[0].children
     expect(written.props.fullWidth).toBe('true')
   })
 })

@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 
 import { ICON_PATHS } from '../../data/blocks'
 import { REQUIRED_BLOCKS, pageTypeOf } from '../../data/page-types'
+import { headingSizeFor } from '../../model/create-node'
 import { hasBlock, pathTo, findNode, specLabel, typeLabel } from '../../model/tree'
 import type { BlockNode, PageTypeId, PropKey, PropValue } from '../../types'
 import { ColourField, RangeField, SegField, TextField } from './property-fields'
@@ -18,6 +19,15 @@ const ALIGN: Options = [
   ['left', 'Left'],
   ['center', 'Centre'],
   ['right', 'Right'],
+]
+
+const UNSIZED_HEADING = 16
+
+const HEADING_LEVELS: Options = [
+  [1, 'H1'],
+  [2, 'H2'],
+  [3, 'H3'],
+  [4, 'H4'],
 ]
 
 type PropsPanelProps = {
@@ -128,17 +138,16 @@ function fieldsFor(props: PropsPanelProps): ReactNode {
   if (type === 'heading') {
     return (
       <>
-        {seg(
-          'Level',
-          'level',
-          [
-            [1, 'H1'],
-            [2, 'H2'],
-            [3, 'H3'],
-            [4, 'H4'],
-          ],
-          p.level
-        )}
+        <SegField
+          label='Level'
+          options={HEADING_LEVELS}
+          value={p.level ?? ''}
+          onPick={(v) => {
+            onProp('level', v)
+            onProp('fs', headingSizeFor(Number(v)))
+          }}
+        />
+        {range('Size', 'fs', 14, 48, ' px', p.fs, UNSIZED_HEADING)}
         {seg('Align', 'ta', ALIGN, p.ta)}
         {seg(
           'Weight',

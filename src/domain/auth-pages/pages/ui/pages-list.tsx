@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import { Button } from '@/components/ui/button'
 import { Callout, PageHeader, SectionTitle, StatusBadge, Tag } from '@/components/mockup'
 import { NavLink } from '@/components/shell/nav-link'
@@ -21,6 +23,7 @@ type PagesListProps = {
   live: PublishState
   cards: ReadonlyArray<PageCard>
   allReady: boolean
+  renderSaved: (id: PageTypeId) => ReactNode
   onPublish: () => void
 }
 
@@ -30,7 +33,22 @@ const LIVE_BADGE = {
   draft: { tone: 'neutral', label: 'Draft' },
 } as const
 
-export function PagesList({ theme, live, cards, allReady, onPublish }: PagesListProps) {
+export function SavedNote() {
+  return (
+    <div className='grid aspect-[1000/640] place-items-center px-6 text-center text-[12.5px] text-muted-foreground'>
+      Your saved layout. Open the page to see and edit it.
+    </div>
+  )
+}
+
+export function PagesList({
+  theme,
+  live,
+  cards,
+  allReady,
+  renderSaved,
+  onPublish,
+}: PagesListProps) {
   const badge = LIVE_BADGE[live]
   return (
     <>
@@ -70,9 +88,7 @@ export function PagesList({ theme, live, cards, allReady, onPublish }: PagesList
                     {card.tree ? (
                       <AuthPageThumb tree={card.tree} theme={theme} width={1000} height={640} />
                     ) : (
-                      <div className='grid aspect-[1000/640] place-items-center px-6 text-center text-[12.5px] text-muted-foreground'>
-                        Your saved layout. Open the page to see and edit it.
-                      </div>
+                      renderSaved(card.id)
                     )}
                   </div>
                   <div className='flex items-start justify-between gap-2 p-3'>

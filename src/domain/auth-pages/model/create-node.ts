@@ -10,6 +10,13 @@ const field = (label: string, ph: string, name: string, type = 'text'): Seed => 
   p: { ...(ph ? { ph } : {}), name, type },
 })
 
+export const HEADING_SIZES: Readonly<Record<number, number>> = { 1: 30, 2: 24, 3: 20, 4: 17 }
+
+export const DEFAULT_HEADING_LEVEL = 2
+
+export const headingSizeFor = (level: number): number =>
+  HEADING_SIZES[level] ?? HEADING_SIZES[DEFAULT_HEADING_LEVEL]
+
 const DEFAULTS: Record<BlockType, () => Seed> = {
   container: () => ({
     p: { dir: 'column', gap: 12, pad: 16, align: 'stretch', w: 100 },
@@ -22,7 +29,15 @@ const DEFAULTS: Record<BlockType, () => Seed> = {
   'card-header': () => ({ p: { ta: 'center', gap: 6 }, c: [] }),
   'card-content': () => ({ p: { gap: 12 }, c: [] }),
   'card-footer': () => ({ p: { gap: 8, ta: 'center' }, c: [] }),
-  heading: () => ({ content: 'Heading', p: { level: 2, ta: 'center', fw: 500 } }),
+  heading: () => ({
+    content: 'Heading',
+    p: {
+      level: DEFAULT_HEADING_LEVEL,
+      fs: headingSizeFor(DEFAULT_HEADING_LEVEL),
+      ta: 'center',
+      fw: 500,
+    },
+  }),
   text: () => ({
     content: 'Some supporting text.',
     p: { ta: 'center', fs: 14 },

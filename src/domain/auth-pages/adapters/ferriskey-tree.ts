@@ -86,6 +86,7 @@ const FIELDS: Partial<Record<NodeType, ReadonlyArray<Field>>> = {
   'card-footer': [['gap', 'gap', 'px']],
   heading: [
     ['level', 'level', 'num'],
+    ['fs', 'fontSize', 'px'],
     ['fw', 'fontWeight', 'num'],
     ['color', 'color', 'str'],
     ['ta', 'textAlign', 'str'],
@@ -114,6 +115,15 @@ const FIELDS: Partial<Record<NodeType, ReadonlyArray<Field>>> = {
   ],
   ...Object.fromEntries(INPUTS.map((type) => [type, INPUT_FIELDS])),
   ...Object.fromEntries(BUTTONS.map((type) => [type, BUTTON_FIELDS])),
+}
+
+export const FRAME_ID = 'autharie-frame'
+
+const FRAME_PROPS = {
+  display: 'flex',
+  direction: 'column',
+  justifyContent: 'center',
+  minHeight: '100vh',
 }
 
 const FOOTER_ALIGN: Readonly<Record<string, string>> = {
@@ -269,9 +279,17 @@ function nodeOf(value: unknown, at: string, trail: string): BlockNode {
   return out
 }
 
+const isFrame = (tree: unknown[]): tree is [Record<string, unknown>] =>
+  tree.length === 1 &&
+  isRecord(tree[0]) &&
+  tree[0].id === FRAME_ID &&
+  tree[0].type === 'div' &&
+  Array.isArray(tree[0].children)
+
 export function fromFerriskey(tree: unknown): BlockNode[] {
   if (!Array.isArray(tree)) return fail('tree')
-  return tree.map((item, index) => nodeOf(item, `tree[${index}]`, String(index)))
+  const items: unknown[] = isFrame(tree) ? (tree[0].children as unknown[]) : tree
+  return items.map((item, index) => nodeOf(item, `tree[${index}]`, String(index)))
 }
 
 function mappedProps(node: BlockNode, type: NodeType): Record<string, unknown> {
@@ -314,4 +332,15 @@ function nodeTo(node: BlockNode): FerriskeyNode {
   }
 }
 
-export const toFerriskey = (tree: BlockNode[]): FerriskeyNode[] => tree.map(nodeTo)
+export const toFerriskey = (tree: BlockNode[]): FerriskeyNode[] =>
+  tree.length === 0
+    ? []
+    : [
+        {
+          id: FRAME_ID,
+          type: 'div',
+          props: { ...FRAME_PROPS },
+          styles: {},
+          children: tree.map(nodeTo),
+        },
+      ]
