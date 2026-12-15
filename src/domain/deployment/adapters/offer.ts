@@ -4,6 +4,7 @@ const LABELS: Record<Schemas.Offer, string> = {
   sandbox: 'Sandbox',
   free: 'Free',
   launch: 'Launch',
+  dev: 'Dev',
   starter: 'Starter',
   standard: 'Business',
   scale: 'Enterprise',

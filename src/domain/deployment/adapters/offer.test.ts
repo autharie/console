@@ -10,6 +10,7 @@ describe('offer', () => {
   it('labels API offers with the console names', () => {
     expect(offerLabel('free')).toBe('Free')
     expect(offerLabel('launch')).toBe('Launch')
+    expect(offerLabel('dev')).toBe('Dev')
     expect(offerLabel('starter')).toBe('Starter')
     expect(offerLabel('standard')).toBe('Business')
     expect(offerLabel('scale')).toBe('Enterprise')
