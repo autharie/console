@@ -44,6 +44,7 @@ export const PRESETS: ReadonlyArray<PresetDef> = [
         submit('Continue'),
         createNode('forgot_password_link'),
         createNode('register_link'),
+        createNode('identity_providers'),
       ]
     ),
   ]),
@@ -227,10 +228,6 @@ export const PRESETS: ReadonlyArray<PresetDef> = [
     ),
   ]),
   preset('or-continue-with', '“Or continue with” block', 'Divider and identity providers.', () => [
-    stack(
-      [createNode('divider'), text('Or continue with'), createNode('identity_providers')],
-      'stretch',
-      12
-    ),
+    stack([createNode('divider'), createNode('identity_providers')], 'stretch', 12),
   ]),
 ]

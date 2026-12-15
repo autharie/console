@@ -69,3 +69,12 @@ describe('seeds against FerrisKey', () => {
     expect(checkTree(tree)).toBeNull()
   })
 })
+
+describe('the default login model', () => {
+  it('is one card that holds the identity providers in its content', () => {
+    const tree = seedTree('login')
+    expect(tree.map((node) => node.type)).toEqual(['card'])
+    const content = tree[0].c?.find((part) => part.type === 'card-content')
+    expect(content?.c?.at(-1)?.type).toBe('identity_providers')
+  })
+})

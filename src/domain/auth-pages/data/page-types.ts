@@ -108,7 +108,7 @@ export const REQUIRED_BLOCKS: Record<PageTypeId, ReadonlyArray<string>> = {
 }
 
 export const DEFAULT_PRESETS: Record<PageTypeId, ReadonlyArray<string>> = {
-  login: ['sign-in-card', 'or-continue-with'],
+  login: ['sign-in-card'],
   register: ['register-card'],
   totp: ['totp-card'],
   forgot_password: ['forgot-password-card'],

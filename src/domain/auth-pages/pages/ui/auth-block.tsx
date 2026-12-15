@@ -40,6 +40,13 @@ const UNSIZED_HEADING = 16
 
 const SAMPLE_PROVIDERS = ['Google', 'GitHub']
 
+const separatorLine = 'h-px flex-1 bg-[var(--ptx)] opacity-30'
+
+const extraText = (node: BlockNode, key: string, fallback: string): string => {
+  const value = node.x?.props?.[key]
+  return typeof value === 'string' && value !== '' ? value : fallback
+}
+
 const SAMPLE_APP = 'Patient portal'
 
 const ACCOUNTS = [
@@ -381,10 +388,15 @@ export function AuthBlock({ node, hideErrors }: Props) {
     case 'identity_providers':
       return (
         <Shell node={node}>
+          <div className='mb-3 flex items-center gap-2 text-[13px] text-[var(--ptx)]'>
+            <span className={separatorLine} />
+            {extraText(node, 'separatorLabel', 'Or continue with')}
+            <span className={separatorLine} />
+          </div>
           {SAMPLE_PROVIDERS.map((name) => (
             <div key={name} className='mb-2'>
               <Button
-                label={`Continue with ${name}`}
+                label={`${extraText(node, 'buttonLabel', 'Continue with')} ${name}`}
                 variant='outline'
                 full
                 lead={<span className={providerChip}>{providerAbbreviation(name)}</span>}
