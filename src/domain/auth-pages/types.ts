@@ -1,3 +1,5 @@
+import type { Schemas } from '@/api/api.client'
+
 export const PAGE_TYPE_IDS = [
   'login',
   'register',
@@ -136,14 +138,15 @@ export type AuthTheme = Palette & {
   dark: Palette | null
 }
 
-export type PublishState = 'draft' | 'changed' | 'live'
-
-export type ThemeState = {
-  theme: AuthTheme
-  live: PublishState
+export type ThemeSummary = {
+  id: string
+  name: string
+  live: boolean
+  tokens: Schemas.ThemeTokens
+  customisedPages: PageTypeId[]
 }
 
-export type ThemeSnapshot = ThemeState & { syncing: boolean; failure: string | null }
+export type ThemeList = { defaultLive: boolean; themes: ThemeSummary[] }
 
 export type PresetDef = {
   id: string

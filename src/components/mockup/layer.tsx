@@ -479,7 +479,7 @@ const SPOTLIGHT_USERS = 4
 const STATIC_COMMANDS: Command[] = [
   { group: 'Pages', label: 'Logs · acme-prod', pick: 'go:d/observability/logs' },
   { group: 'Pages', label: 'Network access · acme-prod', pick: 'go:d/security' },
-  { group: 'Pages', label: 'Login page · customers', pick: 'go:i/branding/login' },
+  { group: 'Pages', label: 'Authentication themes · customers', pick: 'go:i/branding/themes' },
   { group: 'Pages', label: 'Members', pick: 'go:o/settings/members' },
   { group: 'Platform', label: 'Data planes', pick: 'go:p/dataplanes' },
   { group: 'Platform', label: 'Releases', pick: 'go:p/releases' },

@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { useSearch } from '@tanstack/react-router'
 
-import { useSaveSmtp, useSmtp } from '@/api/branding.api'
-import { useBrandingScope } from '@/api/branding.themes'
+import { useBrandingScope, useSaveSmtp, useSmtp } from '@/api/branding.api'
 import { toast } from '@/components/mockup/layer'
 import { Skeleton } from '@/components/ui/skeleton'
 

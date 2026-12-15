@@ -1,8 +1,12 @@
 import { useEffect } from 'react'
 import { useSearch } from '@tanstack/react-router'
 
-import { useCustomDomains, useRemoveCustomDomain, useVerifyCustomDomain } from '@/api/branding.api'
-import { useBrandingScope } from '@/api/branding.themes'
+import {
+  useBrandingScope,
+  useCustomDomains,
+  useRemoveCustomDomain,
+  useVerifyCustomDomain,
+} from '@/api/branding.api'
 import { isApiError } from '@/api/http'
 import { EmptyState } from '@/components/mockup'
 import { confirmDialog, openSheetByKey, toast } from '@/components/mockup/layer'

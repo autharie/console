@@ -28,8 +28,8 @@ describe('resolveConsolePage', () => {
     expect(href('identity.agents', inRealm)).toBe(
       '/o/org-1/deployments/dep-1/realms/realm-1/agents'
     )
-    expect(href('identity.branding.theme', inRealm)).toBe(
-      '/o/org-1/deployments/dep-1/realms/realm-1/branding/theme'
+    expect(href('identity.branding.themes', inRealm)).toBe(
+      '/o/org-1/deployments/dep-1/realms/realm-1/branding/themes'
     )
   })
 

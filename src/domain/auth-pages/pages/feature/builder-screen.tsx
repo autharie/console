@@ -1,10 +1,10 @@
 import { useEffect, useReducer, useRef, useState, type MouseEvent } from 'react'
 
-import { useResetAuthPage, useSaveAuthPage } from '@/api/auth-pages.api'
+import { useResetAuthPage, useSaveAuthPage } from '@/api/auth-themes.api'
 import { confirmDialog, openNotes, toast } from '@/components/mockup/layer'
 import { messageOf } from '@/domain/branding/pages/feature/message'
 import { Segmented } from '@/components/ui/segmented'
-import { go, realmPath, withSearch } from '@/lib/nav'
+import { go, withSearch } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 
 import { pageTypeOf } from '../../data/page-types'
@@ -39,12 +39,14 @@ import { BuilderTopbar } from '../ui/builder-topbar'
 import type { Device } from '../ui/devices'
 import type { EditorBindings } from '../ui/editor-context'
 import { type BuilderSearch, type Pane, searchParamsOf } from './builder-search'
+import { pageEditPath, themePath } from './theme-paths'
 import type { DragSource } from './use-block-drag'
 import { useBlockDrag } from './use-block-drag'
 
 type Ids = { orgId: string; deploymentId: string; realmId: string }
 
 type BuilderScreenProps = {
+  themeId: string
   pageType: PageTypeId
   initial: PageDoc
   theme: AuthTheme
@@ -61,14 +63,21 @@ const PANES: ReadonlyArray<{ value: Pane; label: string }> = [
 
 const uniqueKey = () => crypto.randomUUID()
 
-export function BuilderScreen({ pageType, initial, theme, ids, search }: BuilderScreenProps) {
+export function BuilderScreen({
+  themeId,
+  pageType,
+  initial,
+  theme,
+  ids,
+  search,
+}: BuilderScreenProps) {
   const page = pageTypeOf(pageType)
   const [state, dispatch] = useReducer(historyReducer, initial, initialHistory)
   const [selection, setSelection] = useState<string | null>(null)
   const caretPoint = useRef<{ x: number; y: number } | null>(null)
   const scroller = useRef<HTMLElement | null>(null)
-  const savePage = useSaveAuthPage()
-  const resetStored = useResetAuthPage()
+  const savePage = useSaveAuthPage(themeId)
+  const resetStored = useResetAuthPage(themeId)
 
   const tree = state.doc.tree
   const selectedId = selection && findNode(tree, selection) ? selection : null
@@ -79,14 +88,9 @@ export function BuilderScreen({ pageType, initial, theme, ids, search }: Builder
   const pane: Pane = preview ? 'canvas' : (search.pane ?? 'canvas')
   const missing = missingBlocks(pageType, tree).length
 
-  const pagesTarget = realmPath(ids.orgId, ids.deploymentId, ids.realmId, 'branding/pages')
-  const themeTarget = realmPath(ids.orgId, ids.deploymentId, ids.realmId, 'branding/theme')
-  const editTarget = realmPath(
-    ids.orgId,
-    ids.deploymentId,
-    ids.realmId,
-    `branding/pages/${pageType}/edit`
-  )
+  const pagesTarget = themePath(ids, themeId)
+  const themeTarget = themePath(ids, themeId, 'appearance')
+  const editTarget = pageEditPath(ids, themeId, pageType)
 
   const setSearch = (patch: Partial<BuilderSearch>, replace = false) => {
     const next = { ...search, ...patch }

@@ -68,5 +68,4 @@ export const PROVIDERS: ReadonlyArray<readonly [name: string, abbreviation: stri
 export const providerAbbreviation = (name: string): string =>
   PROVIDERS.find((p) => p[0] === name)?.[1] ?? '?'
 
-export const PUBLISH_HOST = 'auth.acme-sante.fr'
 export const PREVIEW_URL = 'auth.acme-sante.fr/realms/customers'

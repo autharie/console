@@ -69,7 +69,7 @@ const redirects = [
   redirectTo('/o/$orgId/deployments/$deploymentId/realms/$realmId', (p) => `${realm(p)}/overview`),
   redirectTo(
     '/o/$orgId/deployments/$deploymentId/realms/$realmId/branding',
-    (p) => `${realm(p)}/branding/login`
+    (p) => `${realm(p)}/branding/themes`
   ),
   redirectTo('/platform', () => '/platform/overview'),
 ]

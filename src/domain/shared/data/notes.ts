@@ -85,7 +85,7 @@ export const NOTES: NotesGroup[] = [
       },
       {
         title: 'Theme',
-        why: 'Couleurs, rayon et police communs à toutes les pages, avec aperçu de Login. Universal login reste en place.',
+        why: 'Couleurs, rayon et police communs à toutes les pages, avec aperçu de Login.',
       },
     ],
   },

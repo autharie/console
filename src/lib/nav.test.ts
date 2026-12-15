@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  SUB,
   applicationPath,
   identityPendingPath,
   parsePath,
@@ -69,5 +70,30 @@ describe('the application page', () => {
       p: 'applications',
       rest: ['a1'],
     })
+  })
+})
+
+describe('the branding navigation', () => {
+  const branding = '/o/o/deployments/d/realms/r/branding'
+
+  it('has Custom domains in Login and only Themes in Authentication', () => {
+    const groups = Object.fromEntries(SUB['i-branding'])
+    expect(groups.Login).toEqual([['domains', 'Custom domains']])
+    expect(groups.Authentication).toEqual([['themes', 'Themes']])
+  })
+
+  it('keeps Themes selected on the list and on a theme', () => {
+    expect(parsePath(`${branding}/themes`)).toMatchObject({ sub: 'themes', screen: 'page' })
+    expect(parsePath(`${branding}/themes/t1`)).toMatchObject({ sub: 'themes', screen: 'page' })
+  })
+
+  it('opens the page editor of a theme full screen, like the email builder', () => {
+    expect(parsePath(`${branding}/themes/t1/pages/login/edit`)).toMatchObject({
+      sub: 'themes',
+      screen: 'builder',
+      rest: ['themes', 't1', 'pages', 'login', 'edit'],
+    })
+    expect(parsePath(`${branding}/templates/e1/edit`)).toMatchObject({ screen: 'builder' })
+    expect(parsePath(`${branding}/pages/login/edit`)).toMatchObject({ screen: 'page' })
   })
 })

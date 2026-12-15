@@ -1,4 +1,4 @@
-import { Callout, Field, PageHeader } from '@/components/mockup'
+import { Callout, Field, Tag } from '@/components/mockup'
 import { NavLink } from '@/components/shell/nav-link'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Segmented } from '@/components/ui/segmented'
@@ -31,11 +31,13 @@ type ThemeViewProps = {
   theme: AuthTheme
   loginTree: BlockNode[]
   pagesDest: Target
+  dirty: boolean
+  saving: boolean
   darkUnsupportedBy?: string
   onPatch: (patch: Partial<AuthTheme>) => void
   onMode: (mode: ThemeMode) => void
   onDiscard: () => void
-  onPublish: () => void
+  onSave: () => void
 }
 
 const dots = ['a', 'b', 'c']
@@ -44,11 +46,13 @@ export function ThemeView({
   theme,
   loginTree,
   pagesDest,
+  dirty,
+  saving,
   darkUnsupportedBy,
   onPatch,
   onMode,
   onDiscard,
-  onPublish,
+  onSave,
 }: ThemeViewProps) {
   const editsDark = theme.mode === 'dark' && theme.dark !== null
   const viewed: Palette = editsDark && theme.dark ? theme.dark : theme
@@ -64,20 +68,18 @@ export function ThemeView({
   }
   return (
     <>
-      <PageHeader
-        title='Theme'
-        description='Colours, corners and font of every authentication page. Changes apply when you publish.'
-        actions={
-          <>
-            <Button variant='ghost' onClick={onDiscard}>
-              Discard
-            </Button>
-            <Button variant='pri' onClick={onPublish}>
-              Publish theme
-            </Button>
-          </>
-        }
-      />
+      <div className='mb-5 flex flex-wrap items-center gap-2'>
+        <p className='m-0 mr-auto flex items-center gap-2 text-13 text-muted-foreground'>
+          Colours, corners and font of every page of this theme.
+          {dirty ? <Tag tone='wa'>Unsaved</Tag> : <Tag tone='ok'>Saved</Tag>}
+        </p>
+        <Button variant='ghost' disabled={!dirty || saving} onClick={onDiscard}>
+          Discard
+        </Button>
+        <Button variant='pri' disabled={!dirty || saving} onClick={onSave}>
+          Save
+        </Button>
+      </div>
       <div className='grid grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] items-start gap-6 max-md:grid-cols-1'>
         <div>
           <Field label='Palette'>
@@ -197,7 +199,7 @@ export function ThemeView({
               </NavLink>
             }
           >
-            The layout of each page lives in <b className='font-medium'>Pages</b>.
+            The layout of each page lives in the <b className='font-medium'>Pages</b> tab.
           </Callout>
         </div>
         <div

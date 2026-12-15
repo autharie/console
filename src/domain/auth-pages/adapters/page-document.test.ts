@@ -2,40 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { toFerriskey, type FerriskeyNode } from './ferriskey-tree'
 import { seedTree } from '../model/seed'
-import { parseLoadedPage, parsePageList, parseSavedPage } from './page-document'
+import { parseLoadedPage, parseSavedPage } from './page-document'
 
 const shape = (nodes: FerriskeyNode[]): unknown[] =>
   nodes.map((n) => ({ type: n.type, props: n.props, children: shape(n.children) }))
-
-describe('parsePageList', () => {
-  it('reads the items', () => {
-    expect(
-      parsePageList({
-        items: [
-          { page_type: 'login', customised: true },
-          { page_type: 'totp', customised: false },
-        ],
-      })
-    ).toEqual([
-      { pageType: 'login', customised: true },
-      { pageType: 'totp', customised: false },
-    ])
-  })
-
-  it('ignores a page type the console does not know', () => {
-    expect(parsePageList({ items: [{ page_type: 'new_one', customised: true }] })).toEqual([])
-  })
-
-  it.each([
-    ['not an object', null],
-    ['an array', []],
-    ['no items', {}],
-    ['an item that is not an object', { items: [3] }],
-    ['a customised flag that is not a boolean', { items: [{ page_type: 'login', customised: 1 }] }],
-  ])('rejects %s', (_name, body) => {
-    expect(() => parsePageList(body)).toThrow('Malformed portal page response')
-  })
-})
 
 describe('parseLoadedPage', () => {
   it('opens the seed when the tree is empty', () => {

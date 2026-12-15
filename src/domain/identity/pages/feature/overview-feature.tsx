@@ -84,8 +84,8 @@ export function OverviewFeature() {
         onRange: setRange,
         onCustomRange: (from, to) => update({ range: 'custom', from, to }),
       }}
-      loginTarget={realmPath(orgId, deploymentId, realmId, 'branding/login')}
-      brandingTarget={realmPath(orgId, deploymentId, realmId, 'branding/login')}
+      loginTarget={realmPath(orgId, deploymentId, realmId, 'branding/themes')}
+      brandingTarget={realmPath(orgId, deploymentId, realmId, 'branding/themes')}
       logsTarget={deploymentPath(orgId, deploymentId, 'observability/logs')}
       onNewRealm={() => openSheetByKey('newrealm')}
       onNewApplication={() => go(applicationNewPath(orgId, deploymentId, realmId))}
