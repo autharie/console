@@ -96,4 +96,9 @@ describe('the branding navigation', () => {
     expect(parsePath(`${branding}/templates/e1/edit`)).toMatchObject({ screen: 'builder' })
     expect(parsePath(`${branding}/pages/login/edit`)).toMatchObject({ screen: 'page' })
   })
+
+  it('opens the preview of a default page full screen, and the default theme in the layout', () => {
+    expect(parsePath(`${branding}/themes/default/pages/login`)).toMatchObject({ screen: 'builder' })
+    expect(parsePath(`${branding}/themes/default`)).toMatchObject({ screen: 'page' })
+  })
 })

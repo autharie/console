@@ -46,19 +46,19 @@ describe('themeCards', () => {
   it('@spec-themes-15 gives the live theme no Activate and no Delete', () => {
     const cards = themeCards({ defaultLive: false, themes: [noel, paques] })
     expect(cards.map((card) => card.actions)).toEqual([
-      ['activate'],
+      ['view', 'activate'],
       ['edit', 'duplicate'],
       ['edit', 'duplicate', 'activate', 'delete'],
     ])
   })
 
-  it('@spec-themes-16 marks the default theme live and leaves it no action', () => {
+  it('@spec-themes-16 marks the default theme live and keeps View without Activate', () => {
     const cards = themeCards({ defaultLive: true, themes: [{ ...noel, live: false }] })
     expect(cards[0]).toMatchObject({
       themeId: null,
       name: 'FerrisKey default',
       tags: ['Built-in', 'Live'],
-      actions: [],
+      actions: ['view'],
     })
     expect(cards[1].tags).toEqual([])
   })
