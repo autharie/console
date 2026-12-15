@@ -181,16 +181,14 @@ export function BuilderScreen({
       return
     }
     const snap = state.snap
-    savePage.mutate(
-      { pageType, document: state.doc },
-      {
-        onSuccess: () => {
-          dispatch({ type: 'saved', snap })
-          toast(`${page.label} saved`)
-        },
-        onError: (error) => toast(messageOf(error)),
-      }
-    )
+    toast(`Saving ${page.label}…`)
+    savePage
+      .mutateAsync({ pageType, document: state.doc })
+      .then(() => {
+        dispatch({ type: 'saved', snap })
+        toast(`${page.label} saved`)
+      })
+      .catch((error: unknown) => toast(messageOf(error)))
   }
 
   const back = () => {
