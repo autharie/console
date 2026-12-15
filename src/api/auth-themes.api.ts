@@ -6,6 +6,13 @@ import {
   type LoadedPage,
 } from '@/domain/auth-pages/adapters/page-document'
 import {
+  packPageEntries,
+  packView,
+  packWithPage,
+  parseThemePack,
+  type ThemePack,
+} from '@/domain/auth-pages/adapters/theme-pack'
+import {
   parseDeactivated,
   parseThemeList,
   parseThemeRef,
@@ -21,6 +28,7 @@ import {
   pageGetOperation,
   pagePutOperation,
   renameOperation,
+  themeGetOperation,
   type AppearancePatch,
   type ThemeOperation,
 } from '@/domain/auth-pages/adapters/theme-request'
@@ -50,6 +58,8 @@ export const authThemesKeys = {
     [...root, 'pages', deploymentId, realm, themeId] as const,
   page: (deploymentId: string, realm: string, themeId: string, pageType: string) =>
     [...root, 'pages', deploymentId, realm, themeId, pageType] as const,
+  pack: (deploymentId: string, realm: string, themeId: string) =>
+    [...root, 'pages', deploymentId, realm, themeId, 'pack'] as const,
 }
 
 const READS = {
@@ -78,6 +88,7 @@ function useThemeScope() {
     realm,
     listKey: authThemesKeys.list(scope.deploymentId, name),
     pagesKey: (themeId: string) => authThemesKeys.pages(scope.deploymentId, name, themeId),
+    packKey: (themeId: string) => authThemesKeys.pack(scope.deploymentId, name, themeId),
     pageKey: (themeId: string, pageType: string) =>
       authThemesKeys.page(scope.deploymentId, name, themeId, pageType),
   }
@@ -208,9 +219,40 @@ export function useAuthPageDoc(themeId: string, pageType: PageTypeId | undefined
   }
 }
 
+export function useThemePack(themeId: string | undefined) {
+  const client = useQueryClient()
+  const { scope, realm, packKey, pageKey } = useThemeScope()
+  const ready = Boolean(themeId && scope.orgId && scope.deploymentId && realm.name)
+  const loaded = useQuery({
+    queryKey: packKey(themeId ?? ''),
+    queryFn:
+      ready && themeId
+        ? async ({ signal }) => {
+            const pack = await send(
+              scope,
+              realm.name,
+              themeGetOperation(themeId),
+              parseThemePack,
+              signal
+            )
+            for (const page of packPageEntries(pack)) {
+              client.setQueryData<LoadedPage>(pageKey(themeId, page.pageType), page)
+            }
+            return pack
+          }
+        : skipToken,
+    ...READS,
+    retryOnMount: false,
+  })
+  return {
+    view: packView({ data: loaded.data, failed: Boolean(loaded.error) }),
+    isEnabled: ready,
+  }
+}
+
 export function useSaveAuthPage(themeId: string) {
   const client = useQueryClient()
-  const { scope, realm, listKey, pageKey } = useThemeScope()
+  const { scope, realm, listKey, pageKey, packKey } = useThemeScope()
   return useMutation({
     mutationFn: (vars: { pageType: PageTypeId; document: PageDoc }) =>
       send(
@@ -221,11 +263,9 @@ export function useSaveAuthPage(themeId: string) {
       ),
     onSuccess: (_, vars) => {
       const customised = vars.document.tree.length > 0
-      client.setQueryData<LoadedPage>(pageKey(themeId, vars.pageType), {
-        pageType: vars.pageType,
-        document: vars.document,
-        customised,
-      })
+      const page: LoadedPage = { pageType: vars.pageType, document: vars.document, customised }
+      client.setQueryData<LoadedPage>(pageKey(themeId, vars.pageType), page)
+      client.setQueryData<ThemePack>(packKey(themeId), (pack) => pack && packWithPage(pack, page))
       client.setQueryData<ThemeList>(
         listKey,
         (list) => list && withPage(list, themeId, vars.pageType, customised)
@@ -236,7 +276,7 @@ export function useSaveAuthPage(themeId: string) {
 
 export function useResetAuthPage(themeId: string) {
   const client = useQueryClient()
-  const { scope, realm, listKey, pageKey } = useThemeScope()
+  const { scope, realm, listKey, pageKey, packKey } = useThemeScope()
   return useMutation({
     mutationFn: async (pageType: PageTypeId): Promise<LoadedPage> => {
       const document = seedDoc(pageType)
@@ -250,6 +290,7 @@ export function useResetAuthPage(themeId: string) {
     },
     onSuccess: (page) => {
       client.setQueryData<LoadedPage>(pageKey(themeId, page.pageType), page)
+      client.setQueryData<ThemePack>(packKey(themeId), (pack) => pack && packWithPage(pack, page))
       client.setQueryData<ThemeList>(
         listKey,
         (list) => list && withPage(list, themeId, page.pageType, true)
