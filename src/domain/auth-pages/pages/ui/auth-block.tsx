@@ -2,13 +2,13 @@ import type { CSSProperties, ReactNode } from 'react'
 
 import { cn } from '@/lib/utils'
 
-import { providerAbbreviation } from '../../data/theme'
 import { typeLabel } from '../../model/tree'
 import { clampNumber, colourOr, isImageSource, textAlignOf } from '../../model/values'
 import type { BlockNode } from '../../types'
 import { BlockTools } from './block-tools'
 import { useEditor } from './editor-context'
 import { EditableText } from './editable-text'
+import { ProviderIcon } from './provider-icon'
 
 const hover =
   '[&:hover:not(:has([data-nid]:hover))]:outline-1 [&:hover:not(:has([data-nid]:hover))]:-outline-offset-1 [&:hover:not(:has([data-nid]:hover))]:outline-dashed [&:hover:not(:has([data-nid]:hover))]:outline-brand'
@@ -29,9 +29,6 @@ type ButtonVariant = keyof typeof buttonLook
 const isVariant = (v: string | undefined): v is ButtonVariant =>
   v === 'primary' || v === 'secondary' || v === 'outline'
 
-const providerChip =
-  'grid size-[18px] place-items-center rounded-sm bg-[rgb(128_128_128/0.25)] text-[9px]'
-
 const emptyZone =
   'm-0 grid min-h-14 place-items-center rounded-md border border-dashed border-neutral-300 font-sans text-[12.5px] text-neutral-500'
 
@@ -39,6 +36,9 @@ const HEADING_TAGS = ['h1', 'h2', 'h3', 'h4'] as const
 const UNSIZED_HEADING = 16
 
 const SAMPLE_PROVIDERS = ['Google', 'GitHub']
+
+const providerButton =
+  'flex w-full items-center gap-3 rounded-[var(--pr)] border border-[#D1D5DB] bg-white px-3 py-2.5 text-sm font-medium text-[#1E212A]'
 
 const separatorLine = 'h-px flex-1 bg-[var(--ptx)] opacity-30'
 
@@ -393,16 +393,19 @@ export function AuthBlock({ node, hideErrors }: Props) {
             {extraText(node, 'separatorLabel', 'Or continue with')}
             <span className={separatorLine} />
           </div>
-          {SAMPLE_PROVIDERS.map((name) => (
-            <div key={name} className='mb-2'>
-              <Button
-                label={`${extraText(node, 'buttonLabel', 'Continue with')} ${name}`}
-                variant='outline'
-                full
-                lead={<span className={providerChip}>{providerAbbreviation(name)}</span>}
-              />
-            </div>
-          ))}
+          <div className='grid gap-3'>
+            {SAMPLE_PROVIDERS.map((name) => (
+              <div key={name} className={providerButton}>
+                <span className='grid size-6 flex-none place-items-center'>
+                  <ProviderIcon provider={name} />
+                </span>
+                <span className='flex-1 truncate text-left'>
+                  {extraText(node, 'buttonLabel', 'Continue with')} {name}
+                </span>
+                <span className='text-xs opacity-60'>→</span>
+              </div>
+            ))}
+          </div>
         </Shell>
       )
     case 'form_error_banner':

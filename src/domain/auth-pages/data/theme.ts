@@ -58,14 +58,4 @@ export const BLOCK_COLOURS = [
   '#8E8C9A',
 ]
 
-export const PROVIDERS: ReadonlyArray<readonly [name: string, abbreviation: string]> = [
-  ['Google', 'G'],
-  ['GitHub', 'GH'],
-  ['Microsoft', 'M'],
-  ['Apple', 'A'],
-]
-
-export const providerAbbreviation = (name: string): string =>
-  PROVIDERS.find((p) => p[0] === name)?.[1] ?? '?'
-
 export const PREVIEW_URL = 'auth.acme-sante.fr/realms/customers'
