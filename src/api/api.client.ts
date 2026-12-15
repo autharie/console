@@ -1327,7 +1327,7 @@ export namespace Schemas {
   export type PaymentMethodSessionResponse = { url: string };
   export type PlatformAnnouncementResponse = { data: PlatformAnnouncementView };
   export type PortalImage = {
-    content_type: "image/png" | "image/jpeg" | "image/webp";
+    content_type: "image/png" | "image/jpeg" | "image/webp" | "image/svg+xml";
     created_at: string;
     id: string;
     size_bytes: number;
