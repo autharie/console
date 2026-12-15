@@ -1326,6 +1326,14 @@ export namespace Schemas {
   export type OutcomeItemReport = { message?: (string | null) | undefined; phase: string };
   export type PaymentMethodSessionResponse = { url: string };
   export type PlatformAnnouncementResponse = { data: PlatformAnnouncementView };
+  export type PortalImage = {
+    content_type: "image/png" | "image/jpeg" | "image/webp";
+    created_at: string;
+    id: string;
+    size_bytes: number;
+    url: string;
+  };
+  export type PortalImagesResponse = { data: Array<PortalImage> };
   export type ProviderEventsResponse = { received: boolean };
   export type ProviderOffers = { control_planes: Array<ControlPlaneOffer>; node_types: Array<NodeOffer> };
   export type ProviderView = { id: Provider; name: string };
@@ -3321,6 +3329,35 @@ export namespace Endpoints {
     };
     response: Schemas.PlatformAnnouncementResponse;
   };
+  export type get_List_portal_images_handler = {
+    method: "GET";
+    path: "/organisations/{organisation_id}/deployments/{deployment_id}/portal-images";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string; deployment_id: string };
+    };
+    response: Schemas.PortalImagesResponse;
+  };
+  export type post_Upload_portal_image_handler = {
+    method: "POST";
+    path: "/organisations/{organisation_id}/deployments/{deployment_id}/portal-images";
+    requestFormat: "binary";
+    parameters: {
+      path: { organisation_id: string; deployment_id: string };
+
+      body: string;
+    };
+    response: Schemas.PortalImage;
+  };
+  export type delete_Delete_portal_image_handler = {
+    method: "DELETE";
+    path: "/organisations/{organisation_id}/deployments/{deployment_id}/portal-images/{image_id}";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string; deployment_id: string; image_id: string };
+    };
+    response: unknown;
+  };
   export type put_Set_announcement_image_handler = {
     method: "PUT";
     path: "/platform/announcements/{announcement_id}/image";
@@ -3841,6 +3878,7 @@ export type EndpointByMethod = {
     "/organisations/{organisation_id}/deployments/{deployment_id}/iam/requests/{request_id}": Endpoints.get_Get_iam_request_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/logs": Endpoints.get_Read_logs_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/network-access": Endpoints.get_Get_network_access_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/portal-images": Endpoints.get_List_portal_images_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/quotas": Endpoints.get_Get_deployment_quotas_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/subscription": Endpoints.get_Get_subscription_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/upgrade": Endpoints.get_Upgrade_in_flight_handler;
@@ -3977,6 +4015,7 @@ export type EndpointByMethod = {
     "/organisations/{organisation_id}/exit-surveys": Endpoints.post_Create_exit_survey_handler;
     "/organisations/{organisation_id}/invitations": Endpoints.post_Invite_handler;
     "/organisations/{organisation_id}/roles": Endpoints.post_Create_role_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/portal-images": Endpoints.post_Upload_portal_image_handler;
     "/organisations/{organisation_id}/support/tickets": Endpoints.post_Create_ticket_handler;
     "/organisations/{organisation_id}/support/tickets/{ticket_id}/messages": Endpoints.post_Reply_ticket_handler;
     "/organisations/{organisation_id}/support/tickets/{ticket_id}/reopen": Endpoints.post_Reopen_ticket_handler;
@@ -4000,6 +4039,7 @@ export type EndpointByMethod = {
     "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/smtp": Endpoints.delete_Delete_smtp_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/themes/{theme_id}": Endpoints.delete_Delete_theme_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/domains/{domain_id}": Endpoints.delete_Delete_domain_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/portal-images/{image_id}": Endpoints.delete_Delete_portal_image_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/webhooks/{webhook_id}": Endpoints.delete_Delete_webhook_handler;
     "/organisations/{organisation_id}/invitations/{invitation_id}": Endpoints.delete_Revoke_invitation_handler;
     "/organisations/{organisation_id}/members/{user_id}": Endpoints.delete_Remove_member_handler;
