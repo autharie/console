@@ -467,7 +467,7 @@ export namespace Schemas {
     provider: Provider;
     scope_checked_at: string;
   };
-  export type ClusterBlueprint = "launch" | "starter";
+  export type ClusterBlueprint = "launch" | "starter" | "dev";
   export type ClusterMode = "dev" | "standard" | "ha";
   export type ControlPlaneOfferId = string;
   export type ControlPlaneKind = "mutualized" | "dedicated";
@@ -551,7 +551,7 @@ export namespace Schemas {
   export type MaintenanceWindow = { day: string; duration: number; start: string; timezone: string };
   export type DeploymentName = string;
   export type NetworkAccess = { kind: "open" } | { allowed: AllowList; kind: "restricted" };
-  export type Offer = "free" | "launch" | "sandbox" | "standard" | "scale" | "starter" | "private";
+  export type Offer = "free" | "launch" | "dev" | "sandbox" | "standard" | "scale" | "starter" | "private";
   export type DeploymentResources = { cpu_millis: number; memory_mib: number; storage_gib: number };
   export type DeploymentStatus =
     | "pending"
@@ -829,7 +829,7 @@ export namespace Schemas {
     status: DumpRestoreStatus;
   };
   export type DumpRestoreResponse = { data: DumpRestore };
-  export type Feature = "customer_cloud" | "agents" | "offer_launch" | "offer_starter";
+  export type Feature = "customer_cloud" | "agents" | "offer_launch" | "offer_starter" | "offer_dev";
   export type EnabledFeaturesResponse = { enabled: Array<Feature> };
   export type Ending = "finished" | "unreadable";
   export type Envelope = { alg: string; ct: string; ek: string; iv: string; v: number };

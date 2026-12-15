@@ -167,13 +167,19 @@ describe('offer form', () => {
 })
 
 describe('offer profile', () => {
-  it('offers free, launch and starter in that order', () => {
-    expect(PROFILE_OPTIONS.map((option) => option.value)).toEqual(['free', 'launch', 'starter'])
+  it('offers free, launch, dev and starter in that order', () => {
+    expect(PROFILE_OPTIONS.map((option) => option.value)).toEqual([
+      'free',
+      'launch',
+      'dev',
+      'starter',
+    ])
   })
 
   it('labels every profile', () => {
     expect(profileLabel('free')).toBe('Free')
     expect(profileLabel('launch')).toBe('Launch')
+    expect(profileLabel('dev')).toBe('Dev')
     expect(profileLabel('starter')).toBe('Starter')
     expect(profileLabel('sandbox')).toBe('Sandbox')
     expect(profileLabel('standard')).toBe('Standard')

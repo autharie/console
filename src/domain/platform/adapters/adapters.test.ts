@@ -102,6 +102,7 @@ describe('offer', () => {
     expect(offerDisplayName('sandbox')).toBe('Sandbox')
     expect(offerDisplayName('free')).toBe('Free')
     expect(offerDisplayName('launch')).toBe('Launch')
+    expect(offerDisplayName('dev')).toBe('Dev')
     expect(offerDisplayName('starter')).toBe('Starter')
     expect(offerDisplayName('standard')).toBe('Business')
     expect(offerDisplayName('scale')).toBe('Enterprise')

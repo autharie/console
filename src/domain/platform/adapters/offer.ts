@@ -7,7 +7,7 @@ export const OFFER_ROWS = [
   { name: 'Enterprise', price: 'Custom', offer: 'scale' },
 ] as const satisfies ReadonlyArray<{ name: string; price: string; offer: Schemas.Offer }>
 
-type SwitchOffer = Exclude<Schemas.Offer, 'launch' | 'starter'>
+type SwitchOffer = Exclude<Schemas.Offer, 'launch' | 'dev' | 'starter'>
 
 const ROW_OF_OFFER: Record<SwitchOffer, number> = {
   sandbox: 0,
@@ -19,11 +19,12 @@ const ROW_OF_OFFER: Record<SwitchOffer, number> = {
 
 const HOSTED_NAMES: Record<Exclude<Schemas.Offer, SwitchOffer>, string> = {
   launch: 'Launch',
+  dev: 'Dev',
   starter: 'Starter',
 }
 
 const isSwitchOffer = (offer: Schemas.Offer): offer is SwitchOffer =>
-  offer !== 'launch' && offer !== 'starter'
+  offer !== 'launch' && offer !== 'dev' && offer !== 'starter'
 
 export const offerRowIndex = (offer: SwitchOffer): number => ROW_OF_OFFER[offer]
 
