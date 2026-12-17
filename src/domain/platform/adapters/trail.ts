@@ -24,6 +24,8 @@ const VERBS: Record<Schemas.FleetAuditAction, string> = {
   'announcement.image_set': 'set the image of',
   'announcement.image_removed': 'removed the image of',
   'announcement.deleted': 'deleted',
+  'location.set': 'set',
+  'location.removed': 'removed',
 }
 
 export function trailIcon(action: Schemas.FleetAuditAction): TrailEntry['icon'] {
@@ -43,6 +45,7 @@ export function targetName(target: Schemas.FleetTarget, planeName: (id: string) 
   if (target.kind === 'data_plane') return planeName(target.id)
   if (target.kind === 'operator') return shortSubject(target.subject)
   if (target.kind === 'announcement') return `announcement ${shortSubject(target.id)}`
+  if (target.kind === 'location') return `location ${target.provider}/${target.region}`
   return target.key
 }
 
