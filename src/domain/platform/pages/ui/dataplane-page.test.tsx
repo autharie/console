@@ -23,6 +23,7 @@ const render = (overrides: Partial<Props> = {}) =>
       onReshape={ignore}
       onEditOrganisations={ignore}
       onRemove={ignore}
+      onDeployment={ignore}
       {...overrides}
     />
   )

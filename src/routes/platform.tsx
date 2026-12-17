@@ -9,7 +9,10 @@ import {
   DataPlaneContainer,
   DataPlanesContainer,
 } from '@/domain/platform/pages/feature/dataplanes-container'
-import { DeploymentsContainer } from '@/domain/platform/pages/feature/deployments-container'
+import {
+  DeploymentContainer,
+  DeploymentsContainer,
+} from '@/domain/platform/pages/feature/deployments-container'
 import { FeaturesContainer } from '@/domain/platform/pages/feature/features-container'
 import { LocationsContainer } from '@/domain/platform/pages/feature/locations-container'
 import { OffersContainer } from '@/domain/platform/pages/feature/offers-container'
@@ -55,6 +58,7 @@ export const platformRoutes = [
   screen(`${base}/overview`, parseOverviewSearch, OverviewContainer),
   screen(`${base}/billing`, parseBillingSearch, BillingContainer),
   screen(`${base}/deployments`, parseDeploymentsSearch, DeploymentsContainer),
+  screen(`${base}/deployments/$deploymentId`, noSearch, DeploymentContainer),
   screen(`${base}/organisations`, parseOrganisationsSearch, OrganisationsContainer),
   screen(`${base}/organisations/$organisationId`, parseTenantSearch, TenantContainer),
   screen(`${base}/dataplanes`, parsePagedSearch, DataPlanesContainer),

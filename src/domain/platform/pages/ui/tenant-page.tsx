@@ -39,6 +39,7 @@ type Props = {
   tab: TenantTab
   onTab: (tab: TenantTab) => void
   onBack: () => void
+  onDeployment: (deployment: TenantDeploymentRow) => void
   onBehalf: () => void
   onSuspend: () => void
   onReactivate: () => void
@@ -282,7 +283,12 @@ export function TenantPage(p: Props) {
       {p.tab === 'deployments' ? (
         <Box>
           {p.deployments.length ? (
-            <DataTable columns={deploymentColumns} rows={p.deployments} rowKey={(d) => d.id} />
+            <DataTable
+              columns={deploymentColumns}
+              rows={p.deployments}
+              rowKey={(d) => d.id}
+              onRowClick={p.onDeployment}
+            />
           ) : (
             <EmptyRow>This organisation has no deployment.</EmptyRow>
           )}

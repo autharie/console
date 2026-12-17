@@ -1,8 +1,16 @@
-import { usePlatformDataPlanes, usePlatformDeployments } from '@/api/platform.api'
-import { paginate } from '@/components/mockup'
+import { useParams } from '@tanstack/react-router'
+
+import {
+  usePlatformDataPlanes,
+  usePlatformDeployment,
+  usePlatformDeployments,
+} from '@/api/platform.api'
+import { EmptyState, paginate } from '@/components/mockup'
 import { go, platformPath } from '@/lib/nav'
 import { parseDeploymentsSearch } from '../../search'
+import { DeploymentPage } from '../ui/deployment-page'
 import { DeploymentsPage, type DeploymentFilter } from '../ui/deployments-page'
+import { DowntimeSection, UptimeWindows } from './availability'
 import { gate } from './gate'
 import { useSearchState } from './use-search-state'
 import { useOpenSheet, useUrlSheet } from './use-url-sheet'
@@ -51,7 +59,27 @@ export function DeploymentsContainer() {
       pageSize={pageSize}
       onPage={(next) => update({ page: next === 1 ? undefined : next })}
       onUptime={(d) => openSheet(`uptime:${d.id}`)}
-      onOpen={(d) => go(platformPath(`organisations/${d.organisationId}`))}
+      onOpen={(d) => go(platformPath(`deployments/${d.id}`))}
+    />
+  )
+}
+
+export function DeploymentContainer() {
+  const { deploymentId = '' } = useParams({ strict: false }) as { deploymentId?: string }
+  const query = usePlatformDeployment(deploymentId)
+  const deployment = query.data
+  const state = gate(query)
+  if (state) return state
+  if (!deployment) return <EmptyState>Deployment not found.</EmptyState>
+  const { dataPlaneId } = deployment
+  return (
+    <DeploymentPage
+      deployment={deployment}
+      onBack={() => go(platformPath('deployments'))}
+      onOrganisation={() => go(platformPath(`organisations/${deployment.organisationId}`))}
+      onDataPlane={dataPlaneId ? () => go(platformPath(`dataplanes/${dataPlaneId}`)) : null}
+      uptime={<UptimeWindows deploymentId={deployment.id} />}
+      downtime={<DowntimeSection deploymentId={deployment.id} />}
     />
   )
 }
