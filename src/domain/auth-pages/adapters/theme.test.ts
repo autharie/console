@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import type { Schemas } from '@/api/api.client'
-
 import { DEFAULT_THEME, MODE_SURFACES } from '../data/theme'
+import type { ThemeTokens } from '../tokens'
 import {
   contrastLabel,
   contrastRatio,
@@ -15,7 +14,7 @@ import {
 
 describe('theme adapter', () => {
   it('maps tokens to the UI theme, uppercases hex, keeps mock fields', () => {
-    const tokens: Schemas.ThemeTokens = {
+    const tokens: ThemeTokens = {
       colors: { primaryButton: '#0e7c66', pageBackground: '#eef6f3' },
       borders: { widgetRadius: 20 },
     }

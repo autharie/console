@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import type { Schemas } from '@/api/api.client'
-
 import { DEFAULT_THEME, MODE_SURFACES } from '../data/theme'
 import { seedTree } from '../model/seed'
 import { duplicateOf } from '../model/themes'
+import type { ThemeTokens } from '../tokens'
 import { PAGE_TYPE_IDS, type ThemeSummary } from '../types'
 import { FRAME_ID, toFerriskey, type FerriskeyNode } from './ferriskey-tree'
 import { contrastLabel, themeFromTokens } from './theme'
@@ -34,7 +33,7 @@ const summary = (id: string, name: string): ThemeSummary => ({
   customisedPages: [],
 })
 
-const stored: Schemas.ThemeTokens = {
+const stored: ThemeTokens = {
   colors: {
     primaryButton: '#5b3ce6',
     primaryButtonLabel: '#FFFFFF',
@@ -50,7 +49,7 @@ const stored: Schemas.ThemeTokens = {
 
 const darkPalette = { c: '#FFFF00', bg: '#0F0E15', card: '#1A1820', text: '#F4F2F7' }
 
-const shown = (tokens: Schemas.ThemeTokens) => themeFromTokens(tokens, DEFAULT_THEME)
+const shown = (tokens: ThemeTokens) => themeFromTokens(tokens, DEFAULT_THEME)
 
 describe('the theme requests', () => {
   it('lists, creates, renames, deletes and goes back to the default theme', () => {
@@ -176,7 +175,7 @@ describe('appearancePatch', () => {
   })
 
   it('sends only what changed in an existing dark palette', () => {
-    const withDark: Schemas.ThemeTokens = {
+    const withDark: ThemeTokens = {
       ...stored,
       darkColors: { primaryButton: '#FFFF00', error: '#FF0000' },
     }
@@ -222,7 +221,7 @@ describe('mergeTokens', () => {
       extra: { a: 1 },
       colors: { mystery: '#123456' },
       darkColors: { mystery: '#654321' },
-    } as Schemas.ThemeTokens
+    } as ThemeTokens
     const next = mergeTokens(current, {
       tokens: { colors: { links: '#000000' }, darkColors: { links: '#FFFFFF' } },
       removeDarkPalette: false,

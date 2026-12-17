@@ -1,4 +1,4 @@
-import type { Schemas } from '@/api/api.client'
+import type { ThemeTokens } from './tokens'
 
 export const PAGE_TYPE_IDS = [
   'login',
@@ -142,7 +142,7 @@ export type ThemeSummary = {
   id: string
   name: string
   live: boolean
-  tokens: Schemas.ThemeTokens
+  tokens: ThemeTokens
   customisedPages: PageTypeId[]
 }
 

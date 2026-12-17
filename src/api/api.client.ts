@@ -653,66 +653,6 @@ export namespace Schemas {
   export type CreateOrganisationResponse = { data: Organisation };
   export type CreateRoleRequest = { color?: (string | null) | undefined; name: string; permissions: number };
   export type CreateRoleResponse = { data: Role };
-  export type ThemeShadow = "none" | "small" | "large";
-  export type ThemeBorders = Partial<{
-    buttonBorderWeight: number | null;
-    buttonRadius: number | null;
-    inputBorderWeight: number | null;
-    inputRadius: number | null;
-    magicLinkButtonBorderWeight: number | null;
-    passkeyButtonBorderWeight: number | null;
-    socialButtonBorderWeight: number | null;
-    widgetBorderWeight: number | null;
-    widgetRadius: number | null;
-    widgetShadow: null | ThemeShadow;
-  }>;
-  export type HexColour = string;
-  export type ThemeColors = Partial<{
-    bodyText: null | HexColour;
-    error: null | HexColour;
-    links: null | HexColour;
-    magicLinkButtonBackground: null | HexColour;
-    magicLinkButtonBorder: null | HexColour;
-    magicLinkButtonLabel: null | HexColour;
-    pageBackground: null | HexColour;
-    passkeyButtonBackground: null | HexColour;
-    passkeyButtonBorder: null | HexColour;
-    passkeyButtonLabel: null | HexColour;
-    primaryButton: null | HexColour;
-    primaryButtonLabel: null | HexColour;
-    secondaryButton: null | HexColour;
-    secondaryButtonLabel: null | HexColour;
-    socialButtonBackground: null | HexColour;
-    socialButtonBorder: null | HexColour;
-    socialButtonLabel: null | HexColour;
-    widgetBackground: null | HexColour;
-  }>;
-  export type ThemeFontStyle = { sizePct: number; weight: number };
-  export type ThemeLinkStyle = "normal" | "underline";
-  export type ThemeLinkFont = { sizePct: number; style: ThemeLinkStyle; weight: number };
-  export type ThemeFonts = Partial<{
-    baseSize: number | null;
-    body: null | ThemeFontStyle;
-    buttons: null | ThemeFontStyle;
-    inputLabels: null | ThemeFontStyle;
-    links: null | ThemeLinkFont;
-    subtitle: null | ThemeFontStyle;
-    title: null | ThemeFontStyle;
-    url: string | null;
-  }>;
-  export type ThemeSpacing = Partial<{
-    fieldGap: number | null;
-    sectionGap: number | null;
-    widgetPadding: number | null;
-  }>;
-  export type ThemeTokens = Partial<{
-    borders: null | ThemeBorders;
-    colors: null | ThemeColors;
-    darkColors: null | ThemeColors;
-    fonts: null | ThemeFonts;
-    spacing: null | ThemeSpacing;
-  }>;
-  export type CreateThemeBody = { name: string; tokens: ThemeTokens };
   export type CreateTicketRequest = {
     application?: (string | null) | undefined;
     category: string;
@@ -902,13 +842,16 @@ export namespace Schemas {
     | "announcement.unpublished"
     | "announcement.image_set"
     | "announcement.image_removed"
-    | "announcement.deleted";
+    | "announcement.deleted"
+    | "location.set"
+    | "location.removed";
   export type FleetAuditEntryId = string;
   export type FleetTarget =
     | { id: DataPlaneId; kind: "data_plane" }
     | { kind: "operator"; subject: string }
     | { key: string; kind: "feature" }
-    | { id: AnnouncementId; kind: "announcement" };
+    | { id: AnnouncementId; kind: "announcement" }
+    | { kind: "location"; provider: Provider; region: Region };
   export type FleetAuditEntry = {
     action: FleetAuditAction;
     actor: FleetActor;
@@ -1074,16 +1017,33 @@ export namespace Schemas {
         type: "email_templates.create";
       }
     | { id: string; name: string; type: "email_templates.rename" }
-    | { id: string; type: "email_templates.delete" }
-    | { type: "portal_pages.list" }
-    | { page_type: string; type: "portal_pages.get" }
-    | { page_type: string; tree: unknown[]; type: "portal_pages.put" }
     | {
         id: string;
         name?: (string | null) | undefined;
         structure: Record<string, unknown>;
         type: "email_templates.update";
-      };
+      }
+    | { id: string; type: "email_templates.delete" }
+    | { page_type: string; theme_id: string; type: "portal_pages.get" }
+    | { page_type: string; theme_id: string; tree: Array<Record<string, unknown>>; type: "portal_pages.put" }
+    | { type: "portal_themes.list" }
+    | { theme_id: string; type: "portal_themes.get" }
+    | {
+        copy_of?: (string | null) | undefined;
+        name: string;
+        tokens?: (Record<string, unknown> | null) | undefined;
+        type: "portal_themes.create";
+      }
+    | {
+        name?: (string | null) | undefined;
+        remove_dark_palette?: (boolean | null) | undefined;
+        theme_id: string;
+        tokens?: (Record<string, unknown> | null) | undefined;
+        type: "portal_themes.update";
+      }
+    | { theme_id: string; type: "portal_themes.delete" }
+    | { fill?: (Record<string, unknown> | null) | undefined; theme_id: string; type: "portal_themes.activate" }
+    | { type: "portal_themes.deactivate" };
   export type IamPending = { status: string };
   export type IamRequestData = { request_id: string };
   export type IamRequestAccepted = { data: IamRequestData };
@@ -1245,6 +1205,15 @@ export namespace Schemas {
     offer: Offer;
   };
   export type ListTiersResponse = { data: Array<TierResponse> };
+  export type LocationView = {
+    clusters_in_use: number;
+    max_clusters?: (number | null) | undefined;
+    open: boolean;
+    provider: Provider;
+    region: string;
+  };
+  export type LocationResponse = { data: LocationView };
+  export type LocationsResponse = { data: Array<LocationView> };
   export type LogFacetBucket = { count: number; value: string };
   export type LogFacets = {
     deployment_id: Array<LogFacetBucket>;
@@ -1326,8 +1295,9 @@ export namespace Schemas {
   export type OutcomeItemReport = { message?: (string | null) | undefined; phase: string };
   export type PaymentMethodSessionResponse = { url: string };
   export type PlatformAnnouncementResponse = { data: PlatformAnnouncementView };
+  export type PortalImageContentType = "image/png" | "image/jpeg" | "image/webp" | "image/svg+xml";
   export type PortalImage = {
-    content_type: "image/png" | "image/jpeg" | "image/webp" | "image/svg+xml";
+    content_type: PortalImageContentType;
     created_at: string;
     id: string;
     size_bytes: number;
@@ -1492,6 +1462,7 @@ export namespace Schemas {
   };
   export type SetFeatureDefaultRequest = { enabled_by_default: boolean };
   export type SetIamSettingsRequest = Partial<{ branding: null | BrandingInput }>;
+  export type SetLocationRequest = { max_clusters?: (number | null) | undefined; open: boolean };
   export type SetMemberRolesRequest = Partial<{ roles: Array<string> }>;
   export type SetMemberRolesResponse = { data: Member };
   export type SetNetworkAccessRequest = Partial<{ allowed_cidrs: Array<string> }>;
@@ -1631,21 +1602,6 @@ export namespace Schemas {
   export type TenantQuotasResponse = { data: Array<TenantQuotaView> };
   export type TenantResponse = { data: Tenant };
   export type TenantsResponse = { data: Array<Tenant>; next_cursor?: (null | OrganisationId) | undefined };
-  export type ThemeId = string;
-  export type ThemeName = string;
-  export type ThemeView = {
-    active: boolean;
-    created_at: string;
-    id: ThemeId;
-    name: ThemeName;
-    tokens: ThemeTokens;
-    updated_at: string;
-  };
-  export type ThemeResponse = { data: ThemeView };
-  export type ThemeState = { phase: "Pending" } | { phase: "Applied" } | { message: string; phase: "Failed" };
-  export type ThemeSync = ThemeState & { revision: number };
-  export type ThemesDeactivated = Record<string, unknown>;
-  export type ThemesResponse = { data: Array<ThemeView>; state: null | ThemeSync };
   export type TicketResponse = { data: TicketView };
   export type TicketThreadView = { messages: Array<MessageView>; ticket: TicketView };
   export type TicketThreadResponse = { data: TicketThreadView };
@@ -1682,7 +1638,6 @@ export namespace Schemas {
   export type UpdateOrganisationRequest = Partial<{ mcp_enabled: boolean | null }>;
   export type UpdateRoleRequest = Partial<{ color: string | null; name: string | null; permissions: number | null }>;
   export type UpdateRoleResponse = { data: Role };
-  export type UpdateThemeBody = Partial<{ name: string | null; tokens: null | ThemeTokens }>;
   export type UpgradeDataplanesRequest = {
     components: ComponentSelection;
     dataplane_ids: DataplaneSelection;
@@ -2623,64 +2578,6 @@ export namespace Endpoints {
     };
     response: Schemas.SmtpRemoved;
   };
-  export type get_List_themes_handler = {
-    method: "GET";
-    path: "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/themes";
-    requestFormat: "json";
-    parameters: {
-      path: { organisation_id: string; deployment_id: string; realm: string };
-    };
-    response: Schemas.ThemesResponse;
-  };
-  export type post_Create_theme_handler = {
-    method: "POST";
-    path: "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/themes";
-    requestFormat: "json";
-    parameters: {
-      path: { organisation_id: string; deployment_id: string; realm: string };
-
-      body: Schemas.CreateThemeBody;
-    };
-    response: Schemas.ThemeResponse;
-  };
-  export type post_Deactivate_themes_handler = {
-    method: "POST";
-    path: "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/themes/deactivate";
-    requestFormat: "json";
-    parameters: {
-      path: { organisation_id: string; deployment_id: string; realm: string };
-    };
-    response: Schemas.ThemesDeactivated;
-  };
-  export type put_Update_theme_handler = {
-    method: "PUT";
-    path: "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/themes/{theme_id}";
-    requestFormat: "json";
-    parameters: {
-      path: { organisation_id: string; deployment_id: string; realm: string; theme_id: string };
-
-      body: Schemas.UpdateThemeBody;
-    };
-    response: Schemas.ThemeResponse;
-  };
-  export type delete_Delete_theme_handler = {
-    method: "DELETE";
-    path: "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/themes/{theme_id}";
-    requestFormat: "json";
-    parameters: {
-      path: { organisation_id: string; deployment_id: string; realm: string; theme_id: string };
-    };
-    response: unknown;
-  };
-  export type post_Activate_theme_handler = {
-    method: "POST";
-    path: "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/themes/{theme_id}/activate";
-    requestFormat: "json";
-    parameters: {
-      path: { organisation_id: string; deployment_id: string; realm: string; theme_id: string };
-    };
-    response: Schemas.ThemeResponse;
-  };
   export type put_Resize_cluster_handler = {
     method: "PUT";
     path: "/organisations/{organisation_id}/deployments/{deployment_id}/cluster-profile";
@@ -2836,6 +2733,35 @@ export namespace Endpoints {
       body: Schemas.SetNetworkAccessRequest;
     };
     response: Schemas.SetNetworkAccessResponse;
+  };
+  export type get_List_portal_images_handler = {
+    method: "GET";
+    path: "/organisations/{organisation_id}/deployments/{deployment_id}/portal-images";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string; deployment_id: string };
+    };
+    response: Schemas.PortalImagesResponse;
+  };
+  export type post_Upload_portal_image_handler = {
+    method: "POST";
+    path: "/organisations/{organisation_id}/deployments/{deployment_id}/portal-images";
+    requestFormat: "binary";
+    parameters: {
+      path: { organisation_id: string; deployment_id: string };
+
+      body: string;
+    };
+    response: Schemas.PortalImage;
+  };
+  export type delete_Delete_portal_image_handler = {
+    method: "DELETE";
+    path: "/organisations/{organisation_id}/deployments/{deployment_id}/portal-images/{image_id}";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string; deployment_id: string; image_id: string };
+    };
+    response: unknown;
   };
   export type get_Get_deployment_quotas_handler = {
     method: "GET";
@@ -3329,35 +3255,6 @@ export namespace Endpoints {
     };
     response: Schemas.PlatformAnnouncementResponse;
   };
-  export type get_List_portal_images_handler = {
-    method: "GET";
-    path: "/organisations/{organisation_id}/deployments/{deployment_id}/portal-images";
-    requestFormat: "json";
-    parameters: {
-      path: { organisation_id: string; deployment_id: string };
-    };
-    response: Schemas.PortalImagesResponse;
-  };
-  export type post_Upload_portal_image_handler = {
-    method: "POST";
-    path: "/organisations/{organisation_id}/deployments/{deployment_id}/portal-images";
-    requestFormat: "binary";
-    parameters: {
-      path: { organisation_id: string; deployment_id: string };
-
-      body: string;
-    };
-    response: Schemas.PortalImage;
-  };
-  export type delete_Delete_portal_image_handler = {
-    method: "DELETE";
-    path: "/organisations/{organisation_id}/deployments/{deployment_id}/portal-images/{image_id}";
-    requestFormat: "json";
-    parameters: {
-      path: { organisation_id: string; deployment_id: string; image_id: string };
-    };
-    response: unknown;
-  };
   export type put_Set_announcement_image_handler = {
     method: "PUT";
     path: "/platform/announcements/{announcement_id}/image";
@@ -3539,6 +3436,33 @@ export namespace Endpoints {
     };
     response: Schemas.FeatureResponse;
   };
+  export type get_List_locations_handler = {
+    method: "GET";
+    path: "/platform/locations";
+    requestFormat: "json";
+    parameters: never;
+    response: Schemas.LocationsResponse;
+  };
+  export type put_Set_location_handler = {
+    method: "PUT";
+    path: "/platform/locations/{provider}/{region}";
+    requestFormat: "json";
+    parameters: {
+      path: { provider: string; region: string };
+
+      body: Schemas.SetLocationRequest;
+    };
+    response: Schemas.LocationResponse;
+  };
+  export type delete_Remove_location_handler = {
+    method: "DELETE";
+    path: "/platform/locations/{provider}/{region}";
+    requestFormat: "json";
+    parameters: {
+      path: { provider: string; region: string };
+    };
+    response: unknown;
+  };
   export type get_List_platform_offers_handler = {
     method: "GET";
     path: "/platform/offers";
@@ -3709,6 +3633,15 @@ export namespace Endpoints {
     };
     response: Schemas.ListSignalsResponse;
   };
+  export type get_Portal_image_handler = {
+    method: "GET";
+    path: "/portal-images/{key}";
+    requestFormat: "json";
+    parameters: {
+      path: { key: string };
+    };
+    response: unknown;
+  };
   export type get_List_providers_handler = {
     method: "GET";
     path: "/providers";
@@ -3870,7 +3803,6 @@ export type EndpointByMethod = {
     "/organisations/{organisation_id}/deployments/{deployment_id}/branding/realms": Endpoints.get_List_branding_realms_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/pages": Endpoints.get_List_auth_pages_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/smtp": Endpoints.get_Get_smtp_handler;
-    "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/themes": Endpoints.get_List_themes_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/domains": Endpoints.get_List_domains_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/dumps": Endpoints.get_List_dumps_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/features": Endpoints.get_Get_deployment_features_handler;
@@ -3913,6 +3845,7 @@ export type EndpointByMethod = {
     "/platform/deployments/{deployment_id}/uptime": Endpoints.get_Get_deployment_uptime_handler;
     "/platform/exit-surveys": Endpoints.get_Exit_survey_summary_handler;
     "/platform/features": Endpoints.get_List_platform_features_handler;
+    "/platform/locations": Endpoints.get_List_locations_handler;
     "/platform/offers": Endpoints.get_List_platform_offers_handler;
     "/platform/organisations": Endpoints.get_List_tenants_handler;
     "/platform/organisations/{organisation_id}": Endpoints.get_Get_tenant_handler;
@@ -3923,6 +3856,7 @@ export type EndpointByMethod = {
     "/platform/revenue": Endpoints.get_Platform_revenue_handler;
     "/platform/rights": Endpoints.get_My_rights_handler;
     "/platform/signals": Endpoints.get_List_signals_handler;
+    "/portal-images/{key}": Endpoints.get_Portal_image_handler;
     "/providers": Endpoints.get_List_providers_handler;
     "/regions": Endpoints.get_List_regions_handler;
     "/releases/deployments/{organisation_id}/{deployment_id}": Endpoints.get_Release_availability_handler;
@@ -3945,7 +3879,6 @@ export type EndpointByMethod = {
     "/organisations/{organisation_id}/deployments/{deployment_id}/backup-schedule": Endpoints.put_Set_backup_schedule_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/pages/{page_type}": Endpoints.put_Put_auth_page_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/smtp": Endpoints.put_Put_smtp_handler;
-    "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/themes/{theme_id}": Endpoints.put_Update_theme_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/cluster-profile": Endpoints.put_Resize_cluster_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/iam-settings": Endpoints.put_Set_iam_settings_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/network-access": Endpoints.put_Set_network_access_handler;
@@ -3958,6 +3891,7 @@ export type EndpointByMethod = {
     "/platform/dataplanes/{dataplane_id}/organisations": Endpoints.put_Set_dataplane_access_handler;
     "/platform/dataplanes/{dataplane_id}/shape": Endpoints.put_Reshape_dataplane_handler;
     "/platform/features/{key}": Endpoints.put_Set_feature_default_handler;
+    "/platform/locations/{provider}/{region}": Endpoints.put_Set_location_handler;
     "/platform/offers/{code}": Endpoints.put_Update_offer_handler;
     "/platform/organisations/{organisation_id}/features/{key}": Endpoints.put_Set_tenant_feature_handler;
     "/platform/organisations/{organisation_id}/offers/{offer}": Endpoints.put_Set_tenant_offer_handler;
@@ -3998,14 +3932,12 @@ export type EndpointByMethod = {
     "/organisations/{organisation_id}/deployments/{deployment_id}/agents/servers/{server_id}/discover": Endpoints.post_Discover_agent_server_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/backups": Endpoints.post_Ask_for_backup_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/backups/{backup_id}/restore": Endpoints.post_Restore_backup_handler;
-    "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/themes": Endpoints.post_Create_theme_handler;
-    "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/themes/deactivate": Endpoints.post_Deactivate_themes_handler;
-    "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/themes/{theme_id}/activate": Endpoints.post_Activate_theme_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/cutover": Endpoints.post_Cutover_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/domains": Endpoints.post_Add_domain_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/domains/{domain_id}/verify": Endpoints.post_Verify_domain_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/dumps/{dump}/restore": Endpoints.post_Restore_dump_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/iam/requests": Endpoints.post_Create_iam_request_handler;
+    "/organisations/{organisation_id}/deployments/{deployment_id}/portal-images": Endpoints.post_Upload_portal_image_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/start": Endpoints.post_Start_deployment_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/stop": Endpoints.post_Stop_deployment_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/upgrade": Endpoints.post_Upgrade_deployment_handler;
@@ -4015,7 +3947,6 @@ export type EndpointByMethod = {
     "/organisations/{organisation_id}/exit-surveys": Endpoints.post_Create_exit_survey_handler;
     "/organisations/{organisation_id}/invitations": Endpoints.post_Invite_handler;
     "/organisations/{organisation_id}/roles": Endpoints.post_Create_role_handler;
-    "/organisations/{organisation_id}/deployments/{deployment_id}/portal-images": Endpoints.post_Upload_portal_image_handler;
     "/organisations/{organisation_id}/support/tickets": Endpoints.post_Create_ticket_handler;
     "/organisations/{organisation_id}/support/tickets/{ticket_id}/messages": Endpoints.post_Reply_ticket_handler;
     "/organisations/{organisation_id}/support/tickets/{ticket_id}/reopen": Endpoints.post_Reopen_ticket_handler;
@@ -4037,7 +3968,6 @@ export type EndpointByMethod = {
     "/organisations/{organisation_id}/deployments/{deployment_id}/agents/servers/{server_id}": Endpoints.delete_Remove_agent_server_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/pages/{page_type}": Endpoints.delete_Delete_auth_page_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/smtp": Endpoints.delete_Delete_smtp_handler;
-    "/organisations/{organisation_id}/deployments/{deployment_id}/branding/{realm}/themes/{theme_id}": Endpoints.delete_Delete_theme_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/domains/{domain_id}": Endpoints.delete_Delete_domain_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/portal-images/{image_id}": Endpoints.delete_Delete_portal_image_handler;
     "/organisations/{organisation_id}/deployments/{deployment_id}/webhooks/{webhook_id}": Endpoints.delete_Delete_webhook_handler;
@@ -4047,6 +3977,7 @@ export type EndpointByMethod = {
     "/platform/announcements/{announcement_id}": Endpoints.delete_Delete_announcement_handler;
     "/platform/announcements/{announcement_id}/image": Endpoints.delete_Remove_announcement_image_handler;
     "/platform/announcements/{announcement_id}/publication": Endpoints.delete_Unpublish_announcement_handler;
+    "/platform/locations/{provider}/{region}": Endpoints.delete_Remove_location_handler;
     "/platform/offers/{code}": Endpoints.delete_Delete_offer_handler;
   };
   patch: {

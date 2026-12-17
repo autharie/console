@@ -1,30 +1,44 @@
 import { useState } from 'react'
 
-import { platformActions, usePlatformTenants, useShapeOptions } from '@/api/platform.api'
+import {
+  platformActions,
+  usePlatformLocations,
+  usePlatformTenants,
+  useShapeOptions,
+} from '@/api/platform.api'
 import { Callout, Field } from '@/components/mockup'
 import { SheetFrame, closeLayer, toast } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { useDebounced } from '@/lib/use-debounced'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { OPEN_HINT } from '../../adapters/access'
-import { validateBuild, type BuildErrors } from '../../adapters/build'
+import { buildRefusal, validateBuild, type BuildErrors } from '../../adapters/build'
+import { buildChoices } from '../../adapters/location'
 import { checkShape, shapeForm, type ShapeForm } from '../../adapters/shape'
-import { attempt, messageOf } from '../../notify'
+import { messageOf } from '../../notify'
 import { OrganisationPicker } from '../ui/organisation-picker'
 import { ShapeFields } from '../ui/shape-fields'
 import { SheetScope } from './sheet-scope'
 
 export function BuildSheet() {
-  const [region, setRegion] = useState('')
+  const [choice, setChoice] = useState('')
   const [limit, setLimit] = useState('')
   const [errors, setErrors] = useState<BuildErrors>({})
   const [edits, setEdits] = useState<Partial<ShapeForm>>({})
   const [pending, setPending] = useState(false)
   const [organisationIds, setOrganisationIds] = useState<string[]>([])
   const tenants = usePlatformTenants()
-  const settled = useDebounced(region.trim(), 400)
-  const query = useShapeOptions(settled)
-  const options = settled === region.trim() ? query.data : undefined
+  const locations = usePlatformLocations()
+  const choices = buildChoices(locations.data ?? [])
+  const region = choices.find((c) => c.key === choice && !c.disabled)?.region ?? ''
+  const query = useShapeOptions(region)
+  const options = region ? query.data : undefined
   const form = options ? { ...shapeForm(options.launch), ...edits } : null
   const check = options && form ? checkShape(form, options, 0) : null
 
@@ -43,11 +57,15 @@ export function BuildSheet() {
     const { shape } = check
     setErrors({})
     setPending(true)
-    await attempt(async () => {
+    try {
       await platformActions.buildDataPlane({ ...result.values, shape, organisationIds })
       closeLayer()
       toast('The data plane is being built')
-    })
+    } catch (error) {
+      const refusal = buildRefusal(error)
+      if (refusal) setErrors({ region: refusal })
+      toast(refusal ?? messageOf(error))
+    }
     setPending(false)
   }
 
@@ -74,18 +92,40 @@ export function BuildSheet() {
           The platform creates a Launch cluster in its own cloud account and installs the data plane
           on it. It appears in the list while it is being built.
         </p>
-        <Field label='Region' error={errors.region}>
-          <Input
-            aria-label='Region'
-            placeholder='fr-par'
-            value={region}
-            aria-invalid={errors.region ? true : undefined}
-            onChange={(e) => {
-              setRegion(e.target.value)
+        <Field
+          label='Location'
+          hint={
+            locations.data && !choices.length
+              ? 'No location is open. Open one in Locations first.'
+              : 'The open locations. A full one is listed but cannot be picked.'
+          }
+          error={errors.region}
+        >
+          <Select
+            value={choice}
+            onValueChange={(value) => {
+              setChoice(value)
               setEdits({})
+              setErrors((current) => ({ ...current, region: undefined }))
             }}
-          />
+          >
+            <SelectTrigger aria-label='Location' aria-invalid={errors.region ? true : undefined}>
+              <SelectValue placeholder={locations.isLoading ? 'Loading…' : 'Choose a location'} />
+            </SelectTrigger>
+            <SelectContent>
+              {choices.map((c) => (
+                <SelectItem key={c.key} value={c.key} disabled={c.disabled}>
+                  {c.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </Field>
+        {locations.error ? (
+          <Callout tone='er' icon='alert' className='mb-4'>
+            {messageOf(locations.error)}
+          </Callout>
+        ) : null}
         <Field
           label='Deployment limit'
           hint='How many deployments this cluster accepts.'
@@ -116,7 +156,7 @@ export function BuildSheet() {
             check={check}
             onChange={(patch) => setEdits((current) => ({ ...current, ...patch }))}
           />
-        ) : query.error && settled === region.trim() ? (
+        ) : query.error && region ? (
           <Callout tone='er' icon='alert'>
             {messageOf(query.error)}
           </Callout>

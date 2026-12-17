@@ -1,6 +1,5 @@
-import type { Schemas } from '@/api/api.client'
-
 import { seedDoc, seedTree } from '../model/seed'
+import type { ThemeTokens } from '../tokens'
 import { PAGE_TYPE_IDS } from '../types'
 import type { BlockNode, PageTypeId } from '../types'
 import { loadedPageOf, type LoadedPage } from './page-document'
@@ -8,7 +7,7 @@ import { loadedPageOf, type LoadedPage } from './page-document'
 export type ThemePack = {
   id: string
   name: string
-  tokens: Schemas.ThemeTokens
+  tokens: ThemeTokens
   live: boolean
   customisedPages: PageTypeId[]
   pages: Partial<Record<PageTypeId, LoadedPage>>
@@ -57,7 +56,7 @@ export function parseThemePack(raw: unknown): ThemePack {
   return {
     id: text(body.id, 'id'),
     name: text(body.name, 'name'),
-    tokens: record(body.tokens, 'tokens') as Schemas.ThemeTokens,
+    tokens: record(body.tokens, 'tokens') as ThemeTokens,
     live: body.live,
     customisedPages: typesOf(body.customised_pages, 'customised_pages'),
     pages,

@@ -437,6 +437,50 @@ describe('trail', () => {
     )
   })
 
+  it('words the location actions with what changed', () => {
+    const set = toTrailEntry(
+      entry({
+        action: 'location.set',
+        target: { kind: 'location', provider: 'scaleway', region: 'nl-ams' },
+        change: {
+          before: { open: true, max_clusters: 20 },
+          after: { open: true, max_clusters: 15 },
+        },
+      }),
+      () => 'x'
+    )
+    expect(set).toMatchObject({
+      icon: 'server',
+      title: 'Operator abcdef01… set location scaleway/nl-ams',
+      detail: 'cap 20 → 15',
+    })
+    const removed = toTrailEntry(
+      entry({
+        action: 'location.removed',
+        target: {
+          kind: 'location',
+          provider: 'ovh',
+          region: 'GRA11',
+        } as unknown as Schemas.FleetTarget,
+        change: { before: { open: false, max_clusters: null }, after: null },
+      }),
+      () => 'x'
+    )
+    expect(removed).toMatchObject({
+      title: 'Operator abcdef01… removed location ovh/GRA11',
+      detail: 'was closed, no cap',
+    })
+    expect(
+      toStaffAction(
+        entry({
+          action: 'location.set',
+          target: { kind: 'location', provider: 'scaleway', region: 'fr-par' },
+        }),
+        () => 'x'
+      ).what
+    ).toBe('set location scaleway/fr-par')
+  })
+
   it('builds a staff action line', () => {
     expect(
       toStaffAction(entry({ actor: { kind: 'api', client_id: 'cli' } }), () => 'de-fra-2')

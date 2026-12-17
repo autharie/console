@@ -1,5 +1,4 @@
-import type { Schemas } from '@/api/api.client'
-
+import type { ThemeTokens } from '../tokens'
 import { PAGE_TYPE_IDS } from '../types'
 import type { PageTypeId, ThemeList, ThemeSummary } from '../types'
 
@@ -31,7 +30,7 @@ function themeOf(value: unknown, field: string): ThemeSummary {
     id: text(item.id, `${field}.id`),
     name: text(item.name, `${field}.name`),
     live: item.live,
-    tokens: record(item.tokens, `${field}.tokens`) as Schemas.ThemeTokens,
+    tokens: record(item.tokens, `${field}.tokens`) as ThemeTokens,
     customisedPages: pagesOf(item.customised_pages, `${field}.customised_pages`),
   }
 }
