@@ -2,6 +2,7 @@ import type { Schemas } from '@/api/api.client'
 import { formatShortDate } from '@/domain/shared/adapters/date'
 import type { StaffAction, TrailEntry } from '../types'
 import { formatStamp, shortSubject } from './format'
+import { locationChange, locationKey } from './location'
 
 const VERBS: Record<Schemas.FleetAuditAction, string> = {
   'dataplane.registered': 'registered',
@@ -30,7 +31,7 @@ const VERBS: Record<Schemas.FleetAuditAction, string> = {
 
 export function trailIcon(action: Schemas.FleetAuditAction): TrailEntry['icon'] {
   if (action === 'dataplane.credential_reissued') return 'key'
-  if (action.startsWith('dataplane.')) return 'server'
+  if (action.startsWith('dataplane.') || action.startsWith('location.')) return 'server'
   if (action.startsWith('operator.')) return 'user'
   return 'flag'
 }
@@ -45,7 +46,7 @@ export function targetName(target: Schemas.FleetTarget, planeName: (id: string) 
   if (target.kind === 'data_plane') return planeName(target.id)
   if (target.kind === 'operator') return shortSubject(target.subject)
   if (target.kind === 'announcement') return `announcement ${shortSubject(target.id)}`
-  if (target.kind === 'location') return `location ${target.provider}/${target.region}`
+  if (target.kind === 'location') return `location ${locationKey(target.provider, target.region)}`
   return target.key
 }
 
@@ -69,7 +70,9 @@ export const toTrailEntry = (
   id: entry.id,
   icon: trailIcon(entry.action),
   title: `${actorName(entry.actor)} ${VERBS[entry.action]} ${targetName(entry.target, planeName)}`,
-  detail: changeDetail(entry.change),
+  detail:
+    (entry.target.kind === 'location' ? locationChange(entry.change) : null) ??
+    changeDetail(entry.change),
   time: formatStamp(entry.recorded_at),
 })
 
