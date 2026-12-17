@@ -1,6 +1,5 @@
-import type { Schemas } from '@/api/api.client'
-
 import { MODE_SURFACES } from '../data/theme'
+import type { ThemeTokens } from '../tokens'
 import type { AuthTheme, Palette } from '../types'
 
 export type ThemeFields = Pick<AuthTheme, 'c' | 'bg' | 'card' | 'text' | 'radius' | 'dark'>
@@ -33,7 +32,7 @@ export function contrastLabel(hex: string): string {
   return withBlack > withWhite ? DARK_LABEL : LIGHT_LABEL
 }
 
-export function themeFromTokens(tokens: Schemas.ThemeTokens, fallback: AuthTheme): AuthTheme {
+export function themeFromTokens(tokens: ThemeTokens, fallback: AuthTheme): AuthTheme {
   const colors = tokens.colors
   const light: Palette = {
     c: normaliseHex(colors?.primaryButton) ?? fallback.c,

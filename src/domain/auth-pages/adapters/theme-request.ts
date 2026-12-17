@@ -1,8 +1,7 @@
-import type { Schemas } from '@/api/api.client'
-
 import { DEFAULT_THEME } from '../data/theme'
 import { seedTree } from '../model/seed'
 import type { NewTheme } from '../model/themes'
+import type { ThemeBorders, ThemeColors, ThemeTokens } from '../tokens'
 import { PAGE_TYPE_IDS } from '../types'
 import type { BlockNode, Palette, PageTypeId } from '../types'
 import { toFerriskey, type FerriskeyNode } from './ferriskey-tree'
@@ -14,7 +13,7 @@ export type UpdateOperation = {
   type: 'portal_themes.update'
   theme_id: string
   name?: string
-  tokens?: Schemas.ThemeTokens
+  tokens?: ThemeTokens
   remove_dark_palette?: boolean
 }
 
@@ -27,7 +26,7 @@ export type ActivateOperation = {
 export type CreateOperation = {
   type: 'portal_themes.create'
   name: string
-  tokens?: Schemas.ThemeTokens
+  tokens?: ThemeTokens
   copy_of?: string
 }
 
@@ -42,7 +41,7 @@ export type ThemeOperation =
   | { type: 'portal_pages.get'; theme_id: string; page_type: PageTypeId }
   | { type: 'portal_pages.put'; theme_id: string; page_type: PageTypeId; tree: FerriskeyNode[] }
 
-export type AppearancePatch = { tokens: Schemas.ThemeTokens; removeDarkPalette: boolean }
+export type AppearancePatch = { tokens: ThemeTokens; removeDarkPalette: boolean }
 
 export const listOperation = (): ThemeOperation => ({ type: 'portal_themes.list' })
 
@@ -96,8 +95,8 @@ export const pagePutOperation = (
   tree: toFerriskey(tree),
 })
 
-function paletteChanges(from: Palette | null, to: Palette): Schemas.ThemeColors {
-  const colors: Schemas.ThemeColors = {}
+function paletteChanges(from: Palette | null, to: Palette): ThemeColors {
+  const colors: ThemeColors = {}
   if (from?.c !== to.c) {
     colors.primaryButton = to.c
     colors.primaryButtonLabel = contrastLabel(to.c)
@@ -111,12 +110,12 @@ function paletteChanges(from: Palette | null, to: Palette): Schemas.ThemeColors 
 
 const filled = (group: object) => Object.keys(group).length > 0
 
-export function appearancePatch(stored: Schemas.ThemeTokens, edited: ThemeFields): AppearancePatch {
+export function appearancePatch(stored: ThemeTokens, edited: ThemeFields): AppearancePatch {
   const shown = themeFromTokens(stored, DEFAULT_THEME)
   const colors = paletteChanges(shown, edited)
   const darkColors = edited.dark ? paletteChanges(shown.dark, edited.dark) : {}
   const radius = edited.radius
-  const borders: Schemas.ThemeBorders =
+  const borders: ThemeBorders =
     shown.radius === radius
       ? {}
       : { widgetRadius: radius, buttonRadius: radius, inputRadius: radius }
@@ -142,15 +141,12 @@ export const appearanceOperation = (themeId: string, patch: AppearancePatch): Up
 
 const GROUPS = ['colors', 'darkColors', 'fonts', 'borders', 'spacing'] as const
 
-export function mergeTokens(
-  stored: Schemas.ThemeTokens,
-  patch: AppearancePatch
-): Schemas.ThemeTokens {
+export function mergeTokens(stored: ThemeTokens, patch: AppearancePatch): ThemeTokens {
   const next: Record<string, unknown> = { ...stored }
   for (const group of GROUPS) {
     const changes = patch.tokens[group]
     if (changes) next[group] = { ...stored[group], ...changes }
   }
   if (patch.removeDarkPalette) delete next.darkColors
-  return next as Schemas.ThemeTokens
+  return next as ThemeTokens
 }

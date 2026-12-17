@@ -1,7 +1,6 @@
-import type { Schemas } from '@/api/api.client'
-
 import { themeFromTokens } from '../adapters/theme'
 import { DEFAULT_THEME } from '../data/theme'
+import type { ThemeTokens } from '../tokens'
 import { PAGE_TYPE_IDS } from '../types'
 import type { AuthTheme, PageTypeId, ThemeList, ThemeSummary } from '../types'
 
@@ -107,7 +106,7 @@ export const isFull = (list: ThemeList): boolean => list.themes.length >= MAX_TH
 export const findTheme = (list: ThemeList, id: string): ThemeSummary | undefined =>
   list.themes.find((theme) => theme.id === id)
 
-export const themeOf = (tokens: Schemas.ThemeTokens, look: Look): AuthTheme =>
+export const themeOf = (tokens: ThemeTokens, look: Look): AuthTheme =>
   themeFromTokens(tokens, { ...DEFAULT_THEME, ...look })
 
 const mapTheme = (
@@ -155,5 +154,5 @@ export const withPage = (
     customisedPages: withPageType(theme.customisedPages, pageType, saved),
   }))
 
-export const withTokens = (list: ThemeList, id: string, tokens: Schemas.ThemeTokens): ThemeList =>
+export const withTokens = (list: ThemeList, id: string, tokens: ThemeTokens): ThemeList =>
   mapTheme(list, id, (theme) => ({ ...theme, tokens }))
