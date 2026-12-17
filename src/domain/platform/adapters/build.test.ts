@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { toBuildRequest, validateBuild } from './build'
+import { ApiError } from '@/api/api-error'
+import { buildRefusal, toBuildRequest, validateBuild } from './build'
 
 const shape = { node_type: 'DEV1-M', min_nodes: 1, max_nodes: 3, volume_gib: 100 }
 
 describe('build form', () => {
   it('refuses an empty region', () => {
     expect(validateBuild({ region: '  ', limit: '5' })).toEqual({
-      errors: { region: 'Enter a region' },
+      errors: { region: 'Choose a location' },
     })
   })
 
@@ -35,5 +36,16 @@ describe('build form', () => {
       max_deployments: 12,
       shape,
     })
+  })
+
+  it('reads a refusal about the location', () => {
+    expect(buildRefusal(new ApiError(422, 'E_REGION_NOT_BUILDABLE', 'x'))).toBe(
+      'This location is closed or unknown. Open it in Locations, or choose another one.'
+    )
+    expect(buildRefusal(new ApiError(409, 'E_OFFER_OUT_OF_STOCK', 'x'))).toBe(
+      'This location is full. Raise its cap in Locations, or choose another one.'
+    )
+    expect(buildRefusal(new ApiError(409, 'E_FLEET_CAP_REACHED', 'x'))).toBeNull()
+    expect(buildRefusal(new Error('x'))).toBeNull()
   })
 })
