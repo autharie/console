@@ -482,6 +482,7 @@ const STATIC_COMMANDS: Command[] = [
   { group: 'Pages', label: 'Authentication themes · customers', pick: 'go:i/branding/themes' },
   { group: 'Pages', label: 'Members', pick: 'go:o/settings/members' },
   { group: 'Platform', label: 'Data planes', pick: 'go:p/dataplanes' },
+  { group: 'Platform', label: 'Locations', pick: 'go:p/locations' },
   { group: 'Platform', label: 'Releases', pick: 'go:p/releases' },
   { group: 'Platform', label: 'Organisations', pick: 'go:p/organisations' },
   { group: 'Actions', label: 'Create deployment', pick: 'go:o/deployments/new' },

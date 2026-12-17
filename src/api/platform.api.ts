@@ -1,5 +1,11 @@
 import { useEffect, useMemo } from 'react'
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query'
 
 import type { Schemas } from '@/api/api.client'
 import {
@@ -26,6 +32,7 @@ import {
   type TenantFeatures,
 } from '@/domain/platform/adapters/feature'
 import { changedLimits, parseLimit, toLimitRows } from '@/domain/platform/adapters/limits'
+import { toLocations } from '@/domain/platform/adapters/location'
 import { toOffers } from '@/domain/offers/adapters/offer'
 import type { PlanValue } from '@/domain/platform/adapters/plan'
 import { toQuotaRows } from '@/domain/platform/adapters/quota'
@@ -73,6 +80,7 @@ export const platformKeys = {
   exitSurveys: ['platform', 'exit-surveys'] as const,
   revenue: (days: number) => ['platform', 'revenue', days] as const,
   offerCatalogue: ['platform', 'offer-catalogue'] as const,
+  locations: ['platform', 'locations'] as const,
   offers: (tenantId: string) => ['platform', 'offers', tenantId] as const,
   limits: (tenantId: string) => ['platform', 'limits', tenantId] as const,
   quotas: (tenantId: string) => ['platform', 'quotas', tenantId] as const,
@@ -189,6 +197,8 @@ export const usePlatformRights = () =>
         []
       ),
   })
+
+export const useCanOperateFleet = () => usePlatformRights().data?.includes('operate_fleet') ?? false
 
 export const usePlatformTenants = () =>
   useQuery({ queryKey: platformKeys.tenants, queryFn: ({ signal }) => fetchTenants(signal) })
@@ -639,6 +649,50 @@ export const useDeleteOffer = () => {
   })
 }
 
+export const usePlatformLocations = () =>
+  useQuery({
+    queryKey: platformKeys.locations,
+    queryFn: async ({ signal }) =>
+      toLocations((await createApi(signal).get('/platform/locations')).data),
+  })
+
+const refreshLocations = (client: QueryClient) =>
+  Promise.all([
+    client.invalidateQueries({ queryKey: platformKeys.locations }),
+    client.invalidateQueries({ queryKey: platformKeys.trail }),
+    client.invalidateQueries({ queryKey: platformKeys.staffActions }),
+  ])
+
+export const useSetLocation = () => {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (v: {
+      provider: Schemas.Provider
+      region: string
+      body: Schemas.SetLocationRequest
+    }) =>
+      (
+        await createApi().put('/platform/locations/{provider}/{region}', {
+          path: { provider: v.provider, region: v.region },
+          body: v.body,
+        })
+      ).data,
+    onSuccess: () => refreshLocations(client),
+  })
+}
+
+export const useDeleteLocation = () => {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (v: { provider: Schemas.Provider; region: string }) => {
+      await createApi().delete('/platform/locations/{provider}/{region}', {
+        path: { provider: v.provider, region: v.region },
+      })
+    },
+    onSuccess: () => refreshLocations(client),
+  })
+}
+
 export const useTenantOffers = (tenantId: string) =>
   useQuery({
     queryKey: platformKeys.offers(tenantId),
@@ -742,6 +796,7 @@ const refreshPlanes = () =>
     platformKeys.trail,
     platformKeys.staffActions,
     platformKeys.signals,
+    platformKeys.locations,
     sharedKeys.dataPlanes
   )
 
@@ -810,7 +865,12 @@ export const platformActions = {
     return toCredential(response)
   },
   buildDataPlane: async (values: BuildValues): Promise<void> => {
-    await createApi().post('/platform/dataplanes', { body: toBuildRequest(values) })
+    try {
+      await createApi().post('/platform/dataplanes', { body: toBuildRequest(values) })
+    } catch (error) {
+      await refresh(platformKeys.locations)
+      throw error
+    }
     await refreshPlanes()
   },
   reshapeDataPlane: async (id: string, shape: Schemas.ClusterShape): Promise<void> => {
