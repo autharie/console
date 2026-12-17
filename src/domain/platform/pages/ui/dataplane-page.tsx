@@ -19,6 +19,7 @@ type Props = {
   onReshape: () => void
   onEditOrganisations: () => void
   onRemove: () => void
+  onDeployment: (deployment: PlacedDeployment) => void
 }
 
 const columns: Column<PlacedDeployment>[] = [
@@ -45,6 +46,7 @@ export function DataPlanePage({
   onReshape,
   onEditOrganisations,
   onRemove,
+  onDeployment,
 }: Props) {
   const draining = plane.label === 'Draining'
   const shapeText = planeShapeText(plane)
@@ -108,7 +110,7 @@ export function DataPlanePage({
       ) : null}
       <SectionTitle title='Deployments placed here' />
       <Box>
-        <DataTable columns={columns} rows={placed} rowKey={(d) => d.id} />
+        <DataTable columns={columns} rows={placed} rowKey={(d) => d.id} onRowClick={onDeployment} />
       </Box>
     </>
   )

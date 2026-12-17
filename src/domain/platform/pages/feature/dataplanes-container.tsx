@@ -61,6 +61,7 @@ export function DataPlaneContainer() {
       placed={placed}
       removable={query.data?.removable ?? false}
       onBack={() => go(platformPath('dataplanes'))}
+      onDeployment={(d) => go(platformPath(`deployments/${d.id}`))}
       onReissue={() => confirmByKey(`reissue:${plane.id}`)}
       onDrain={() => confirmByKey(`drain:${plane.id}`)}
       access={plane.shared ? (access.data ?? null) : undefined}

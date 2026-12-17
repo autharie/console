@@ -45,6 +45,7 @@ import { toStaffAction, toTrailEntry } from '@/domain/platform/adapters/trail'
 import { toTenant, toTenants } from '@/domain/platform/adapters/tenant'
 import { allAlreadyRequested, toUpgradeRequests } from '@/domain/platform/adapters/upgrade'
 import { toPlacedDeployment } from '@/domain/platform/adapters/deployment'
+import { toDeploymentDetail } from '@/domain/platform/adapters/deployment-detail'
 import { toDataPlane } from '@/domain/shared/adapters/dataplane'
 import type { Flag, FlagValue, NewDataPlane, RegisteredCredential } from '@/domain/platform/types'
 import type { DataPlane, Tenant } from '@/domain/shared/types'
@@ -263,6 +264,22 @@ export function usePlatformDeployments() {
     isLoading: estate.isLoading || planes.isLoading || tenants.isLoading,
     error: firstError(estate.error, planes.error, tenants.error),
     refetch: () => Promise.all([estate.refetch(), planes.refetch(), tenants.refetch()]),
+  }
+}
+
+export function usePlatformDeployment(deploymentId: string) {
+  const estate = useEstate()
+  const planes = usePlanes()
+  const data = useMemo(() => {
+    if (!estate.data || !planes.data) return undefined
+    const row = estate.data.find((r) => r.deployment.id === deploymentId)
+    return row ? toDeploymentDetail(row, { planeName: planeNamer(planes.data) }) : null
+  }, [estate.data, planes.data, deploymentId])
+  return {
+    data,
+    isLoading: estate.isLoading || planes.isLoading,
+    error: firstError(estate.error, planes.error),
+    refetch: () => Promise.all([estate.refetch(), planes.refetch()]),
   }
 }
 

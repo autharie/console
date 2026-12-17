@@ -87,6 +87,7 @@ export function TenantContainer() {
         })
       }
       onBack={() => go(platformPath('organisations'))}
+      onDeployment={(d) => go(platformPath(`deployments/${d.id}`))}
       onBehalf={() => confirmByKey(`behalf:${tenant.id}`)}
       onSuspend={() => confirmByKey(`suspend:${tenant.id}`)}
       onReactivate={() => toast(`${tenant.name} reactivated`)}
