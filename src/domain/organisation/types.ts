@@ -1,3 +1,5 @@
+import type { Schemas } from '@/api/api.client'
+
 export type AuditEvent = {
   id: string
   ref: string
@@ -78,6 +80,7 @@ export type CardInfo = {
 
 export type Billing = {
   plan: string
+  cadence: Schemas.BillingCadence
   card: string
   cardExpiry: string
   cardInfo: CardInfo | null

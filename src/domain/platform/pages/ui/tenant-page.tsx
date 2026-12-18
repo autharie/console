@@ -9,6 +9,8 @@ import type { Tenant } from '@/domain/shared/types'
 import type { TenantTab } from '../../search'
 import type { Schemas } from '@/api/api.client'
 import type { LimitRow } from '../../adapters/limits'
+import { canSaveCadence, pendingText, type CadenceView } from '../../adapters/cadence'
+import { CADENCE_OPTIONS, cadenceLabel, type CadenceValue } from '@/domain/shared/adapters/cadence'
 import { PLAN_OPTIONS, type PlanValue } from '../../adapters/plan'
 import type { QuotaRow } from '../../adapters/quota'
 import {
@@ -51,6 +53,7 @@ type Props = {
   quotas: ReactNode
   currentPlan: PlanValue | undefined
   onChangePlan: (plan: PlanValue) => Promise<boolean>
+  cadence: ReactNode
   features: ReactNode
 }
 
@@ -215,6 +218,49 @@ function ChangePlan({
   )
 }
 
+export function TenantCadence({
+  view,
+  onChange,
+}: {
+  view: CadenceView | undefined
+  onChange: (cadence: CadenceValue) => Promise<boolean>
+}) {
+  const [picked, setPicked] = useState<CadenceValue | undefined>(undefined)
+  if (!view) return null
+  const selected = picked ?? view.next?.cadence ?? view.current
+  return (
+    <Box title='Billing cadence'>
+      <div className='flex flex-col gap-3 p-4'>
+        <p className='m-0 text-[13.5px]'>
+          Billed {cadenceLabel(view.current).toLowerCase()} this month.
+          {view.next ? (
+            <span className='text-muted-foreground'> {pendingText(view.next)}.</span>
+          ) : null}
+        </p>
+        <div className='flex flex-wrap items-center gap-3'>
+          <Segmented
+            value={selected}
+            onValueChange={(value) => {
+              if (value) setPicked(value)
+            }}
+            options={CADENCE_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
+          />
+          <Button
+            variant='pri'
+            disabled={!canSaveCadence(view, selected)}
+            onClick={() => void onChange(selected).then(() => setPicked(undefined))}
+          >
+            Save cadence
+          </Button>
+        </div>
+        <p className='m-0 text-[12.5px]/[18px] text-subtle'>
+          The change applies from the 1st of next month. This month keeps its cadence.
+        </p>
+      </div>
+    </Box>
+  )
+}
+
 export function TenantPage(p: Props) {
   const { tenant } = p
   const offerColumns: Column<TenantOfferRow & { index: number }>[] = [
@@ -303,6 +349,7 @@ export function TenantPage(p: Props) {
       {p.tab === 'offers' ? (
         <div className='flex flex-col gap-4'>
           <ChangePlan current={p.currentPlan} onChange={p.onChangePlan} />
+          {p.cadence}
           <Box title='Offers this organisation can choose'>
             <DataTable
               columns={offerColumns}

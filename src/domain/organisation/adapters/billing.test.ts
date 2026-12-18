@@ -35,6 +35,7 @@ describe('billing formatting', () => {
     expect(cardInfo(card)).toEqual({ brand: 'visa', last4: '4242', expiry: '08 / 2028' })
     expect(cardInfo(null)).toBeNull()
     expect(toBilling(null, 'Free')).toMatchObject({
+      cadence: 'monthly',
       card: 'No card',
       cardExpiry: '—',
       email: '—',
@@ -48,9 +49,11 @@ describe('billing formatting', () => {
       email: 'compta@acme.fr',
       name: 'Acme',
       payment_method: 'valid' as const,
+      cadence: 'hourly' as const,
     }
     expect(toBilling(account, 'Business')).toMatchObject({
       plan: 'Business',
+      cadence: 'hourly',
       email: 'compta@acme.fr',
       hasAccount: true,
       paymentMethod: 'valid',

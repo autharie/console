@@ -31,6 +31,7 @@ export const toBilling = (
   plan: string
 ): Billing => ({
   plan,
+  cadence: account?.cadence ?? 'monthly',
   card: cardLabel(account?.card),
   cardExpiry: cardExpiry(account?.card),
   cardInfo: cardInfo(account?.card),

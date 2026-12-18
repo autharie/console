@@ -391,10 +391,12 @@ export namespace Schemas {
     siren?: (string | null) | undefined;
     vat_number?: (string | null) | undefined;
   };
+  export type BillingCadence = "monthly" | "hourly";
   export type CardResponse = { brand: string; exp_month: number; exp_year: number; last4: string };
   export type PaymentMethodStatus = "missing" | "valid" | "failing";
   export type BillingAccountResponse = {
     address: BillingAddressBody;
+    cadence: BillingCadence;
     card?: (null | CardResponse) | undefined;
     complete: boolean;
     email: string;
@@ -404,6 +406,8 @@ export namespace Schemas {
     vat_number?: (string | null) | undefined;
   };
   export type BillingPeriod = string;
+  export type PendingCadence = { cadence: BillingCadence; from: BillingPeriod };
+  export type BillingCadenceResponse = { current: BillingCadence; next?: (null | PendingCadence) | undefined };
   export type BillingUnit =
     | "per_deployment_hour"
     | "per_deployment_day"
@@ -1460,6 +1464,7 @@ export namespace Schemas {
     keep_last: number;
     zone: string;
   };
+  export type SetBillingCadenceRequest = { cadence: string };
   export type SetFeatureDefaultRequest = { enabled_by_default: boolean };
   export type SetIamSettingsRequest = Partial<{ branding: null | BrandingInput }>;
   export type SetLocationRequest = { max_clusters?: (number | null) | undefined; open: boolean };
@@ -3517,6 +3522,26 @@ export namespace Endpoints {
     };
     response: Schemas.TenantResponse;
   };
+  export type get_Get_tenant_billing_cadence_handler = {
+    method: "GET";
+    path: "/platform/organisations/{organisation_id}/billing-cadence";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string };
+    };
+    response: Schemas.BillingCadenceResponse;
+  };
+  export type put_Set_tenant_billing_cadence_handler = {
+    method: "PUT";
+    path: "/platform/organisations/{organisation_id}/billing-cadence";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string };
+
+      body: Schemas.SetBillingCadenceRequest;
+    };
+    response: Schemas.BillingCadenceResponse;
+  };
   export type get_List_tenant_features_handler = {
     method: "GET";
     path: "/platform/organisations/{organisation_id}/features";
@@ -3849,6 +3874,7 @@ export type EndpointByMethod = {
     "/platform/offers": Endpoints.get_List_platform_offers_handler;
     "/platform/organisations": Endpoints.get_List_tenants_handler;
     "/platform/organisations/{organisation_id}": Endpoints.get_Get_tenant_handler;
+    "/platform/organisations/{organisation_id}/billing-cadence": Endpoints.get_Get_tenant_billing_cadence_handler;
     "/platform/organisations/{organisation_id}/features": Endpoints.get_List_tenant_features_handler;
     "/platform/organisations/{organisation_id}/offers": Endpoints.get_List_tenant_offers_handler;
     "/platform/organisations/{organisation_id}/organisation-quotas": Endpoints.get_List_tenant_organisation_quotas_handler;
@@ -3893,6 +3919,7 @@ export type EndpointByMethod = {
     "/platform/features/{key}": Endpoints.put_Set_feature_default_handler;
     "/platform/locations/{provider}/{region}": Endpoints.put_Set_location_handler;
     "/platform/offers/{code}": Endpoints.put_Update_offer_handler;
+    "/platform/organisations/{organisation_id}/billing-cadence": Endpoints.put_Set_tenant_billing_cadence_handler;
     "/platform/organisations/{organisation_id}/features/{key}": Endpoints.put_Set_tenant_feature_handler;
     "/platform/organisations/{organisation_id}/offers/{offer}": Endpoints.put_Set_tenant_offer_handler;
     "/platform/organisations/{organisation_id}/organisation-quotas/{kind}": Endpoints.put_Set_tenant_organisation_quota_handler;

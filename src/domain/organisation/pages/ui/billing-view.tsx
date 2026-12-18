@@ -9,6 +9,8 @@ import {
 } from '@/components/mockup'
 import { Button } from '@/components/ui/button'
 
+import { cadenceLabel, cadenceMeaning } from '@/domain/shared/adapters/cadence'
+
 import type { Billing, BillingSummary, DeploymentsBilling, Invoice } from '../../types'
 import { BankCard, EmptyBankCard } from './bank-card'
 
@@ -82,6 +84,13 @@ export function BillingView({
             <div className='min-w-0 text-[13.5px]'>
               <div className='text-muted-foreground'>Billing email</div>
               <div className='truncate'>{billing.email}</div>
+            </div>
+            <div className='min-w-0 text-[13.5px]'>
+              <div className='text-muted-foreground'>Billing cadence</div>
+              <div>Billed {cadenceLabel(billing.cadence).toLowerCase()}</div>
+              <div className='mt-1 text-[12.5px]/[18px] text-subtle'>
+                {cadenceMeaning(billing.cadence)}
+              </div>
             </div>
             {billing.cardInfo ? (
               <BankCard card={billing.cardInfo} failing={billing.paymentMethod === 'failing'} />

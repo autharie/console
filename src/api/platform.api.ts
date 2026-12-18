@@ -34,7 +34,9 @@ import {
 import { changedLimits, parseLimit, toLimitRows } from '@/domain/platform/adapters/limits'
 import { toLocations } from '@/domain/platform/adapters/location'
 import { toOffers } from '@/domain/offers/adapters/offer'
+import { toCadenceView } from '@/domain/platform/adapters/cadence'
 import type { PlanValue } from '@/domain/platform/adapters/plan'
+import type { CadenceValue } from '@/domain/shared/adapters/cadence'
 import { toQuotaRows } from '@/domain/platform/adapters/quota'
 import { offerWrites, toOfferSwitches } from '@/domain/platform/adapters/offer'
 import { toExitView } from '@/domain/platform/adapters/exit-survey'
@@ -85,6 +87,7 @@ export const platformKeys = {
   offers: (tenantId: string) => ['platform', 'offers', tenantId] as const,
   limits: (tenantId: string) => ['platform', 'limits', tenantId] as const,
   quotas: (tenantId: string) => ['platform', 'quotas', tenantId] as const,
+  cadence: (tenantId: string) => ['platform', 'billing-cadence', tenantId] as const,
   uptime: (deploymentId: string) => ['platform', 'uptime', deploymentId] as const,
   downtime: (deploymentId: string, days: number) =>
     ['platform', 'downtime', deploymentId, days] as const,
@@ -200,6 +203,8 @@ export const usePlatformRights = () =>
   })
 
 export const useCanOperateFleet = () => usePlatformRights().data?.includes('operate_fleet') ?? false
+
+export const useCanActOnTenant = () => usePlatformRights().data?.includes('act_on_tenant') ?? false
 
 export const usePlatformTenants = () =>
   useQuery({ queryKey: platformKeys.tenants, queryFn: ({ signal }) => fetchTenants(signal) })
@@ -764,6 +769,18 @@ export const useTenantQuotas = (tenantId: string) =>
       ),
   })
 
+export const useTenantCadence = (tenantId: string, enabled: boolean) =>
+  useQuery({
+    queryKey: platformKeys.cadence(tenantId),
+    enabled: Boolean(tenantId) && enabled,
+    queryFn: async ({ signal }) =>
+      toCadenceView(
+        await createApi(signal).get('/platform/organisations/{organisation_id}/billing-cadence', {
+          path: { organisation_id: tenantId },
+        })
+      ),
+  })
+
 export const useDeploymentUptime = (deploymentId: string) =>
   useQuery({
     queryKey: platformKeys.uptime(deploymentId),
@@ -1053,6 +1070,13 @@ export const platformActions = {
     } finally {
       await refresh(platformKeys.quotas(tenantId), platformKeys.trail)
     }
+  },
+  setCadence: async (tenantId: string, cadence: CadenceValue) => {
+    await createApi().put('/platform/organisations/{organisation_id}/billing-cadence', {
+      path: { organisation_id: tenantId },
+      body: { cadence },
+    })
+    await refresh(platformKeys.cadence(tenantId), platformKeys.trail)
   },
   changePlan: async (tenantId: string, plan: PlanValue) => {
     await createApi().put('/platform/organisations/{organisation_id}/plan', {

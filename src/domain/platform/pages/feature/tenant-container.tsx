@@ -2,9 +2,11 @@ import { useParams } from '@tanstack/react-router'
 
 import {
   platformActions,
+  useCanActOnTenant,
   useFlags,
   usePlatformDeployments,
   useTenant,
+  useTenantCadence,
   useTenantLimits,
   useTenantOffers,
   useTenantQuotas,
@@ -19,7 +21,12 @@ import { attempt } from '../../notify'
 import { parseTenantSearch, type FlagFilter, type TenantTab } from '../../search'
 import type { FlagValue } from '../../types'
 import { TenantFlags } from '../ui/features-page'
-import { TenantPage, TenantQuotas, type TenantDeploymentRow } from '../ui/tenant-page'
+import {
+  TenantCadence,
+  TenantPage,
+  TenantQuotas,
+  type TenantDeploymentRow,
+} from '../ui/tenant-page'
 import { gate } from './gate'
 import { useSearchState } from './use-search-state'
 
@@ -37,6 +44,8 @@ export function TenantContainer() {
   const offers = useTenantOffers(organisationId ?? '').data
   const limits = useTenantLimits(organisationId ?? '').data ?? []
   const quotasQuery = useTenantQuotas(organisationId ?? '')
+  const canActOnTenant = useCanActOnTenant()
+  const cadenceQuery = useTenantCadence(organisationId ?? '', canActOnTenant)
   const tab: TenantTab = search.tab ?? 'deployments'
 
   const state = gate(tenantQuery, deploymentsQuery)
@@ -131,6 +140,21 @@ export function TenantContainer() {
           await platformActions.changePlan(tenant.id, plan)
           toast(`${tenant.name} moved to ${plan}`)
         })
+      }
+      cadence={
+        canActOnTenant
+          ? (gate(cadenceQuery) ?? (
+              <TenantCadence
+                view={cadenceQuery.data}
+                onChange={(cadence) =>
+                  attempt(async () => {
+                    await platformActions.setCadence(tenant.id, cadence)
+                    toast(`${tenant.name} billing ${cadence} from next month`)
+                  })
+                }
+              />
+            ))
+          : null
       }
       features={
         gate(flagsQuery) ?? (
