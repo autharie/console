@@ -54,6 +54,7 @@ type Props = {
   currentPlan: PlanValue | undefined
   onChangePlan: (plan: PlanValue) => Promise<boolean>
   cadence: ReactNode
+  revenue: ReactNode
   features: ReactNode
 }
 
@@ -323,6 +324,7 @@ export function TenantPage(p: Props) {
           { value: 'deployments', label: 'Deployments' },
           { value: 'quotas', label: 'Quotas' },
           { value: 'offers', label: 'Offers' },
+          { value: 'revenue', label: 'Revenue' },
           { value: 'features', label: 'Features' },
         ]}
       />
@@ -359,6 +361,7 @@ export function TenantPage(p: Props) {
           </Box>
         </div>
       ) : null}
+      {p.tab === 'revenue' ? p.revenue : null}
       {p.tab === 'features' ? p.features : null}
     </>
   )
