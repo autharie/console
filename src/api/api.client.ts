@@ -64,6 +64,31 @@ export namespace Schemas {
     target: ActionTarget;
     version: ActionVersion;
   };
+  export type MetricKey =
+    | "sign_ins"
+    | "active_users"
+    | "requests"
+    | "deployments_created"
+    | "support_tickets"
+    | "failed_provisions"
+    | "staff_actions";
+  export type ActivityPoint = { at: string; value: number };
+  export type ActivityMetric = { key: MetricKey; points: Array<ActivityPoint>; previous_total: number; total: number };
+  export type ProvisioningStatus = "provisioning" | "ready" | "failed";
+  export type ProvisioningStep = "creating_infrastructure" | "installing_data_plane" | "setting_up_iam";
+  export type Provisioning = {
+    failure_reason?: (string | null) | undefined;
+    status: ProvisioningStatus;
+    step?: (null | ProvisioningStep) | undefined;
+  };
+  export type Activity = {
+    bucket_seconds: number;
+    from: string;
+    metrics: Array<ActivityMetric>;
+    provisioning: Provisioning;
+    to: string;
+  };
+  export type ActivityResponse = { data: Activity };
   export type AddDomainRequest = { name: string };
   export type AgentAccessData = { approval_required: boolean };
   export type AgentAccessResponse = { data: AgentAccessData };
@@ -283,7 +308,10 @@ export namespace Schemas {
   export type KeyRef = { name: KeyName; provider: ProviderName; version: KeyVersion };
   export type ArchiveProtection = { kind: "store_managed" } | (KeyRef & { kind: "envelope" });
   export type AuditAction = string;
-  export type AuditActor = { User: { user_id: string } } | "System" | { Api: { client_id: string } };
+  export type AuditActor =
+    | { User: { agent?: (string | null) | undefined; user_id: string } }
+    | "System"
+    | { Api: { client_id: string } };
   export type AuditChange = { after: unknown; before: unknown };
   export type AuditEntryId = string;
   export type AuditTargetKind =
@@ -462,7 +490,7 @@ export namespace Schemas {
   };
   export type ClaimActionsResponse = { data: Array<Action> };
   export type CloudCredentialId = string;
-  export type Provider = "scaleway";
+  export type Provider = "scaleway" | "ovh";
   export type CloudCredentialResponse = {
     application_name?: (string | null) | undefined;
     created_at: string;
@@ -775,6 +803,7 @@ export namespace Schemas {
   export type DumpRestoreResponse = { data: DumpRestore };
   export type Feature = "customer_cloud" | "agents" | "offer_launch" | "offer_starter" | "offer_dev";
   export type EnabledFeaturesResponse = { enabled: Array<Feature> };
+  export type EndReason = "deletion" | "tier_change" | "build_failure" | "suspension";
   export type Ending = "finished" | "unreadable";
   export type Envelope = { alg: string; ct: string; ek: string; iv: string; v: number };
   export type EstateOwner = { id: OrganisationId; name: string };
@@ -823,7 +852,7 @@ export namespace Schemas {
   export type Figures = { customers: number; mrr_minor: number };
   export type FirstInvoiceResponse = { amount: number; period: BillingPeriod };
   export type FleetActor =
-    | { kind: "operator"; subject: string }
+    | { agent?: (string | null) | undefined; kind: "operator"; subject: string }
     | { client_id: string; kind: "api" }
     | { kind: "system" };
   export type FleetAuditAction =
@@ -848,14 +877,18 @@ export namespace Schemas {
     | "announcement.image_removed"
     | "announcement.deleted"
     | "location.set"
-    | "location.removed";
+    | "location.removed"
+    | "offer.created"
+    | "offer.updated"
+    | "offer.deleted";
   export type FleetAuditEntryId = string;
   export type FleetTarget =
     | { id: DataPlaneId; kind: "data_plane" }
     | { kind: "operator"; subject: string }
     | { key: string; kind: "feature" }
     | { id: AnnouncementId; kind: "announcement" }
-    | { kind: "location"; provider: Provider; region: Region };
+    | { kind: "location"; provider: Provider; region: Region }
+    | { code: TierCode; kind: "offer" };
   export type FleetAuditEntry = {
     action: FleetAuditAction;
     actor: FleetActor;
@@ -870,13 +903,6 @@ export namespace Schemas {
   export type GetActiveUsersResponseData = Partial<{ active_users: number | null }>;
   export type GetActiveUsersResponse = { data: GetActiveUsersResponseData };
   export type GetDataPlaneResponse = { data: DataPlane };
-  export type ProvisioningStatus = "provisioning" | "ready" | "failed";
-  export type ProvisioningStep = "creating_infrastructure" | "installing_data_plane" | "setting_up_iam";
-  export type Provisioning = {
-    failure_reason?: (string | null) | undefined;
-    status: ProvisioningStatus;
-    step?: (null | ProvisioningStep) | undefined;
-  };
   export type GetDeploymentResponse = {
     data: DeploymentView;
     egress_address?: (string | null) | undefined;
@@ -1296,6 +1322,37 @@ export namespace Schemas {
   export type OrganisationOffersResponse = { data: Array<StockedOfferView> };
   export type OrganisationQuotaKind = "deployments" | "members";
   export type OrganisationResponse = { data: Organisation };
+  export type OrganisationStatement = {
+    hosted_invoice_url?: (string | null) | undefined;
+    period: string;
+    status: StatementStatus;
+    total_minor: number;
+    updated_at: string;
+  };
+  export type OrganisationSubscription = {
+    deployment_id: string;
+    deployment_name?: (string | null) | undefined;
+    end_reason?: (null | EndReason) | undefined;
+    ends_at?: (string | null) | undefined;
+    monthly_price_minor: number;
+    ran: boolean;
+    starts_at: string;
+    tier_code: string;
+    tier_name: string;
+  };
+  export type OrganisationRevenue = {
+    arr_minor: number;
+    as_of: string;
+    collected_minor: number;
+    mrr_minor: number;
+    organisation_id: OrganisationId;
+    paying_since?: (string | null) | undefined;
+    pending_minor: number;
+    statements: Array<OrganisationStatement>;
+    subscriptions: Array<OrganisationSubscription>;
+    unpaid_minor: number;
+  };
+  export type OrganisationRevenueResponse = { data: OrganisationRevenue };
   export type OutcomeItemReport = { message?: (string | null) | undefined; phase: string };
   export type PaymentMethodSessionResponse = { url: string };
   export type PlatformAnnouncementResponse = { data: PlatformAnnouncementView };
@@ -1312,6 +1369,7 @@ export namespace Schemas {
   export type ProviderOffers = { control_planes: Array<ControlPlaneOffer>; node_types: Array<NodeOffer> };
   export type ProviderView = { id: Provider; name: string };
   export type ProvidersResponse = { data: Array<ProviderView> };
+  export type ProvisioningPoint = { at: string; median_seconds?: (number | null) | undefined };
   export type PublishAnnouncementRequest = Partial<{ at: string | null }>;
   export type PublishReleaseRequest = {
     minimum_operator_version?: (string | null) | undefined;
@@ -3222,6 +3280,15 @@ export namespace Endpoints {
     };
     response: Schemas.TraceDetail;
   };
+  export type get_Platform_activity_handler = {
+    method: "GET";
+    path: "/platform/activity";
+    requestFormat: "json";
+    parameters: {
+      query: { from: string; to: string; bucket: number };
+    };
+    response: Schemas.ActivityResponse;
+  };
   export type get_List_platform_announcements_handler = {
     method: "GET";
     path: "/platform/announcements";
@@ -3633,6 +3700,15 @@ export namespace Endpoints {
     };
     response: Schemas.TenantQuotaResponse;
   };
+  export type get_Platform_organisation_revenue_handler = {
+    method: "GET";
+    path: "/platform/organisations/{organisation_id}/revenue";
+    requestFormat: "json";
+    parameters: {
+      path: { organisation_id: string };
+    };
+    response: Schemas.OrganisationRevenueResponse;
+  };
   export type get_Platform_revenue_handler = {
     method: "GET";
     path: "/platform/revenue";
@@ -3859,6 +3935,7 @@ export type EndpointByMethod = {
     "/organisations/{organisation_id}/support/tickets/{ticket_id}": Endpoints.get_Get_ticket_handler;
     "/organisations/{organisation_id}/traces/search": Endpoints.get_Search_traces_handler;
     "/organisations/{organisation_id}/traces/{trace_id}": Endpoints.get_Get_trace_handler;
+    "/platform/activity": Endpoints.get_Platform_activity_handler;
     "/platform/announcements": Endpoints.get_List_platform_announcements_handler;
     "/platform/audit-log": Endpoints.get_List_fleet_audit_log_handler;
     "/platform/dataplanes/shape-options": Endpoints.get_Shape_options_handler;
@@ -3879,6 +3956,7 @@ export type EndpointByMethod = {
     "/platform/organisations/{organisation_id}/offers": Endpoints.get_List_tenant_offers_handler;
     "/platform/organisations/{organisation_id}/organisation-quotas": Endpoints.get_List_tenant_organisation_quotas_handler;
     "/platform/organisations/{organisation_id}/quotas": Endpoints.get_List_tenant_quotas_handler;
+    "/platform/organisations/{organisation_id}/revenue": Endpoints.get_Platform_organisation_revenue_handler;
     "/platform/revenue": Endpoints.get_Platform_revenue_handler;
     "/platform/rights": Endpoints.get_My_rights_handler;
     "/platform/signals": Endpoints.get_List_signals_handler;
