@@ -4,7 +4,7 @@ export type MetricTab = {
   key: string
   label: string
   value: string
-  delta: number
+  delta: number | null
   good: boolean
 }
 
@@ -48,10 +48,16 @@ export function MetricTabs({
           >
             {m.value}
           </b>
-          <em className={cn('text-[12.5px] not-italic', m.good ? 'text-ok' : 'text-er')}>
-            {m.delta < 0 ? '↘' : '↗'} {Math.abs(m.delta)}%
-          </em>{' '}
-          <em className='text-[12.5px] text-subtle not-italic'>vs previous</em>
+          {m.delta === null ? (
+            <em className='text-[12.5px] text-subtle not-italic'>no previous data</em>
+          ) : (
+            <>
+              <em className={cn('text-[12.5px] not-italic', m.good ? 'text-ok' : 'text-er')}>
+                {m.delta < 0 ? '↘' : '↗'} {Math.abs(m.delta)}%
+              </em>{' '}
+              <em className='text-[12.5px] text-subtle not-italic'>vs previous</em>
+            </>
+          )}
         </button>
       ))}
     </div>

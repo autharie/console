@@ -1,6 +1,6 @@
 import { asInt, asOneOf, asString, dropUndefined } from '@/lib/search'
 
-import { ACTIVITY_KEYS } from './metrics'
+import { ACTIVITY_KEYS } from './adapters/activity'
 import { REVENUE_DAYS, type RevenueDays } from './adapters/revenue'
 import { parseDay, RANGE_VALUES, type RangeValue } from './range'
 
@@ -31,7 +31,7 @@ export type OverviewSearch = RangeSearch & { metric?: string }
 export const parseOverviewSearch = (raw: Record<string, unknown>): OverviewSearch =>
   dropUndefined({
     ...ranged(raw),
-    metric: asOneOf(raw.metric, ACTIVITY_KEYS, 'sig'),
+    metric: asOneOf(raw.metric, ACTIVITY_KEYS, 'sign_ins'),
   })
 
 export type BillingSearch = { days?: RevenueDays }
@@ -66,7 +66,7 @@ export const parseOrganisationsSearch = (raw: Record<string, unknown>): Organisa
     filter: asOneOf(raw.filter, ['pilot', 'sus'] as const),
   })
 
-export const TENANT_TABS = ['deployments', 'quotas', 'offers', 'features'] as const
+export const TENANT_TABS = ['deployments', 'quotas', 'offers', 'revenue', 'features'] as const
 export type TenantTab = (typeof TENANT_TABS)[number]
 
 export type FlagFilter = 'on' | 'off' | 'ov'

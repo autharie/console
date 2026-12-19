@@ -8,13 +8,8 @@ import {
   useStaffActions,
 } from '@/api/platform.api'
 import { go, platformPath } from '@/lib/nav'
-import {
-  ACTIVITY_METRICS,
-  activityDelta,
-  activitySeries,
-  activityValue,
-  overviewTiles,
-} from '../../metrics'
+import { useActivity } from '@/api/activity.api'
+import { ACTIVITY_TABS, formatDuration, reservedShare } from '../../adapters/activity'
 import { labelsOf, selectionOf, windowOf } from '../../range'
 import { parseOverviewSearch } from '../../search'
 import { short } from '@/lib/seeded'
@@ -32,20 +27,25 @@ export function OverviewContainer() {
   const staff = useStaffActions()
   const tenants = tenantsQuery.data ?? []
   const planes = planesQuery.data ?? []
-  const w = useMemo(() => windowOf(selectionOf(search)), [search])
+  const w = useMemo(
+    () => windowOf(selectionOf(search), Math.floor(Date.now() / 6e4) * 6e4),
+    [search]
+  )
+  const activity = useActivity(w)
   const active =
-    ACTIVITY_METRICS.find((m) => m.key === (search.metric ?? 'sig')) ?? ACTIVITY_METRICS[0]
-  const series = activitySeries(active, w)
-  const labels = labelsOf(series.w)
-  const tiles = overviewTiles(w)
+    ACTIVITY_TABS.find((m) => m.key === (search.metric ?? 'sign_ins')) ?? ACTIVITY_TABS[0]
+  const labels = labelsOf(w)
 
   const pilots = tenants.filter((t) => t.statusLabel === 'Pilot').length
   const degraded = planes.filter((d) => d.label === 'Degraded').length
   const counts = fleet.data?.counts
   const openSignals = signals.data ?? []
 
-  const state = gate(tenantsQuery, planesQuery, fleet, signals, staff)
+  const state = gate(tenantsQuery, planesQuery, fleet, signals, staff, activity)
   if (state) return state
+  if (!activity.data) return null
+  const view = activity.data
+  const series = view.tabs.find((t) => t.key === active.key) ?? view.tabs[0]
 
   return (
     <OverviewPage
@@ -60,23 +60,29 @@ export function OverviewContainer() {
         { label: 'data planes', value: planes.length, sub: `${degraded} degraded`, tone: 'wa' },
         { label: 'open signals', value: openSignals.length, sub: 'need a look', tone: 'er' },
       ]}
-      metricTabs={ACTIVITY_METRICS.map((m) => {
-        const delta = activityDelta(m, w.days)
+      metricTabs={ACTIVITY_TABS.map((m, i) => {
+        const delta = view.tabs[i].delta
         return {
           key: m.key,
           label: m.label,
-          value: short(activityValue(m, w.days)),
+          value: short(view.tabs[i].total),
           delta,
-          good: delta >= 0 === m.direction > 0,
+          good: delta === null || delta === 0 || delta > 0 === m.direction > 0,
         }
       })}
       metric={active.key}
-      onMetric={(key) => update({ metric: key === 'sig' ? undefined : key })}
+      onMetric={(key) => update({ metric: key === 'sign_ins' ? undefined : key })}
       unit={active.unit}
       pts={series.pts}
       lab={labels.lab}
       full={labels.full}
-      tiles={tiles}
+      tiles={{
+        actions: view.staff.pts,
+        actionTotal: view.staff.total,
+        cpuShare: reservedShare(planes),
+        provisioningMedian: formatDuration(view.provisioning.median),
+        provisioning: view.provisioning.pts,
+      }}
       signals={openSignals}
       onOpenDataPlane={(name) => {
         const plane = planes.find((d) => d.name === name)
