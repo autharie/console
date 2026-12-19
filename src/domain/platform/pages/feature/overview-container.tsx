@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import {
   useFleetOverview,
@@ -18,8 +18,22 @@ import { gate } from './gate'
 import { RangeControl } from './range-control'
 import { useSearchState } from './use-search-state'
 
+const MINUTE = 6e4
+
+const currentMinute = () => Math.floor(Date.now() / MINUTE) * MINUTE
+
+function useMinuteClock(): number {
+  const [now, setNow] = useState(currentMinute)
+  useEffect(() => {
+    const timer = setInterval(() => setNow(currentMinute()), MINUTE)
+    return () => clearInterval(timer)
+  }, [])
+  return now
+}
+
 export function OverviewContainer() {
   const { search, update } = useSearchState(parseOverviewSearch)
+  const now = useMinuteClock()
   const tenantsQuery = usePlatformTenants()
   const planesQuery = usePlatformDataPlanes()
   const fleet = useFleetOverview()
@@ -27,10 +41,7 @@ export function OverviewContainer() {
   const staff = useStaffActions()
   const tenants = tenantsQuery.data ?? []
   const planes = planesQuery.data ?? []
-  const w = useMemo(
-    () => windowOf(selectionOf(search), Math.floor(Date.now() / 6e4) * 6e4),
-    [search]
-  )
+  const w = useMemo(() => windowOf(selectionOf(search), now), [search, now])
   const activity = useActivity(w)
   const active =
     ACTIVITY_TABS.find((m) => m.key === (search.metric ?? 'sign_ins')) ?? ACTIVITY_TABS[0]

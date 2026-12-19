@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
 import { activityQuery, parseActivity } from '@/domain/platform/adapters/activity'
 import type { Window } from '@/domain/platform/range'
@@ -16,5 +16,6 @@ export const useActivity = (window: Window) => {
     queryKey: activityKeys.window(query.from, query.to, query.bucket),
     queryFn: async ({ signal }) =>
       parseActivity(await createApi(signal).get('/platform/activity', { query })),
+    placeholderData: keepPreviousData,
   })
 }
