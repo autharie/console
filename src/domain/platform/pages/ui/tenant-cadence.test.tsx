@@ -64,6 +64,7 @@ describe('tenant billing cadence', () => {
           currentPlan='free'
           onChangePlan={ignore}
           cadence={cadence}
+          revenue={null}
           features={null}
         />
       )

@@ -5,13 +5,11 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { Segmented } from '@/components/ui/segmented'
-import { NOW } from '@/lib/seeded'
 import {
-  HISTORY_MAX,
-  HISTORY_MIN,
   RANGE_OPTIONS,
   customError,
   customLabel,
+  historyBounds,
   iso,
   type RangeSelection,
   type RangeValue,
@@ -27,12 +25,14 @@ const CALENDAR = 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'
 
 export function RangePicker({ selection, onPreset, onCustom }: RangePickerProps) {
   const [open, setOpen] = useState(false)
-  const [from, setFrom] = useState(selection.from ?? iso(new Date(NOW.getTime() - 7 * 864e5)))
-  const [to, setTo] = useState(selection.to ?? HISTORY_MAX)
+  const [now] = useState(() => Date.now())
+  const bounds = historyBounds(now)
+  const [from, setFrom] = useState(selection.from ?? iso(new Date(now - 7 * 864e5)))
+  const [to, setTo] = useState(selection.to ?? bounds.max)
   const [error, setError] = useState('')
 
   const apply = () => {
-    const problem = customError(from, to)
+    const problem = customError(from, to, Date.now())
     if (problem) {
       setError(problem)
       return
@@ -67,8 +67,8 @@ export function RangePicker({ selection, onPreset, onCustom }: RangePickerProps)
           <Input
             id='range-from'
             type='date'
-            min={HISTORY_MIN}
-            max={HISTORY_MAX}
+            min={bounds.min}
+            max={bounds.max}
             value={from}
             onChange={(e) => setFrom(e.target.value)}
           />
@@ -80,8 +80,8 @@ export function RangePicker({ selection, onPreset, onCustom }: RangePickerProps)
           <Input
             id='range-to'
             type='date'
-            min={HISTORY_MIN}
-            max={HISTORY_MAX}
+            min={bounds.min}
+            max={bounds.max}
             value={to}
             onChange={(e) => setTo(e.target.value)}
           />

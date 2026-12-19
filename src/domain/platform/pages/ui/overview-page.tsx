@@ -34,9 +34,8 @@ type Props = {
   tiles: {
     actions: Pt[]
     actionTotal: number
-    cpuAverage: number
-    cpu: Pt[]
-    provisioningAverage: number
+    cpuShare: number | null
+    provisioningMedian: string
     provisioning: Pt[]
   }
   signals: Signal[]
@@ -96,11 +95,17 @@ export function OverviewPage(p: Props) {
             highlight={p.tiles.actions.length - 1}
           />
         </Tile>
-        <Tile title='vCPU reserved' big={`${p.tiles.cpuAverage}%`} sub='average across data planes'>
-          <Sparkline pts={p.tiles.cpu} />
+        <Tile
+          title='vCPU reserved'
+          big={p.tiles.cpuShare === null ? '—' : `${p.tiles.cpuShare}%`}
+          sub='across data planes, now'
+        >
+          <div className='mt-auto h-1 overflow-hidden rounded-xs bg-secondary'>
+            <i className='block h-full bg-brand' style={{ width: `${p.tiles.cpuShare ?? 0}%` }} />
+          </div>
         </Tile>
-        <Tile title='Provisioning time' big={`${p.tiles.provisioningAverage} s`} sub='median'>
-          <Sparkline pts={p.tiles.provisioning} />
+        <Tile title='Provisioning time' big={p.tiles.provisioningMedian} sub='median in this range'>
+          {p.tiles.provisioning.length > 1 ? <Sparkline pts={p.tiles.provisioning} /> : null}
         </Tile>
       </div>
       <div className='mt-6 grid grid-cols-[minmax(0,1fr)_360px] gap-6 max-[1100px]:grid-cols-1'>

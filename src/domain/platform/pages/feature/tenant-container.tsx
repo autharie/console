@@ -1,5 +1,6 @@
 import { useParams } from '@tanstack/react-router'
 
+import { useOrganisationRevenue } from '@/api/organisation-revenue.api'
 import {
   platformActions,
   useCanActOnTenant,
@@ -21,6 +22,7 @@ import { attempt } from '../../notify'
 import { parseTenantSearch, type FlagFilter, type TenantTab } from '../../search'
 import type { FlagValue } from '../../types'
 import { TenantFlags } from '../ui/features-page'
+import { OrganisationRevenuePage } from '../ui/organisation-revenue-page'
 import {
   TenantCadence,
   TenantPage,
@@ -47,6 +49,7 @@ export function TenantContainer() {
   const canActOnTenant = useCanActOnTenant()
   const cadenceQuery = useTenantCadence(organisationId ?? '', canActOnTenant)
   const tab: TenantTab = search.tab ?? 'deployments'
+  const revenueQuery = useOrganisationRevenue(organisationId ?? '', tab === 'revenue')
 
   const state = gate(tenantQuery, deploymentsQuery)
   if (state) return state
@@ -155,6 +158,15 @@ export function TenantContainer() {
               />
             ))
           : null
+      }
+      revenue={
+        gate(revenueQuery) ??
+        (revenueQuery.data ? (
+          <OrganisationRevenuePage
+            view={revenueQuery.data}
+            onDeployment={(id) => go(platformPath(`deployments/${id}`))}
+          />
+        ) : null)
       }
       features={
         gate(flagsQuery) ?? (

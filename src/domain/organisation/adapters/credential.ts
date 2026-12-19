@@ -4,7 +4,7 @@ import { formatAgo } from '@/domain/shared/adapters/date'
 import type { Credential, ProviderKey } from '../types'
 import { formatFullDay } from './format'
 
-const PROVIDER_KEYS: Record<Schemas.Provider, ProviderKey> = { scaleway: 'SCW' }
+const PROVIDER_KEYS: Record<Schemas.Provider, ProviderKey> = { scaleway: 'SCW', ovh: 'OVH' }
 
 export const toCredential = (dto: Schemas.CloudCredentialResponse, now: number): Credential => ({
   id: dto.id,

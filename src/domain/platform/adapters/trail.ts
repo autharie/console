@@ -27,6 +27,9 @@ const VERBS: Record<Schemas.FleetAuditAction, string> = {
   'announcement.deleted': 'deleted',
   'location.set': 'set',
   'location.removed': 'removed',
+  'offer.created': 'created',
+  'offer.updated': 'edited',
+  'offer.deleted': 'deleted',
 }
 
 export function trailIcon(action: Schemas.FleetAuditAction): TrailEntry['icon'] {
@@ -47,6 +50,7 @@ export function targetName(target: Schemas.FleetTarget, planeName: (id: string) 
   if (target.kind === 'operator') return shortSubject(target.subject)
   if (target.kind === 'announcement') return `announcement ${shortSubject(target.id)}`
   if (target.kind === 'location') return `location ${locationKey(target.provider, target.region)}`
+  if (target.kind === 'offer') return `offer ${target.code}`
   return target.key
 }
 
