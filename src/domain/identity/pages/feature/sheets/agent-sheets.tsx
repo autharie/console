@@ -1,5 +1,8 @@
+import type { ReactNode } from 'react'
+
 import {
   useAgentClients,
+  useAgentServers,
   useAgentSettings,
   useCreateAutonomousAgent,
   useCreatePolicy,
@@ -13,9 +16,10 @@ import { closeLayer, openSheetByKey, toast } from '@/components/mockup/layer'
 import { Button } from '@/components/ui/button'
 
 import { canEditPolicy, policyFormOf, type PolicyForm } from '../../../adapters/policy-edit'
-import { AGENT_TOOLS, POLICY_AGENTS } from '../../../data/constants'
+import { clientMatches } from '../../../adapters/agent-client'
 import { messageOf } from '../../../lib/errors'
-import { cedarOf, policySegments } from '../../../lib/policy'
+import { cedarOf, policySegments, WEEKDAY_HOURS } from '../../../lib/policy'
+import { capitalize, phraseLookup, toolGroups } from '../../../lib/tools'
 import { isAgentName } from '../../../lib/text'
 import {
   ChipPicker,
@@ -32,14 +36,22 @@ import { checkRules, reportErrors, useFields } from '../form-state'
 import { CloseFooter, SheetShell, SubmitFooter } from '../sheet-kit'
 
 const EFFECTS = [
-  { value: 'permit', label: 'Permit', hint: 'Allows the calls' },
-  { value: 'forbid', label: 'Forbid', hint: 'Always wins over a permit' },
+  { value: 'permit', label: 'Allow', hint: 'Lets the calls through' },
+  { value: 'forbid', label: 'Deny', hint: 'Always wins over an allow' },
 ] as const
 
 const WHEN_OPTIONS = [
   ['any', 'At any time'],
-  ['wk', 'Weekdays 08:00–19:00'],
+  ['wk', `Only ${WEEKDAY_HOURS}`],
 ] as const
+
+function usePolicyWords() {
+  const clients = useAgentClients().data?.rows ?? []
+  const groups = toolGroups(useAgentServers().data ?? [])
+  const phrase = phraseLookup(groups)
+  const agentName = (id: string) => clients.find((row) => clientMatches(row, id))?.name ?? id
+  return { clients, groups, phrase, agentName, words: { tool: phrase, agent: agentName } }
+}
 
 type PolicyFormState = ReturnType<typeof usePolicyForm>
 
@@ -64,6 +76,23 @@ function usePolicyForm(initial: PolicyForm) {
 
 function PolicyFormBody({ form }: { form: PolicyFormState }) {
   const { values, set, errors, match } = form
+  const { clients, groups, phrase, words } = usePolicyWords()
+  const agents: Array<readonly [string, string]> = [
+    ...clients.map((row) => [row.id, row.name] as const),
+    ['*', 'Any agent'],
+  ]
+  if (!agents.some(([id]) => id === values.agent)) agents.unshift([values.agent, values.agent])
+  const known = new Set(groups.flatMap((group) => group.tools.map((tool) => tool.name)))
+  const others = values.tools.filter((tool) => !known.has(tool))
+  const pickers = [
+    ...groups.map((group) => ({
+      key: group.key,
+      label: group.label,
+      names: group.tools.map((t) => t.name),
+    })),
+    ...(others.length ? [{ key: 'other', label: 'Other tools', names: others }] : []),
+  ]
+  const labelOf = (name: string) => capitalize(phrase(name) ?? name)
   return (
     <>
       <OptionCards
@@ -75,16 +104,30 @@ function PolicyFormBody({ form }: { form: PolicyFormState }) {
       <SelectField
         label='Agent'
         value={values.agent}
-        options={POLICY_AGENTS}
+        options={agents}
         onChange={(v) => set('agent', v)}
+        hint={
+          clients.length
+            ? undefined
+            : 'No agent is connected yet. Any agent applies to the ones that connect later.'
+        }
       />
-      <ChipPicker
-        label='Tools'
-        options={AGENT_TOOLS}
-        value={values.tools}
-        error={errors.tools}
-        onChange={(v) => set('tools', v)}
-      />
+      {pickers.map((picker, i) => (
+        <ChipPicker
+          key={picker.key}
+          label={i === 0 ? `Tools: ${picker.label}` : picker.label}
+          options={picker.names}
+          value={values.tools.filter((tool) => picker.names.includes(tool))}
+          error={i === 0 ? errors.tools : undefined}
+          labelOf={labelOf}
+          onChange={(picked) =>
+            set('tools', [
+              ...values.tools.filter((tool) => !picker.names.includes(tool)),
+              ...picked,
+            ])
+          }
+        />
+      ))}
       <SelectField
         label='When'
         value={values.when}
@@ -94,32 +137,29 @@ function PolicyFormBody({ form }: { form: PolicyFormState }) {
       <SectionTitle title='Reads as' />
       <div className='rounded-lg border border-border bg-background p-4'>
         {values.tools.length ? (
-          <PolicySentence segments={policySegments(values.effect, match)} />
+          <PolicySentence segments={policySegments(values.effect, match, words)} />
         ) : (
           <Subtle>Pick at least one tool.</Subtle>
         )}
       </div>
       {values.tools.length ? (
-        <>
-          <SectionTitle title='Cedar' description='Generated from the fields above.' />
-          <CodeBlock>{cedarOf(values.effect, match)}</CodeBlock>
-        </>
+        <details className='mt-6'>
+          <summary className='cursor-pointer text-13 text-muted-foreground hover:text-foreground'>
+            Show the code (Cedar)
+          </summary>
+          <div className='mt-3'>
+            <CodeBlock>{cedarOf(values.effect, match)}</CodeBlock>
+          </div>
+        </details>
       ) : null}
     </>
   )
 }
 
-const NEW_POLICY: PolicyForm = {
-  effect: 'permit',
-  agent: 'support-bot',
-  tools: ['users.read'],
-  when: 'any',
-}
-
-export function NewPolicySheet() {
+function NewPolicyForm({ initial }: { initial: PolicyForm }) {
   const count = useIdentityPolicies().data?.length ?? 0
   const create = useCreatePolicy()
-  const form = usePolicyForm(NEW_POLICY)
+  const form = usePolicyForm(initial)
 
   const submit = async () => {
     if (form.check()) return
@@ -141,6 +181,17 @@ export function NewPolicySheet() {
     >
       <PolicyFormBody form={form} />
     </SheetShell>
+  )
+}
+
+export function NewPolicySheet({ agent }: { agent?: string }) {
+  const clients = useAgentClients()
+  if (clients.isLoading) return null
+  const first = clients.data?.rows[0]?.id
+  return (
+    <NewPolicyForm
+      initial={{ effect: 'permit', agent: agent || first || '*', tools: [], when: 'any' }}
+    />
   )
 }
 
@@ -185,6 +236,7 @@ export function CedarSheet({ id }: { id: string }) {
   const policy = policies?.[index]
   const stored = useStoredPolicy(id).data
   const editable = stored ? canEditPolicy(stored) : false
+  const { words } = usePolicyWords()
   const actions = usePolicyActions(
     (policyId) => policies?.findIndex((p) => p.id === policyId) ?? -1
   )
@@ -195,7 +247,9 @@ export function CedarSheet({ id }: { id: string }) {
       title={
         <>
           Policy #{index + 1}{' '}
-          <Tag tone={policy.effect === 'forbid' ? 'er' : 'ok'}>{policy.effect}</Tag>
+          <Tag tone={policy.effect === 'forbid' ? 'er' : 'ok'}>
+            {policy.effect === 'forbid' ? 'Deny' : 'Allow'}
+          </Tag>
         </>
       }
       footer={
@@ -214,20 +268,74 @@ export function CedarSheet({ id }: { id: string }) {
       }
     >
       <div className='mb-4 rounded-lg border border-border bg-background p-4'>
-        <PolicySentence segments={policy.segments} />
+        <PolicySentence
+          segments={
+            policy.match.agent
+              ? policySegments(policy.effect, policy.match, words)
+              : policy.segments
+          }
+        />
       </div>
+      <p className='m-0 mb-6 text-[13px] text-subtle'>{policy.note}</p>
+      <SectionTitle
+        title='Code'
+        description='Written for you in Cedar. This is the text FerrisKey stores and checks every call against.'
+      />
       <CodeBlock>{cedarOf(policy.effect, policy.match)}</CodeBlock>
-      <p className='m-0 mt-3 text-[13px] text-subtle'>{policy.note}</p>
       {stored && !editable ? (
-        <Subtle>This policy was written outside the builder, so it cannot be edited here.</Subtle>
+        <Subtle>This policy was written outside the console, so it cannot be edited here.</Subtle>
       ) : null}
     </SheetShell>
   )
 }
 
-export function ConnectAgentSheet() {
-  const { values, set, errors, setErrors } = useFields({ name: '', origin: 'any' })
+const CONNECT_MODES = [
+  { value: 'person', label: 'A person', hint: 'An assistant such as Claude or Cursor' },
+  { value: 'itself', label: 'Itself', hint: 'A job or a backend that runs on its own' },
+] as const
+
+function Step({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <>
+      <div className='mt-6 mb-2 text-13 font-medium first:mt-0'>{title}</div>
+      <div className='text-13 text-muted-foreground'>{children}</div>
+    </>
+  )
+}
+
+function ForAPerson() {
   const settings = useAgentSettings()
+  const approval = useAgentClients().data?.approvalRequired ?? true
+  const mcpUrl = settings.data?.mcp_url
+  return (
+    <>
+      <Step title='1. Give the agent this address'>
+        {mcpUrl ? (
+          <CopyButton value={mcpUrl} strong onCopied={() => toast('Copied')} />
+        ) : settings.isLoading ? (
+          'Loading…'
+        ) : (
+          'Not available until agent access is turned on, in Settings.'
+        )}
+      </Step>
+      <Step title='2. Sign in when it asks'>
+        The agent registers itself, then asks the person to sign in
+        {settings.data?.realm ? ` through the ${settings.data.realm} realm` : ''}.
+      </Step>
+      <Step title='3. Approve it here'>
+        {approval
+          ? 'It shows up in Agents as waiting for approval. It can do nothing until you approve it and a policy allows it.'
+          : 'Approval is off: it is approved at once. It still needs a policy to do anything.'}
+      </Step>
+    </>
+  )
+}
+
+export function ConnectAgentSheet() {
+  const { values, set, errors, setErrors } = useFields({
+    mode: 'person' as 'person' | 'itself',
+    name: '',
+  })
   const create = useCreateAutonomousAgent()
 
   const submit = async () => {
@@ -242,55 +350,40 @@ export function ConnectAgentSheet() {
     if (reportErrors(found, setErrors)) return
     try {
       await create.mutateAsync({ name: values.name })
-      toast(`Key created for ${values.name}`)
+      toast(`${values.name} created`)
     } catch (error) {
       toast(messageOf(error))
     }
   }
 
-  const mcpUrl = settings.data?.mcp_url
-  const endpoint = (
-    <Field label='MCP endpoint' hint='The agent talks to this URL over MCP.'>
-      <div>
-        {mcpUrl ? (
-          <CopyButton value={mcpUrl} strong onCopied={() => toast('Copied')} />
-        ) : (
-          <Subtle>
-            {settings.isLoading ? 'Loading…' : 'Not available until agents are enabled.'}
-          </Subtle>
-        )}
-      </div>
-    </Field>
-  )
-
   const created = create.data
+  const itself = values.mode === 'itself'
   return (
     <SheetShell
       sheetKey='connectagent'
       title='Connect an agent'
       footer={
-        created ? (
+        itself && !created ? (
+          <SubmitFooter
+            label={create.isPending ? 'Creating…' : 'Create agent'}
+            onSubmit={submit}
+            disabled={create.isPending}
+          />
+        ) : (
           <>
             <Spacer />
             <Button variant='pri' onClick={closeLayer}>
               Done
             </Button>
           </>
-        ) : (
-          <SubmitFooter
-            label={create.isPending ? 'Creating…' : 'Create key'}
-            onSubmit={submit}
-            disabled={create.isPending}
-          />
         )
       }
     >
-      {endpoint}
       {created ? (
         <>
           <Callout tone='ok' icon='okc' className='mb-6'>
-            <b className='font-medium'>{values.name}</b> can connect. Copy the secret now: it is
-            shown once.
+            <b className='font-medium'>{values.name}</b> is created. Give these values to the
+            developer who sets up the job. Copy the secret now: it is shown once.
           </Callout>
           <Field label='Client ID'>
             <div>
@@ -311,33 +404,37 @@ export function ConnectAgentSheet() {
             tone='neutral'
             icon='info'
             actions={
-              <Button size='sm' onClick={() => openSheetByKey('newpolicy')}>
-                Write a policy
+              <Button size='sm' onClick={() => openSheetByKey(`newpolicy:${created.clientId}`)}>
+                Allow something
               </Button>
             }
           >
-            Every call is denied until a policy permits it.
+            It can do nothing until a policy allows it.
           </Callout>
         </>
       ) : (
         <>
-          <TextField
-            label='Agent name'
-            placeholder='support-bot'
-            hint='Shown in decisions and logs. Lowercase letters, digits and dashes.'
-            value={values.name}
-            error={errors.name}
-            onChange={(v) => set('name', v)}
+          <OptionCards
+            label='Who does it act for?'
+            value={values.mode}
+            options={CONNECT_MODES}
+            onChange={(v) => set('mode', v)}
           />
-          <SelectField
-            label='Calls allowed from'
-            value={values.origin}
-            options={[
-              ['any', 'Anywhere'],
-              ['office', 'Office Paris only (203.0.113.0/24)'],
-            ]}
-            onChange={(v) => set('origin', v)}
-          />
+          {itself ? (
+            <>
+              <TextField
+                label='Name'
+                placeholder='invoice-reminders'
+                hint='Shown in the activity and in policies. Lowercase letters, digits and dashes.'
+                value={values.name}
+                error={errors.name}
+                onChange={(v) => set('name', v)}
+              />
+              <Subtle>The secret is shown once, on the next screen.</Subtle>
+            </>
+          ) : (
+            <ForAPerson />
+          )}
         </>
       )}
     </SheetShell>
@@ -366,7 +463,7 @@ export function RotateAgentSheet({ clientId }: { clientId: string }) {
   return (
     <SheetShell
       sheetKey={`rotateagent:${clientId}`}
-      title={`Rotate secret of ${name}`}
+      title={`New secret for ${name}`}
       footer={
         rotated ? (
           <>
@@ -377,7 +474,7 @@ export function RotateAgentSheet({ clientId }: { clientId: string }) {
           </>
         ) : (
           <SubmitFooter
-            label={rotate.isPending ? 'Rotating…' : 'Rotate secret'}
+            label={rotate.isPending ? 'Creating…' : 'Create new secret'}
             onSubmit={submit}
             disabled={rotate.isPending}
           />
@@ -402,8 +499,8 @@ export function RotateAgentSheet({ clientId }: { clientId: string }) {
         </>
       ) : (
         <Callout tone='wa' icon='tri'>
-          A new secret is generated for <b className='font-medium'>{name}</b> and the old one stops
-          working. Update the agent right after.
+          A new secret is created for <b className='font-medium'>{name}</b> and the current one
+          stops working at once. The job fails until it is given the new one.
         </Callout>
       )}
     </SheetShell>

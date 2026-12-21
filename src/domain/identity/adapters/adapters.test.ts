@@ -311,10 +311,10 @@ describe('deliveries and decisions', () => {
     })
     expect(
       toDecisionRow(decision({ decision: 'deny', reason: 'outside hours' }), policies, now)
-    ).toMatchObject({ tone: 'er', label: 'Denied: outside hours' })
+    ).toMatchObject({ tone: 'er', label: 'Refused by #2', reason: 'outside hours' })
     expect(
       toDecisionRow(decision({ decision: 'deny', policies: ['p1'] }), policies, now).label
-    ).toBe('Denied by #1')
+    ).toBe('Refused by #1')
     expect(toDecisionRow(decision({ policies: [] }), policies, now).label).toBe('Allowed')
   })
 })

@@ -2,7 +2,7 @@ import { asInt, asOneOf, asString, dropUndefined } from '@/lib/search'
 
 import { parseDay } from '../../lib/series'
 import type { DeliveryRange, MetricKey, OverviewRange, SimWhen } from '../../types'
-import { METRICS, SIM_AGENTS, SIM_TOOLS } from '../../data/constants'
+import { METRICS } from '../../data/constants'
 
 export type Raw = Record<string, unknown>
 
@@ -82,22 +82,49 @@ export function parseOverview(raw: Raw): OverviewSearch {
   })
 }
 
-export type AgentsSearch = PageSearch & {
+export type AgentListSearch = {
+  q?: string
+  access?: 'pending' | 'approved' | 'blocked'
+  agent?: string
+  sheet?: string
+}
+
+export const parseAgentList = (raw: Raw): AgentListSearch =>
+  dropUndefined({
+    q: asString(raw.q),
+    access: asOneOf(raw.access, ['pending', 'approved', 'blocked'] as const),
+    agent: asString(raw.agent),
+    sheet: sheetOf(raw),
+  })
+
+export type AgentPoliciesSearch = PageSearch & {
   agent?: string
   tool?: string
   when?: SimWhen
 }
 
-export const parseAgents = (raw: Raw): AgentsSearch => {
-  const agent = asString(raw.agent)
-  const tool = asString(raw.tool)
-  return dropUndefined({
+export const parseAgentPolicies = (raw: Raw): AgentPoliciesSearch =>
+  dropUndefined({
     ...parsePage(raw),
-    agent: agent && SIM_AGENTS.includes(agent) && agent !== 'support-bot' ? agent : undefined,
-    tool: tool && SIM_TOOLS.includes(tool) && tool !== 'users.reset_password' ? tool : undefined,
+    agent: asString(raw.agent),
+    tool: asString(raw.tool),
     when: asOneOf(raw.when, ['we'] as const),
   })
+
+export type AgentActivitySearch = {
+  q?: string
+  agent?: string
+  outcome?: 'ok' | 'er'
+  sheet?: string
 }
+
+export const parseAgentActivity = (raw: Raw): AgentActivitySearch =>
+  dropUndefined({
+    q: asString(raw.q),
+    agent: asString(raw.agent),
+    outcome: asOneOf(raw.outcome, ['ok', 'er'] as const),
+    sheet: sheetOf(raw),
+  })
 
 export type DeliveriesSearch = PageSearch & {
   endpoint?: string

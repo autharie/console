@@ -100,9 +100,7 @@ export function useAgentClientActions() {
       try {
         await access.mutateAsync({ approvalRequired })
         toast(
-          approvalRequired
-            ? 'New agents now wait for approval'
-            : 'New agents are approved automatically'
+          approvalRequired ? 'New agents now wait for approval' : 'New agents are approved at once'
         )
       } catch (error) {
         toast(messageOf(error))
@@ -126,13 +124,16 @@ export function useAgentAccessActions(pageRealm: string | undefined) {
   return {
     saving: put.isPending,
     enable: (view: Schemas.AgentsView) =>
-      send(accessChange(view, true, pageRealm), 'Agent access enabled'),
+      send(accessChange(view, true, pageRealm), 'Agents can now connect'),
     changeRealm: (realm: string) =>
-      send(accessChange({ realm }, true, pageRealm), `Agents now use the ${realm} realm`),
+      send(
+        accessChange({ realm }, true, pageRealm),
+        `People now sign in through the ${realm} realm`
+      ),
     confirmDisable(view: Schemas.AgentsView) {
       confirmDialog({
         title: 'Turn off agent access?',
-        body: 'Existing agents stop working. Nothing is deleted; turn access back on to restore them.',
+        body: 'Every agent is disconnected and every call is refused. Agents, servers and policies are kept.',
         confirmLabel: 'Turn off',
         danger: true,
         onConfirm: async () => {
@@ -152,7 +153,7 @@ export function useAgentServerActions() {
     async discover(row: ServerRow) {
       try {
         await discover.mutateAsync({ serverId: row.id })
-        toast(`Discovery asked for ${row.name}`)
+        toast(`Loading the tools of ${row.name}`)
       } catch (error) {
         toast(messageOf(error))
       }
@@ -161,7 +162,7 @@ export function useAgentServerActions() {
     confirmRemove(row: ServerRow) {
       confirmDialog({
         title: `Remove ${row.name}?`,
-        body: 'Its tools are no longer offered to agents. Policies that name them stop matching.',
+        body: 'Agents lose its tools at once. Policies that name them stay, and match nothing.',
         confirmLabel: 'Remove server',
         danger: true,
         onConfirm: async () => {

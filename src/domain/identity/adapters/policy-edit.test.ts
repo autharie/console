@@ -38,11 +38,11 @@ describe('canEditPolicy', () => {
     ).toBe(false)
     expect(
       canEditPolicy(
-        stored({ rule: { effect: 'permit', match: { agent: 'rogue', tools: ['users.read'] } } })
+        stored({ rule: { effect: 'permit', match: { agent: ' ', tools: ['get_user'] } } })
       )
     ).toBe(false)
     expect(
-      canEditPolicy(stored({ rule: { effect: 'permit', match: { agent: '*', tools: ['nope'] } } }))
+      canEditPolicy(stored({ rule: { effect: 'permit', match: { agent: '*', tools: [3] } } }))
     ).toBe(false)
     expect(
       canEditPolicy(stored({ rule: { effect: 'permit', match: { agent: '*', tools: [] } } }))

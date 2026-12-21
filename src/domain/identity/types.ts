@@ -31,7 +31,7 @@ export type SimWhen = 'wk' | 'we'
 
 export type SimInput = { agent: string; tool: string; when: SimWhen }
 
-export type SimResult = { allowed: boolean; why: string }
+export type SimResult = { allowed: boolean; why: string; by?: number }
 
 export type MetricKey = 'sig' | 'usr' | 'reg' | 'fail' | 'mfa' | 'tok'
 

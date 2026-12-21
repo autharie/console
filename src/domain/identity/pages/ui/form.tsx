@@ -174,9 +174,18 @@ type ChipPickerProps = {
   onChange: (value: string[]) => void
   hint?: ReactNode
   error?: string
+  labelOf?: (option: string) => string
 }
 
-export function ChipPicker({ label, options, value, onChange, hint, error }: ChipPickerProps) {
+export function ChipPicker({
+  label,
+  options,
+  value,
+  onChange,
+  hint,
+  error,
+  labelOf,
+}: ChipPickerProps) {
   const toggle = (option: string) =>
     onChange(value.includes(option) ? value.filter((v) => v !== option) : [...value, option])
   return (
@@ -189,16 +198,18 @@ export function ChipPicker({ label, options, value, onChange, hint, error }: Chi
               key={option}
               type='button'
               aria-pressed={on}
+              title={labelOf ? option : undefined}
               onClick={() => toggle(option)}
               className={cn(
-                'inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border px-2.5 font-mono text-12-5 leading-5 transition-colors duration-100 hover:border-border-strong',
+                'inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-12-5 leading-5 transition-colors duration-100 hover:border-border-strong',
+                !labelOf && 'font-mono',
                 on
                   ? 'border-brand-container bg-brand-soft text-brand'
                   : 'border-border bg-background text-muted-foreground'
               )}
             >
               {on ? <Icon name='check' className='size-[13px]' /> : null}
-              {option}
+              {labelOf ? labelOf(option) : option}
             </button>
           )
         })}

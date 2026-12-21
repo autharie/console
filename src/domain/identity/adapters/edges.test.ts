@@ -34,7 +34,7 @@ describe('decision', () => {
     expect(toDecisionRow(decision({}), [], NOW).tool).toBe('tools/call')
   })
 
-  it('ignores unknown policy ids and prefers the deny reason', () => {
+  it('ignores unknown policy ids and keeps the deny reason apart', () => {
     const policies = [{ id: 'p1' }, { id: 'p2' }]
     const allowed = toDecisionRow(decision({ policies: ['p2', 'gone'] }), policies, NOW)
     expect(allowed).toMatchObject({ tone: 'ok', label: 'Allowed by #2' })
@@ -43,8 +43,8 @@ describe('decision', () => {
       policies,
       NOW
     )
-    expect(denied).toMatchObject({ tone: 'er', label: 'Denied: off hours' })
-    expect(toDecisionRow(decision({ decision: 'deny' }), policies, NOW).label).toBe('Denied')
+    expect(denied).toMatchObject({ tone: 'er', label: 'Refused by #1', reason: 'off hours' })
+    expect(toDecisionRow(decision({ decision: 'deny' }), policies, NOW).label).toBe('Refused')
   })
 })
 

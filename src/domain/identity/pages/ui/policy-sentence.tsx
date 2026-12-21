@@ -12,6 +12,10 @@ export function PolicySentence({ segments }: { segments: PolicySegment[] }) {
           </b>
         ) : s.kind === 'code' ? (
           <CodeKey key={i}>{s.text}</CodeKey>
+        ) : s.kind === 'tool' ? (
+          <span key={i} title={s.title} className='rounded-sm bg-muted px-[5px] py-px'>
+            {s.text}
+          </span>
         ) : (
           <span key={i}>{s.text}</span>
         )

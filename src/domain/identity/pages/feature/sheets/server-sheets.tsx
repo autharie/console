@@ -1,8 +1,11 @@
 import { useAgentServers, useChangeAgentServer, useRegisterAgentServer } from '@/api/identity.api'
+import { SectionTitle } from '@/components/mockup'
 import { closeLayer, toast } from '@/components/mockup/layer'
 
 import { slugMessage, urlMessage } from '../../../adapters/agent-server'
 import { messageOf } from '../../../lib/errors'
+import { phraseOfDescription } from '../../../lib/tools'
+import { ToolName } from '../../ui/agent-setup'
 import { SwitchBox, SwitchRow, TextField } from '../../ui/form'
 import { checkRules, reportErrors, useFields } from '../form-state'
 import { SheetShell, SubmitFooter } from '../sheet-kit'
@@ -39,16 +42,16 @@ export function RegisterServerSheet() {
       return
     }
     closeLayer()
-    toast(`${values.name.trim()} registered`)
+    toast(`${values.name.trim()} added. Load its tools next.`)
   }
 
   return (
     <SheetShell
       sheetKey='registerserver'
-      title='Register an MCP server'
+      title='Add a tool server'
       footer={
         <SubmitFooter
-          label={register.isPending ? 'Registering…' : 'Register server'}
+          label={register.isPending ? 'Adding…' : 'Add server'}
           onSubmit={submit}
           disabled={register.isPending}
         />
@@ -62,25 +65,25 @@ export function RegisterServerSheet() {
         onChange={(v) => set('name', v)}
       />
       <TextField
-        label='Slug'
+        label='Short name'
         placeholder='crm'
-        hint='Cannot change later. Lowercase letters, digits and dashes.'
+        hint='Part of the address agents use. Cannot change later. Lowercase letters, digits and dashes.'
         value={values.slug}
         error={errors.slug}
         onChange={(v) => set('slug', v)}
       />
       <TextField
-        label='URL'
+        label='Server address'
         placeholder='https://crm.example.com/mcp'
-        hint='A public https:// URL without user name or password.'
+        hint='The public https:// address of an MCP server. Your developers can give it to you.'
         value={values.url}
         error={errors.url}
         onChange={(v) => set('url', v)}
       />
       <SwitchBox>
         <SwitchRow
-          label='Enabled'
-          sub='Agents can call its tools through the gateway.'
+          label='On'
+          sub='Agents can use its tools.'
           checked={values.enabled}
           onChange={(v) => set('enabled', v)}
         />
@@ -123,7 +126,7 @@ export function ChangeServerSheet({ id }: { id: string }) {
   return (
     <SheetShell
       sheetKey={`server:${id}`}
-      title={`Edit ${server.name}`}
+      title={server.name}
       footer={
         <SubmitFooter
           label={change.isPending ? 'Saving…' : 'Save changes'}
@@ -139,26 +142,46 @@ export function ChangeServerSheet({ id }: { id: string }) {
         onChange={(v) => set('name', v)}
       />
       <TextField
-        label='Slug'
-        hint='The slug cannot change.'
+        label='Short name'
+        hint='The short name cannot change.'
         value={server.slug}
         onChange={() => undefined}
       />
       <TextField
-        label='URL'
-        hint='A public https:// URL without user name or password.'
+        label='Server address'
+        hint='The public https:// address of an MCP server.'
         value={values.url}
         error={errors.url}
         onChange={(v) => set('url', v)}
       />
       <SwitchBox>
         <SwitchRow
-          label='Enabled'
-          sub='Agents can call its tools through the gateway.'
+          label='On'
+          sub='Agents can use its tools.'
           checked={values.enabled}
           onChange={(v) => set('enabled', v)}
         />
       </SwitchBox>
+      <SectionTitle
+        title={`Tools (${server.toolList.length})`}
+        description={
+          server.toolList.length
+            ? 'What agents can ask this server to do. Policies decide who may use each one.'
+            : 'Autharie has not loaded the tools of this server yet. Use Load tools on the list.'
+        }
+      />
+      {server.toolList.length ? (
+        <div className='rounded-lg border border-border bg-background'>
+          {server.toolList.map((tool) => (
+            <div
+              key={tool.name}
+              className='border-b border-border px-3 py-2.5 text-13 last:border-b-0'
+            >
+              <ToolName name={tool.name} phrase={phraseOfDescription(tool.description)} />
+            </div>
+          ))}
+        </div>
+      ) : null}
     </SheetShell>
   )
 }

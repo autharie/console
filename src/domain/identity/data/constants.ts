@@ -1,34 +1,5 @@
 import type { MetricDef, OverviewRange } from '../types'
 
-export const MCP_ENDPOINT = 'https://auth.acme-sante.fr/mcp/customers'
-
-export const AGENT_TOOLS = [
-  'users.read',
-  'users.update',
-  'users.reset_password',
-  'users.delete',
-  'sessions.revoke',
-  'invoices.read',
-  'invoices.create',
-]
-
-export const SIM_AGENTS = ['support-bot', 'billing-agent', 'research-agent']
-
-export const SIM_TOOLS = [
-  'users.read',
-  'users.reset_password',
-  'users.delete',
-  'invoices.read',
-  'invoices.create',
-]
-
-export const POLICY_AGENTS: ReadonlyArray<readonly [string, string]> = [
-  ['support-bot', 'support-bot'],
-  ['billing-agent', 'billing-agent'],
-  ['research-agent', 'research-agent'],
-  ['*', 'Any agent'],
-]
-
 export const METRICS: ReadonlyArray<MetricDef> = [
   { key: 'sig', label: 'Sign-ins', unit: 'sign-ins', perDay: 4800, kind: 'sum', direction: 1 },
   {

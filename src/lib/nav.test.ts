@@ -102,3 +102,18 @@ describe('the branding navigation', () => {
     expect(parsePath(`${branding}/themes/default`)).toMatchObject({ screen: 'page' })
   })
 })
+
+describe('the agents navigation', () => {
+  const agents = '/o/o/deployments/d/realms/r/agents'
+
+  it('splits agents into five sub-pages, settings last', () => {
+    const keys = SUB['i-agents'].flatMap(([, items]) => items.map(([key]) => key))
+    expect(keys).toEqual(['clients', 'servers', 'policies', 'activity', 'settings'])
+  })
+
+  it('selects the sub-page of the path, and Agents by default', () => {
+    expect(parsePath(`${agents}/policies`)).toMatchObject({ p: 'agents', sub: 'policies' })
+    expect(parsePath(`${agents}/clients`)).toMatchObject({ sub: 'clients' })
+    expect(parsePath(agents)).toMatchObject({ sub: 'clients' })
+  })
+})

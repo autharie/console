@@ -76,7 +76,7 @@ export type Member = {
   since: string
 }
 
-export type PolicySegment = { text: string; kind?: 'strong' | 'code' }
+export type PolicySegment = { text: string; kind?: 'strong' | 'code' | 'tool'; title?: string }
 
 export type Policy = {
   id: string
