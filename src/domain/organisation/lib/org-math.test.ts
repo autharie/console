@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest'
 import type { Deployment } from '@/domain/shared/types'
 
 import {
+  attentionFirst,
   buildAttention,
+  deploymentsLayout,
   isOutdated,
   isOverQuota,
   needsAttention,
@@ -92,5 +94,22 @@ describe('seatLayout', () => {
     const l = seatLayout(40, 0, 10)
     expect(l.members + l.pending + l.free + 1).toBe(30)
     expect(l.hidden).toBe(11)
+  })
+
+  it('shows cards under three deployments and a list from three', () => {
+    expect(deploymentsLayout(0)).toBe('list')
+    expect(deploymentsLayout(1)).toBe('cards')
+    expect(deploymentsLayout(2)).toBe('cards')
+    expect(deploymentsLayout(3)).toBe('list')
+    expect(deploymentsLayout(12)).toBe('list')
+  })
+
+  it('puts the attention block first only when something needs attention', () => {
+    expect(attentionFirst([])).toBe(false)
+    expect(
+      attentionFirst(
+        buildAttention([deployment({ status: 'er', label: 'Failed', failure: 'x' })], null)
+      )
+    ).toBe(true)
   })
 })
