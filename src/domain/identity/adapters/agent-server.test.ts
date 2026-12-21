@@ -106,24 +106,27 @@ describe('server url', () => {
 
 describe('discovery status', () => {
   it('maps each phase to a tone and label', () => {
-    expect(discoveryStatus(discovery({ phase: 'Ready' }))).toEqual({ tone: 'ok', label: 'Ready' })
+    expect(discoveryStatus(discovery({ phase: 'Ready' }))).toEqual({
+      tone: 'ok',
+      label: 'Connected',
+    })
     expect(discoveryStatus(discovery({ phase: 'Unreachable' }))).toEqual({
       tone: 'wa',
-      label: 'Unreachable',
+      label: 'Not responding',
     })
     expect(discoveryStatus(discovery({ phase: 'Refused' }))).toEqual({
       tone: 'er',
-      label: 'Refused',
+      label: 'Refused the connection',
     })
     expect(discoveryStatus(discovery({ phase: 'Invalid' }))).toEqual({
       tone: 'er',
-      label: 'Invalid',
+      label: 'Invalid answer',
     })
   })
 
   it('shows a neutral state before any discovery', () => {
-    expect(discoveryStatus(undefined)).toEqual({ tone: 'neutral', label: 'Not discovered' })
-    expect(discoveryStatus(null)).toEqual({ tone: 'neutral', label: 'Not discovered' })
+    expect(discoveryStatus(undefined)).toEqual({ tone: 'neutral', label: 'Tools not loaded' })
+    expect(discoveryStatus(null)).toEqual({ tone: 'neutral', label: 'Tools not loaded' })
   })
 })
 
@@ -150,8 +153,11 @@ describe('server row', () => {
       serverRow(
         server({
           mcp_url: 'https://gw.example.com/mcp/crm',
-          discovery: discovery({ tools: [tool('a'), tool('b')] }),
-        })
+          discovery: discovery({
+            tools: [tool('a'), { ...tool('b'), description: '  Read one contact.  ' }],
+          }),
+        }),
+        Date.parse('2026-12-01T10:30:00Z')
       )
     ).toEqual({
       id: 's-1',
@@ -160,8 +166,13 @@ describe('server row', () => {
       url: 'https://crm.example.com/mcp',
       enabled: true,
       mcpUrl: 'https://gw.example.com/mcp/crm',
-      status: { tone: 'ok', label: 'Ready' },
+      status: { tone: 'ok', label: 'Connected' },
       tools: '2 tools',
+      toolList: [
+        { name: 'a', description: undefined },
+        { name: 'b', description: 'Read one contact.' },
+      ],
+      checked: '30 min ago',
       message: undefined,
     })
   })
@@ -170,8 +181,10 @@ describe('server row', () => {
     const row = serverRow(server({ enabled: false, mcp_url: null }))
     expect(row.enabled).toBe(false)
     expect(row.mcpUrl).toBeUndefined()
-    expect(row.status.label).toBe('Not discovered')
+    expect(row.status.label).toBe('Tools not loaded')
     expect(row.tools).toBe('—')
+    expect(row.toolList).toEqual([])
+    expect(row.checked).toBeUndefined()
   })
 
   it('carries the discovery message', () => {

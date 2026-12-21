@@ -95,6 +95,23 @@ export const SUB: Record<string, ReadonlyArray<SubGroup>> = {
       ],
     ],
   ],
+  'i-agents': [
+    [
+      '',
+      [
+        ['clients', 'Agents'],
+        ['servers', 'Tool servers'],
+      ],
+    ],
+    [
+      'Access control',
+      [
+        ['policies', 'Policies'],
+        ['activity', 'Activity'],
+      ],
+    ],
+    ['', [['settings', 'Settings']]],
+  ],
   'i-branding': [
     ['Login', [['domains', 'Custom domains']]],
     ['Authentication', [['themes', 'Themes']]],

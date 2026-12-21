@@ -1,7 +1,6 @@
 import type { Schemas } from '@/api/api.client'
 import type { Policy } from '@/domain/shared/types'
 
-import { AGENT_TOOLS, POLICY_AGENTS } from '../data/constants'
 import { toPolicyRequest } from './policy'
 
 export type PolicyForm = {
@@ -19,11 +18,9 @@ export function policyFormOf(policy: Schemas.AgentPolicy): PolicyForm | null {
   if (typeof match !== 'object' || match === null) return null
   const candidate = match as Record<string, unknown>
   const { agent, tools } = candidate
-  if (typeof agent !== 'string' || !POLICY_AGENTS.some(([id]) => id === agent)) return null
+  if (typeof agent !== 'string' || !agent.trim()) return null
   if (!Array.isArray(tools) || tools.length === 0) return null
-  const known = tools.filter(
-    (tool): tool is string => typeof tool === 'string' && AGENT_TOOLS.includes(tool)
-  )
+  const known = tools.filter((tool): tool is string => typeof tool === 'string' && tool !== '')
   if (known.length !== tools.length) return null
   return {
     effect: rule.effect,

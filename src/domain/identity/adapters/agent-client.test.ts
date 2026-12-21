@@ -5,8 +5,10 @@ import type { Schemas } from '@/api/api.client'
 import {
   accessStatus,
   clientActions,
+  clientMatches,
   clientName,
   clientRow,
+  dateLabel,
   kindLabel,
   lastSeenLabel,
   sourceLabel,
@@ -23,7 +25,7 @@ const client = (patch: Partial<Schemas.AgentClient> = {}): Schemas.AgentClient =
 describe('agent client access', () => {
   it('maps each access state to a tone and label', () => {
     expect(accessStatus('approved')).toEqual({ tone: 'ok', label: 'Approved' })
-    expect(accessStatus('pending')).toEqual({ tone: 'wa', label: 'Pending approval' })
+    expect(accessStatus('pending')).toEqual({ tone: 'wa', label: 'Waiting for approval' })
     expect(accessStatus('blocked')).toEqual({ tone: 'er', label: 'Blocked' })
   })
 
@@ -67,12 +69,12 @@ describe('agent client display', () => {
   })
 
   it('labels kind and source', () => {
-    expect(kindLabel('delegated')).toBe('Delegated')
-    expect(kindLabel('autonomous')).toBe('Autonomous')
-    expect(sourceLabel('metadata_document')).toBe('Metadata document')
-    expect(sourceLabel('autharie')).toBe('Autharie')
-    expect(sourceLabel('dynamic')).toBe('Dynamic registration')
-    expect(sourceLabel('seen')).toBe('Seen')
+    expect(kindLabel('delegated')).toBe('Acts for a person')
+    expect(kindLabel('autonomous')).toBe('Runs on its own')
+    expect(sourceLabel('metadata_document')).toBe('Registered from a metadata document')
+    expect(sourceLabel('autharie')).toBe('Created here')
+    expect(sourceLabel('dynamic')).toBe('Registered itself (dynamic registration)')
+    expect(sourceLabel('seen')).toBe('Unknown, seen calling')
   })
 
   it('formats last seen against an injected now', () => {
@@ -97,11 +99,29 @@ describe('agent client display', () => {
     ).toEqual({
       id: 'c-1',
       name: 'c-1',
-      kind: 'Autonomous',
-      source: 'Dynamic registration',
-      status: { tone: 'wa', label: 'Pending approval' },
+      named: false,
+      access: 'pending',
+      autonomous: true,
+      kind: 'Runs on its own',
+      kindHelp: 'A job or a backend. It signs in with its own secret.',
+      source: 'Registered itself (dynamic registration)',
+      status: { tone: 'wa', label: 'Waiting for approval' },
+      firstSeen: '—',
       lastSeen: '1 h ago',
       actions: ['approve', 'block', 'rotate', 'delete'],
     })
+  })
+
+  it('formats the first seen date', () => {
+    expect(dateLabel('2026-10-14T09:00:00Z')).toBe('Oct 14, 2026')
+    expect(dateLabel(null)).toBe('—')
+    expect(dateLabel('nope')).toBe('—')
+  })
+
+  it('matches an agent by client id or by name', () => {
+    const row = { id: 'mcp_7f3a', name: 'support-bot' }
+    expect(clientMatches(row, 'mcp_7f3a')).toBe(true)
+    expect(clientMatches(row, 'support-bot')).toBe(true)
+    expect(clientMatches(row, 'billing-agent')).toBe(false)
   })
 })

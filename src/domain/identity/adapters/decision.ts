@@ -7,6 +7,7 @@ export type DecisionRow = {
   tool: string
   tone: 'ok' | 'er'
   label: string
+  reason: string | undefined
   time: string
 }
 
@@ -34,8 +35,7 @@ function decisionLabel(
   if (decision.decision === 'allow') {
     return numbers.length ? `Allowed by ${numbers.join(', ')}` : 'Allowed'
   }
-  if (decision.reason) return `Denied: ${decision.reason}`
-  return numbers.length ? `Denied by ${numbers.join(', ')}` : 'Denied'
+  return numbers.length ? `Refused by ${numbers.join(', ')}` : 'Refused'
 }
 
 export const toDecisionRow = (
@@ -48,5 +48,6 @@ export const toDecisionRow = (
   tool: decision.tool ?? decision.method,
   tone: decision.decision === 'allow' ? 'ok' : 'er',
   label: decisionLabel(decision, policies),
+  reason: decision.reason?.trim() || undefined,
   time: decisionTime(decision.time, now),
 })

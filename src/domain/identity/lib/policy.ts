@@ -4,25 +4,35 @@ import type { PolicyEntry, SimInput, SimResult } from '../types'
 
 type PolicyMatch = Policy['match']
 
-export function policySegments(effect: Policy['effect'], match: PolicyMatch): PolicySegment[] {
+export type SentenceWords = {
+  tool?: (name: string) => string | undefined
+  agent?: (id: string) => string
+}
+
+export const WEEKDAY_HOURS = 'Mon to Fri, 08:00 to 19:00'
+
+export function policySegments(
+  effect: Policy['effect'],
+  match: PolicyMatch,
+  words: SentenceWords = {}
+): PolicySegment[] {
   const any = match.agent === '*'
   const agent: PolicySegment = any
     ? { text: effect === 'forbid' ? 'No agent' : 'Every agent' }
-    : { text: match.agent, kind: 'strong' }
-  const verb = effect === 'forbid' && !any ? ' cannot call ' : ' can call '
+    : { text: words.agent?.(match.agent) ?? match.agent, kind: 'strong' }
+  const phrases = match.tools.map((tool) => words.tool?.(tool))
+  const plain = phrases.every((phrase) => phrase !== undefined)
+  const can = effect === 'forbid' && !any ? ' cannot ' : ' can '
   const tools: PolicySegment[] = []
   match.tools.forEach((tool, i) => {
     if (i > 0) tools.push({ text: i === match.tools.length - 1 ? ' and ' : ', ' })
-    tools.push({ text: tool, kind: 'code' })
+    const phrase = phrases[i]
+    tools.push(
+      plain && phrase ? { text: phrase, kind: 'tool', title: tool } : { text: tool, kind: 'code' }
+    )
   })
-  const segments: PolicySegment[] = [
-    agent,
-    { text: verb },
-    ...tools,
-    { text: ' on realm ' },
-    { text: 'customers', kind: 'strong' },
-  ]
-  if (match.weekdayHours) segments.push({ text: ', weekdays 08:00–19:00' })
+  const segments: PolicySegment[] = [agent, { text: plain ? can : `${can}call ` }, ...tools]
+  if (match.weekdayHours) segments.push({ text: `, ${WEEKDAY_HOURS}` })
   return segments
 }
 
@@ -49,8 +59,7 @@ export function evaluateCall(policies: readonly PolicyEntry[], input: SimInput):
       (!p.match.weekdayHours || weekday)
   )
   if (forbid >= 0) {
-    const every = policies[forbid].match.agent === '*' ? ' for every agent' : ''
-    return { allowed: false, why: `Policy #${forbid + 1} forbids ${input.tool}${every}.` }
+    return { allowed: false, by: forbid, why: `Refused by policy #${forbid + 1}.` }
   }
   const permit = policies.findIndex(
     (p) => p.effect === 'permit' && who(p) && p.match.tools.includes(input.tool)
@@ -58,34 +67,13 @@ export function evaluateCall(policies: readonly PolicyEntry[], input: SimInput):
   if (permit >= 0 && policies[permit].match.weekdayHours && !weekday) {
     return {
       allowed: false,
-      why: `Policy #${permit + 1} matches, but only on weekdays 08:00–19:00.`,
+      by: permit,
+      why: `Policy #${permit + 1} allows it only ${WEEKDAY_HOURS}.`,
     }
   }
-  if (permit >= 0) return { allowed: true, why: `Permitted by policy #${permit + 1}.` }
-  return { allowed: false, why: 'No permit policy matches this agent and tool.' }
+  if (permit >= 0) {
+    const hours = policies[permit].match.weekdayHours ? `, ${WEEKDAY_HOURS}` : ''
+    return { allowed: true, by: permit, why: `Allowed by policy #${permit + 1}${hours}.` }
+  }
+  return { allowed: false, why: 'No policy allows it yet.' }
 }
-
-export const DECISIONS = [
-  {
-    agent: 'support-bot',
-    tool: 'users.reset_password',
-    tone: 'ok',
-    label: 'Allowed by #1',
-    time: '09:38',
-  },
-  { agent: 'support-bot', tool: 'users.delete', tone: 'er', label: 'Denied by #3', time: '09:12' },
-  {
-    agent: 'billing-agent',
-    tool: 'invoices.create',
-    tone: 'ok',
-    label: 'Allowed by #2',
-    time: '08:57',
-  },
-  {
-    agent: 'support-bot',
-    tool: 'users.read',
-    tone: 'er',
-    label: 'Denied: outside hours',
-    time: 'Nov 29',
-  },
-] as const

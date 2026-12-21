@@ -7,30 +7,43 @@ export type AccessStatus = { tone: 'ok' | 'wa' | 'er'; label: string }
 export type ClientRow = {
   id: string
   name: string
+  named: boolean
+  access: Schemas.AccessState
+  autonomous: boolean
   kind: string
+  kindHelp: string
   source: string
   status: AccessStatus
+  firstSeen: string
   lastSeen: string
   actions: ClientAction[]
 }
 
 const ACCESS: Record<Schemas.AccessState, AccessStatus> = {
   approved: { tone: 'ok', label: 'Approved' },
-  pending: { tone: 'wa', label: 'Pending approval' },
+  pending: { tone: 'wa', label: 'Waiting for approval' },
   blocked: { tone: 'er', label: 'Blocked' },
 }
 
 const KIND: Record<Schemas.ClientKind, string> = {
-  delegated: 'Delegated',
-  autonomous: 'Autonomous',
+  delegated: 'Acts for a person',
+  autonomous: 'Runs on its own',
+}
+
+const KIND_HELP: Record<Schemas.ClientKind, string> = {
+  delegated:
+    "An assistant such as Claude or Cursor. It acts for the person who signs in, with that person's rights at most.",
+  autonomous: 'A job or a backend. It signs in with its own secret.',
 }
 
 const SOURCE: Record<Schemas.ClientSource, string> = {
-  dynamic: 'Dynamic registration',
-  metadata_document: 'Metadata document',
-  autharie: 'Autharie',
-  seen: 'Seen',
+  dynamic: 'Registered itself (dynamic registration)',
+  metadata_document: 'Registered from a metadata document',
+  autharie: 'Created here',
+  seen: 'Unknown, seen calling',
 }
+
+const DATE = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -39,6 +52,8 @@ const DAY = 24 * HOUR
 export const accessStatus = (access: Schemas.AccessState): AccessStatus => ACCESS[access]
 
 export const kindLabel = (kind: Schemas.ClientKind) => KIND[kind]
+
+export const kindHelp = (kind: Schemas.ClientKind) => KIND_HELP[kind]
 
 export const sourceLabel = (source: Schemas.ClientSource) => SOURCE[source]
 
@@ -70,14 +85,28 @@ export function lastSeenLabel(iso: string | null | undefined, now: number): stri
   return `${Math.floor(age / DAY)} d ago`
 }
 
+export function dateLabel(iso: string | null | undefined): string {
+  if (!iso) return '—'
+  const at = Date.parse(iso)
+  return Number.isNaN(at) ? '—' : DATE.format(at)
+}
+
 export function clientRow(client: Schemas.AgentClient, now: number): ClientRow {
   return {
     id: client.client_id,
     name: clientName(client),
+    named: Boolean(client.name?.trim()),
+    access: client.access,
+    autonomous: client.kind === 'autonomous',
     kind: kindLabel(client.kind),
+    kindHelp: kindHelp(client.kind),
     source: sourceLabel(client.source),
     status: accessStatus(client.access),
+    firstSeen: dateLabel(client.created_at),
     lastSeen: lastSeenLabel(client.last_seen_at, now),
     actions: clientActions(client),
   }
 }
+
+export const clientMatches = (row: Pick<ClientRow, 'id' | 'name'>, agent: string) =>
+  agent === row.id || agent === row.name

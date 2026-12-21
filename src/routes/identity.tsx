@@ -1,7 +1,13 @@
 import { createRoute } from '@tanstack/react-router'
 
 import '@/domain/identity/register'
-import { AgentsFeature } from '@/domain/identity/pages/feature/agents-feature'
+import {
+  AgentActivityFeature,
+  AgentListFeature,
+  AgentPoliciesFeature,
+  AgentServersFeature,
+  AgentSettingsFeature,
+} from '@/domain/identity/pages/feature/agents-feature'
 import { ApplicationFeature } from '@/domain/identity/pages/feature/application-feature'
 import { ApplicationsFeature } from '@/domain/identity/pages/feature/applications-feature'
 import { NewApplicationFeature } from '@/domain/identity/pages/feature/new-application-feature'
@@ -9,7 +15,9 @@ import { OrganisationsFeature } from '@/domain/identity/pages/feature/organisati
 import { OverviewFeature } from '@/domain/identity/pages/feature/overview-feature'
 import { PendingFeature } from '@/domain/identity/pages/feature/pending-feature'
 import {
-  parseAgents,
+  parseAgentActivity,
+  parseAgentList,
+  parseAgentPolicies,
   parseApplications,
   parseApplicationTab,
   parseDeliveries,
@@ -76,9 +84,33 @@ export const identityRoutes = [
   }),
   createRoute({
     getParentRoute: () => rootRoute,
-    path: `${base}/agents`,
-    validateSearch: parseAgents,
-    component: AgentsFeature,
+    path: `${base}/agents/clients`,
+    validateSearch: parseAgentList,
+    component: AgentListFeature,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: `${base}/agents/servers`,
+    validateSearch: parsePage,
+    component: AgentServersFeature,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: `${base}/agents/policies`,
+    validateSearch: parseAgentPolicies,
+    component: AgentPoliciesFeature,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: `${base}/agents/activity`,
+    validateSearch: parseAgentActivity,
+    component: AgentActivityFeature,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: `${base}/agents/settings`,
+    validateSearch: parsePage,
+    component: AgentSettingsFeature,
   }),
   createRoute({
     getParentRoute: () => rootRoute,

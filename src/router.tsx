@@ -71,6 +71,15 @@ const redirects = [
     '/o/$orgId/deployments/$deploymentId/realms/$realmId/branding',
     (p) => `${realm(p)}/branding/themes`
   ),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/o/$orgId/deployments/$deploymentId/realms/$realmId/agents',
+    beforeLoad: ({ params, location }) => {
+      throw redirect({
+        href: `${realm(params as Record<string, string>)}/agents/clients${location.searchStr}`,
+      })
+    },
+  }),
   redirectTo('/platform', () => '/platform/overview'),
 ]
 
