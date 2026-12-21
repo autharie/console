@@ -8,8 +8,10 @@ import { Box } from '@/components/mockup'
 import type { MenuEntry } from '@/components/mockup/layer'
 import type { Deployment, Member } from '@/domain/shared/types'
 
+import { attentionFirst, deploymentsLayout } from '../../lib/org-math'
 import type { AttentionItem, AvailabilitySummary, BillTileData } from '../../types'
 import { AttentionBox } from './attention-box'
+import { DeploymentCards } from './deployment-cards'
 import { DeploymentsTable } from './deployments-table'
 import { OrgGlance } from './glance-tiles'
 import {
@@ -68,6 +70,19 @@ export function NewDeploymentButton({
 
 export function OverviewView(props: OverviewViewProps) {
   const { orgId, deployments } = props
+  const urgent = attentionFirst(props.attention)
+  const attentionBox = (
+    <AttentionBox
+      items={props.attention}
+      orgId={orgId}
+      onRetry={(id) => {
+        const target = deployments.find((d) => d.id === id)
+        if (target) props.onRetry(target)
+      }}
+      onUpgrade={props.onUpgrade}
+      onContactSupport={props.onContactSupport}
+    />
+  )
   return (
     <>
       <PageHeader
@@ -84,18 +99,7 @@ export function OverviewView(props: OverviewViewProps) {
         availability={props.availability}
         bill={props.bill}
       />
-      <div className='mt-6'>
-        <AttentionBox
-          items={props.attention}
-          orgId={orgId}
-          onRetry={(id) => {
-            const target = deployments.find((d) => d.id === id)
-            if (target) props.onRetry(target)
-          }}
-          onUpgrade={props.onUpgrade}
-          onContactSupport={props.onContactSupport}
-        />
-      </div>
+      {urgent ? <div className='mt-6'>{attentionBox}</div> : null}
       <div className='mt-6 grid grid-cols-[minmax(0,1fr)_360px] gap-6 max-lg:grid-cols-1'>
         <div className='grid content-start gap-6'>
           <Box
@@ -109,16 +113,21 @@ export function OverviewView(props: OverviewViewProps) {
               </NavLink>
             }
           >
-            <DeploymentsTable
-              compact
-              deployments={deployments}
-              latestVersion={props.latestVersion}
-              onOpen={props.onOpenDeployment}
-              menuFor={props.menuFor}
-              onRetry={props.onRetry}
-              onContactSupport={props.onContactSupport}
-            />
+            {deploymentsLayout(deployments.length) === 'cards' ? (
+              <DeploymentCards deployments={deployments} latestVersion={props.latestVersion} />
+            ) : (
+              <DeploymentsTable
+                compact
+                deployments={deployments}
+                latestVersion={props.latestVersion}
+                onOpen={props.onOpenDeployment}
+                menuFor={props.menuFor}
+                onRetry={props.onRetry}
+                onContactSupport={props.onContactSupport}
+              />
+            )}
           </Box>
+          {urgent ? null : attentionBox}
           <OnboardingBox
             orgId={orgId}
             seatsUsed={props.members.length}

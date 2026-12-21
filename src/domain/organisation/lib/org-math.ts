@@ -107,3 +107,12 @@ export function seatLayout(members: number, pending: number, maxUsers: number): 
   const p = Math.min(pending, shown - m)
   return { members: m, pending: p, free: shown - m - p, hidden: total - shown }
 }
+
+export const DEPLOYMENT_CARDS_BELOW = 3
+
+export type DeploymentsLayout = 'cards' | 'list'
+
+export const deploymentsLayout = (count: number): DeploymentsLayout =>
+  count > 0 && count < DEPLOYMENT_CARDS_BELOW ? 'cards' : 'list'
+
+export const attentionFirst = (items: ReadonlyArray<AttentionItem>): boolean => items.length > 0
