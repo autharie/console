@@ -8,3 +8,7 @@ pnpm dev
 pnpm build
 pnpm lint
 ```
+
+## License
+
+AGPL-3.0-only. See [LICENSE](LICENSE).
